@@ -1,0 +1,207 @@
+"use client";
+
+import { useCallback, useState, type FormEvent } from "react";
+import { ApiError } from "@/api/api";
+import type { MatchDetails } from "@/api/events";
+import {
+  annulMatchResult, confirmMatchResult, discardMatchDraft, getMatchResults, saveMatchResult,
+  type Decision, type Ending, type Part, type ResultHistory, type ResultInput, type ResultRevision,
+} from "@/api/matchResults";
+import { Pagination, ResourceView, useResource } from "../club/Resource";
+import { displayDateTime } from "./clubTime";
+
+const decisions: Record<Decision, string> = {
+  REGULAR: "Odehraný zápas", FORFEIT_HOME: "Kontumace domácích", FORFEIT_AWAY: "Kontumace hostů",
+};
+const endings: Record<Ending, string> = {
+  REGULATION: "Základní doba", OVERTIME: "Prodloužení", SHOOTOUT: "Nájezdy",
+};
+type FormPart = { id: number; phase: Ending; homeScore: string; awayScore: string };
+type Run = (action: () => Promise<ResultHistory>, message: string) => Promise<void>;
+
+function RevisionScore({ revision, match }: { revision: ResultRevision; match: MatchDetails }) {
+  const { score, parts } = revision;
+  if (!score) return <p>Výsledek anulován.</p>;
+  const winner = score.shootoutWinnerHome === null ? null : score.shootoutWinnerHome ? match.homeTeamName : match.awayTeamName;
+  return <>
+    <p><strong>{score.homeScore} : {score.awayScore}</strong> · {score.ending ? endings[score.ending] : decisions[score.decision]}</p>
+    {winner && <p>Vítěz nájezdů: {winner}</p>}
+    {parts.length > 0 && <ol aria-label="Části zápasu">{parts.map((part, index) =>
+      <li key={index}>{endings[part.phase]} · {part.homeScore} : {part.awayScore}</li>,
+    )}</ol>}
+  </>;
+}
+
+function fieldsOf(parts: Part[]): FormPart[] {
+  return parts.map((part, index) => ({ ...part, id: index, homeScore: String(part.homeScore), awayScore: String(part.awayScore) }));
+}
+
+function DraftForm({ history, match, busy, run, eventId }: {
+  history: ResultHistory; match: MatchDetails; busy: boolean; run: Run; eventId: string;
+}) {
+  const { format, matchVersion, draft, active, latestFinalRevisionId } = history;
+  const current = draft ?? active;
+  const score = current?.score;
+  const [decision, setDecision] = useState<Decision>(score?.decision ?? "REGULAR");
+  const [ending, setEnding] = useState<Ending>(score?.ending ?? "REGULATION");
+  const [home, setHome] = useState(score ? String(score.homeScore) : "");
+  const [away, setAway] = useState(score ? String(score.awayScore) : "");
+  const [winner, setWinner] = useState(score?.shootoutWinnerHome == null ? "" : String(score.shootoutWinnerHome));
+  const [hasParts, setHasParts] = useState(Boolean(format?.periodsRequired || current?.parts.length));
+  const [parts, setParts] = useState(() => fieldsOf(current?.parts ?? []));
+  const [nextPartId, setNextPartId] = useState(parts.length);
+  const [reason, setReason] = useState(draft?.correctionReason ?? "");
+
+  if (!format || matchVersion === null) return null;
+  const phases: Ending[] = ["REGULATION"];
+  if (format.allowOvertime) phases.push("OVERTIME");
+  if (format.allowShootout) phases.push("SHOOTOUT");
+  const needsReason = latestFinalRevisionId !== null || decision !== "REGULAR";
+
+  const itemChange = (id: number, change: Partial<FormPart>) =>
+    setParts((rows) => rows.map((item) => item.id === id ? { ...item, ...change } : item));
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const result: ResultInput = { decision, ending: null, homeScore: null, awayScore: null, shootoutWinnerHome: null, parts: [] };
+    if (decision === "REGULAR" && hasParts) {
+      result.parts = parts.map((part) => ({ phase: part.phase, homeScore: Number(part.homeScore), awayScore: Number(part.awayScore) }));
+      result.ending = result.parts.at(-1)?.phase ?? "REGULATION";
+    } else if (decision === "REGULAR") {
+      result.ending = ending;
+      result.homeScore = Number(home);
+      result.awayScore = Number(away);
+      result.shootoutWinnerHome = ending === "SHOOTOUT" ? winner === "true" : null;
+    }
+    void run(() => saveMatchResult(eventId, {
+      matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: reason.trim() || null, result,
+    }), "Návrh výsledku uložen.");
+  };
+
+  return <form onSubmit={submit} className="club-form">
+    <label className="field">Rozhodnutí
+      <select value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
+        {Object.entries(decisions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
+    {decision === "REGULAR" && <>
+      {!format.periodsRequired && <label><input type="checkbox" checked={hasParts} onChange={(event) => setHasParts(event.target.checked)} /> Zadat skóre po částech</label>}
+      {hasParts ? <>
+        <p>{format.scoreMode === "WON_PARTS" ? "Výsledek se počítá z vyhraných částí." : "Konečné skóre se vypočítá z částí."}{format.regulationPeriodCount !== null && ` Počet základních částí: ${format.regulationPeriodCount}.`}</p>
+        {parts.map((part, index) => <fieldset className="detail-card" key={part.id}>
+          <legend>{format.periodLabel} {index + 1}</legend>
+          <label className="field">Fáze
+            <select value={part.phase} onChange={(event) => itemChange(part.id, { phase: event.target.value as Ending })}>
+              {phases.map((phase) => <option key={phase} value={phase}>{endings[phase]}</option>)}
+            </select>
+          </label>
+          <label className="field">Skóre domácích<input required type="number" min="0" max="2147483647" value={part.homeScore} onChange={(event) => itemChange(part.id, { homeScore: event.target.value })} /></label>
+          <label className="field">Skóre hostů<input required type="number" min="0" max="2147483647" value={part.awayScore} onChange={(event) => itemChange(part.id, { awayScore: event.target.value })} /></label>
+          <button type="button" className="text-button" onClick={() => setParts((rows) => rows.filter((row) => row.id !== part.id))}>Odebrat část {index + 1}</button>
+        </fieldset>)}
+        <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
+          setParts([...parts, { id: nextPartId, phase: parts.at(-1)?.phase ?? "REGULATION", homeScore: "", awayScore: "" }]);
+          setNextPartId(nextPartId + 1);
+        }}>Přidat část</button>
+      </> : <>
+        <label className="field">Ukončení
+          <select value={ending} onChange={(event) => setEnding(event.target.value as Ending)}>
+            {phases.map((phase) => <option key={phase} value={phase}>{endings[phase]}</option>)}
+          </select>
+        </label>
+        <label className="field">Konečné skóre domácích<input required type="number" min="0" max="2147483647" value={home} onChange={(event) => setHome(event.target.value)} /></label>
+        <label className="field">Konečné skóre hostů<input required type="number" min="0" max="2147483647" value={away} onChange={(event) => setAway(event.target.value)} /></label>
+        {ending === "SHOOTOUT" && <label className="field">Vítěz nájezdů
+          <select required value={winner} onChange={(event) => setWinner(event.target.value)}>
+            <option value="">Vyberte tým</option>
+            <option value="true">{match.homeTeamName}</option>
+            <option value="false">{match.awayTeamName}</option>
+          </select>
+        </label>}
+      </>}
+    </>}
+    <label className="field">Důvod {needsReason ? "(povinný)" : "(nepovinný)"}
+      <textarea required={needsReason} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+    </label>
+    <button type="submit" className="button" disabled={busy || decision === "REGULAR" && hasParts && parts.length === 0}>Uložit návrh</button>
+  </form>;
+}
+
+function ResultPanel({ id, history, match, page, changePage, refresh, onChange }: {
+  id: string; history: ResultHistory; match: MatchDetails; page: number; changePage: (page: number) => void;
+  refresh: () => void; onChange: (message: string) => void;
+}) {
+  const { active, draft, matchVersion, latestFinalRevisionId } = history;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [annulReason, setAnnulReason] = useState("");
+  const run: Run = async (action, message) => {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      onChange(message);
+    } catch (failure) {
+      setError(failure instanceof ApiError
+        ? failure.body?.fieldErrors?.[0]?.message ?? failure.body?.message ?? "Výsledek se nepodařilo uložit."
+        : "Výsledek se nepodařilo uložit.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <>
+    {active ? <RevisionScore revision={active} match={match} /> : <p>Zápas nemá aktivní potvrzený výsledek.</p>}
+    {error && <p className="message message-error" role="alert">{error} <button type="button" className="text-button" onClick={refresh}>Obnovit údaje</button></p>}
+    {history.canEdit && <details className="event-expand" open={!active || !!draft}>
+      <summary>{draft ? "Upravit návrh výsledku" : active ? "Připravit opravu výsledku" : "Zadat výsledek"}</summary>
+      <DraftForm history={history} match={match} busy={busy} run={run} eventId={id} />
+    </details>}
+    {draft && <>
+      <h3>Uložený návrh</h3>
+      <RevisionScore revision={draft} match={match} />
+      {history.canEdit && matchVersion !== null && <div className="event-actions">
+        <button type="button" className="button" disabled={busy} onClick={() =>
+          void run(() => confirmMatchResult(id, draft.id, matchVersion), "Výsledek potvrzen.")}>Potvrdit výsledek</button>
+        <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
+          if (window.confirm("Zahodit uložený návrh výsledku?")) {
+            void run(() => discardMatchDraft(id, draft.id, matchVersion), "Návrh zahozen.");
+          }
+        }}>Zahodit návrh</button>
+      </div>}
+    </>}
+    {history.canAnnul && matchVersion !== null && latestFinalRevisionId !== null && <details className="event-expand">
+      <summary>Anulovat výsledek</summary>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (window.confirm("Anulovat aktivní výsledek? Původní revize zůstane v historii.")) {
+          void run(() => annulMatchResult(id, { matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: annulReason.trim() }), "Výsledek anulován.");
+        }
+      }}>
+        <label className="field">Důvod anulování<textarea required maxLength={500} value={annulReason} onChange={(event) => setAnnulReason(event.target.value)} /></label>
+        <button type="submit" className="button button-secondary" disabled={busy}>Potvrdit anulování</button>
+      </form>
+    </details>}
+    {history.history.items.length > 0 && <details className="event-expand" open={page > 0}>
+      <summary>Historie výsledku</summary>
+      {history.history.items.map((revision) => <article key={revision.id}>
+        <h3>Revize {revision.revision} · {revision.status === "ANNULLED" ? "Anulování" : revision.id === active?.id ? "Aktivní" : "Potvrzená"}</h3>
+        {revision.finalizedAt && <p>{displayDateTime(revision.finalizedAt)}</p>}
+        <RevisionScore revision={revision} match={match} />
+        {revision.correctionReason && <p>Důvod: {revision.correctionReason}</p>}
+      </article>)}
+      <Pagination page={page} result={history.history} changePage={changePage} />
+    </details>}
+  </>;
+}
+
+export function MatchResults({ id, match, onChange }: { id: string; match: MatchDetails; onChange: (message: string) => void }) {
+  const [page, setPage] = useState(0);
+  const load = useCallback(() => getMatchResults(id, page), [id, page]);
+  const state = useResource(load);
+  return <section id="vysledek" className="detail-card match-results">
+    <h2>Výsledek zápasu</h2>
+    <ResourceView {...state}>{(history) =>
+      <ResultPanel id={id} history={history} match={match} page={page} changePage={setPage} refresh={state.reload} onChange={onChange} />}
+    </ResourceView>
+  </section>;
+}

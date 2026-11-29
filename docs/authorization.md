@@ -23,6 +23,11 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 - Běžný trenér může opravovat docházku do dokončení akce. Výjimku v dostupnosti a opravy po dokončení zaznamenává ADMIN s důvodem. Účet bez týmu či vztahu nevidí odpovídající akce ani jejich počty.
 
 
+## P6 — výsledkové revize
+
+- Čtení výsledku a stránkování historie používají stejný rozsah jako detail akce. CHILD smí použít jen čtecí cestu a pouze pro viditelný zápas. Rozpracovaný návrh a důvody změny dostává správce konkrétní akce. Ve výsledkovém DTO se neposílá hráčský snímek ani identita autora.
+- Návrh, potvrzení a anulování provádí ADMIN nebo aktuální trenér všech klubových týmů zápasu. Archivované výsledky smí opravovat pouze ADMIN s důvodem. Kontrola pod společným klubovým zámkem předchází kontrole verze a základu revize. Změny mají CSRF a audit.
+
 ## Přihlašovací základ
 
 Zachovává se `User`, `UserRepository`, `UserService` jako `UserDetailsService`, BCrypt a JSON login ze šablony. Spring udržuje session `JSESSIONID`; Next.js používá credentials a CSRF token při měnících požadavcích. Přihlášení rotuje identifikátor session, odhlášení ji invaliduje a odstraní cookie. Produkční cookie je HttpOnly, Secure přes HTTPS a s vhodným SameSite. Nezavádí se HTTP Basic, JWT ani druhá autentizace na frontendu.

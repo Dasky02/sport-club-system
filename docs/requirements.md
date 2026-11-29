@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P5.** Flyway V1–V8 realizuje 25 z 38 cílových tabulek. P5 poskytuje kalendář, oddělenou účast a sportovní oznámení. Výsledky, statistiky, tabulky, finance, konverzace a kompletní předání tvoří P6–P9. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P5 a výsledkové revize z P6.** Flyway V1–V9 realizuje 28 z 38 cílových tabulek. Zbývají statistiky, výpočet pořadí, finance, konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -24,10 +24,10 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | R10 | Notifikace nových událostí, změn a nominací | Transakční oznámení a doručení, vlastní schránka, přečtení a deduplikace; rollback a opakování bez ztráty/duplicit | E2 | P5 vlastní sportovní schránka, přečtení, transakční doručení a deduplikace. |
 | R11 | Vnitrosystémová komunikace trenérů, hráčů a rodičů | Vlastní Conversation/Participant/Message a UI vedle notifikací; scoped čtení/odeslání; A11 | E5 | Navrženo; není nahrazena notifikacemi |
 | R12 | Správa soutěží a sezón | Sportovní Competition, CompetitionSeason, účastníci a archivace sezóny | E1+E3 | P2 sezóny a archivace; P4 soutěže, ročníky, přihlášky a jejich správní UI |
-| R13 | Zápasy, soupeři, výsledky a individuální statistiky po zápasu | Match, externí Team, neměnné revize skóre/částí/účastníků, admin typed definice a hodnoty skutečných účastníků | E3 | P2 externí soupeři, P4 formáty a pravidla, P5 termín a strany zápasu. Výsledky a statistiky v P6. |
+| R13 | Zápasy, soupeři, výsledky a individuální statistiky po zápasu | Match, externí Team, neměnné revize skóre/částí/účastníků, admin typed definice a hodnoty skutečných účastníků | E3 | P2 externí soupeři, P4 formáty a pravidla, P5 termín a strany zápasu. P6 potvrzuje, opravuje a anuluje výsledky. Individuální statistiky jsou další část P6. |
 | R14 | Tabulky a pořadí ze zaznamenaných výsledků | Jen aktivní potvrzené výsledky; admin bodování/tie breakers, minitabulka, přepočet a verze cache | E3 | P4 konfigurované bodování, kontumace, pořadí kritérií a H2H politika; výpočet ze skutečných výsledků až P6 |
 | R15 | Týmové a individuální statistiky | Týmové součty z výsledků, individuální definice/typed hodnoty, agregace SUM/AVG/COUNT atd. podle typu; filtry tým/hráč/sezóna | E3 | Navrženo |
-| R16 | Historie sezón, výsledků a statistik | Archivované sezóny, členství a revize; změna profilu/statistiky nepřepisuje význam minulých hodnot; upgrade/restore test | E1–E6 | P2 historie členství a sezón; P4 ochrana použitých/archivovaných pravidel; výsledky/statistiky/restore plán |
+| R16 | Historie sezón, výsledků a statistik | Archivované sezóny, členství a revize; změna profilu/statistiky nepřepisuje význam minulých hodnot; upgrade/restore test | E1–E6 | P2 historie členství a sezón, P4 ochrana konfigurace, P6 neměnné výsledkové revize a snímky. Statistiky a obnovení zálohy zbývají. |
 
 ## Technické a výstupní požadavky ODT
 
@@ -45,7 +45,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | T10 | Víceúrovňový role přístup | Systémová role + typ účtu + tým/dítě + čas/stav; CHILD finance deny; serverová kontrola každého detailu/seznamu/zápisu; negativní scénáře autorizace | E0–E6 | P1–P4 aktuální účet, ADMIN, týmové/rodičovské čtení a counts, konfigurace soutěží; CHILD allowlist, funkční finance plán |
 | T11 | Unit a integrační testy backendu i frontendu | Backend unit a PostgreSQL/Spring integration; frontend unit a komponentové/provider HTTP integration; stage akceptace a CI | E0–E6 | Unit/HTTP/PostgreSQL a frontend/browserové scénáře P1–P4; [mapa funkcí a testů](test-coverage.md), konkrétní výsledky jen v ověření |
 | T12 | Nasazení s Docker/Compose a HTTPS | Multi-stage images, DB healthcheck, TLS proxy/secure cookie, záloha a obnova podle [deployment](deployment.md) | E0+E6 | Konfigurace a návod připravené; skutečné produkční HTTPS nasazení zatím neproběhlo |
-| T13 | Kompletní funkční webový IS | Všechny R01–R16 a T01–T12 mají implementaci a akceptační důkaz, včetně obou sportů | E6 | Nedokončeno — E0 + P1–P4 neuzavírá úplnou akceptaci E1/E3 ani celou klubovou aplikaci |
+| T13 | Kompletní funkční webový IS | Všechny R01–R16 a T01–T12 mají implementaci a akceptační důkaz, včetně obou sportů | E6 | Otevřené do dokončení zbývajícího rozsahu a úplné akceptace. |
 | T14 | Projektová dokumentace a uživatelská příručka | Aktuální skeleton postup a plánované workflow čtyř rolí, následně skutečné obrazovky a postupy [příručky](user-guide.md) | E0–E6 | Příručka skutečného P1–P4; čtyři úplné klubové postupy se dokončí s navazujícími funkcemi |
 
 ## Dodatečná omezení uživatele

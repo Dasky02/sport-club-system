@@ -1,8 +1,10 @@
-# Mapa testů implementovaných funkcí E0 + P1–P4
+# Mapa testů implementovaných funkcí
 
 Tato mapa propojuje aktuálně implementované funkční celky s testy požadovanými v T11 a v [pracovním plánu](implementation-plan.md). Nejde o měření procenta pokrytí řádků či větví ani o tvrzení, že je otestovaná každá kombinace vstupů a každý endpoint samostatně. Existence testu není důkazem jeho spuštění; datované výsledky a omezení patří výhradně do [ověření](verification.md).
 
 ## Funkční celky a testovací vrstvy
+
+Výsledky P6 pokrývají [jednotkové testy výpočtu skóre](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculatorTests.java), [HTTP scénáře výsledků, souběhu a přístupu](../backend/src/test/java/cz/jpmad/springprojecttemplate/EventsTests.java), [upgrade V8 → V9](../backend/src/test/java/cz/jpmad/springprojecttemplate/CompetitionMigrationTests.java), [komponenta s REST klientem](../frontend/src/components/events/MatchResults.test.tsx) a [Playwright](../frontend/e2e/match-results.spec.ts).
 
 | Funkce / požadavky | Backend unit a HTTP/PostgreSQL | Frontend unit / komponenty s HTTP mockem | Browser proti skutečnému API |
 | --- | --- | --- | --- |

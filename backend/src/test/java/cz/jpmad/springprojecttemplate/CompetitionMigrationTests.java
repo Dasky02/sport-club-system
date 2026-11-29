@@ -41,6 +41,28 @@ class CompetitionMigrationTests {
             assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'8'")).isEqualTo(checksums);
         }
         assertThat(migrate("8").migrationsExecuted).isZero();
+        try (var c=connect()) {
+            UUID event=UUID.randomUUID(), home=UUID.randomUUID(), away=UUID.randomUUID();
+            UUID homeTeam=UUID.randomUUID(), awayTeam=UUID.randomUUID();
+            UUID season=UUID.fromString(value(c,"SELECT id FROM seasons WHERE name='Past season'"));
+            execute(c,"INSERT INTO teams(id,sport_id,name,is_club_team) VALUES (?,?,'Home',true),(?,?,'Away',false)",homeTeam,sport,awayTeam,sport);
+            execute(c,"INSERT INTO team_seasons(id,team_id,season_id,display_name) VALUES (?,?,?,'Home'),(?,?,?,'Away')",home,homeTeam,season,away,awayTeam,season);
+            execute(c,"""
+                    INSERT INTO events(id,season_id,type,title,starts_at,ends_at,status,created_by)
+                    VALUES (?,?,'MATCH','Historic match',TIMESTAMPTZ '2024-04-05 16:00Z',TIMESTAMPTZ '2024-04-05 17:00Z','COMPLETED',?)
+                    """,event,season,admin);
+            execute(c,"INSERT INTO event_teams(event_id,team_season_id) VALUES (?,?)",event,home);
+            execute(c,"INSERT INTO matches(event_id,match_format_id,home_team_season_id,away_team_season_id) VALUES (?,?,?,?)",event,format,home,away);
+            var before=snapshot(c);
+            var checksums=value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success");
+            assertThat(migrate("9").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).hasSize(28).containsEntry("events",before.get("events")).containsKeys(
+                    "match_result_revisions","match_periods","match_result_players");
+            assertThat(value(c,"SELECT count(*) FROM matches WHERE active_result_revision_id IS NULL")).isEqualTo("1");
+            assertThat(value(c,"SELECT count(*) FROM match_result_revisions")).isEqualTo("0");
+            assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'9'")).isEqualTo(checksums);
+        }
+        assertThat(migrate("9").migrationsExecuted).isZero();
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();

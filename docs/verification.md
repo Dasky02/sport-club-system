@@ -1,5 +1,16 @@
 # Ověření projektu
 
+## 29. 11. 2026 — P6 výsledkové revize zápasů
+
+- Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **93 testy** a sestavením JAR. Testcontainers použil PostgreSQL 16. Ověřila se čistá migrace V1–V9 i upgrade V8 → V9 se zachováním historického zápasu a kontrolních součtů V1–V8.
+- HTTP testy pokryly odmítnutí předčasného nebo neoprávněného zápisu, zveřejnění skóre bez úniku návrhu do CHILD, neúplnou docházku, ochranu při souběhu, neměnnost snímku, archivovanou opravu ADMIN a anulování. Ověřují také růst výsledkové revize ročníku při potvrzení, dokončení, opravě a anulování a publikaci nových operací v OpenAPI.
+- Na Node 24.14.0 prošly ESLint, TypeScript, **109 testů Vitest** a produkční Next.js build.
+- Playwright `match-results.spec.ts` prošel na desktopu i mobilu proti skutečnému Spring API a produkčnímu Next standalone. V obou sestavách ověřil zadání částí, odvozené skóre, potvrzení před dokončením akce, opravu s důvodem a čitelnou historii. Každý projekt měl vlastní čistou databázi. Při prvním pokusu test klikl na historii před obnovením po potvrzení. Po doplnění čekání na stav potvrzení prošly oba projekty.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu.
+- Databáze ověření byly samostatné dočasné kontejnery PostgreSQL. Provozní obnova zálohy, výpočty statistik a pořadí a veřejné nasazení nejsou předmětem tohoto běhu.
+
+Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní backendový `CLUB_SETUP_TOKEN` a shodný `E2E_SETUP_TOKEN`. Z `frontend/` nastavte testovací `E2E_BASE_URL` a `E2E_API_URL`, zvolte `E2E_SETUP_PROJECT=desktop` a spusťte `npm run test:e2e -- match-results.spec.ts --project=desktop --workers=1`. Pro mobil použijte novou databázi a `mobile` v obou volbách.
+
 ## 19. 11. 2026 — formuláře administrace, členství a plánování akcí
 
 - Na větvi `feat/frontend-redesign` prošel produkční Next build, ESLint, TypeScript a **107/107 testů Vitest**. Diff backendu, migrací a konfigurace nasazení je prázdný.
