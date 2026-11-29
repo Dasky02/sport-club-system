@@ -1,5 +1,6 @@
 import { apiClient, mutateWithCsrf } from "./api";
 import type { PageResponse } from "./types";
+import type { RecordedStatistic, StatisticInput, StatisticOptions } from "./statistics";
 
 export type Ending = "REGULATION" | "OVERTIME" | "SHOOTOUT";
 export type Decision = "REGULAR" | "FORFEIT_HOME" | "FORFEIT_AWAY";
@@ -22,6 +23,7 @@ export type ResultRevision = {
   createdAt: string;
   finalizedAt: string | null;
   correctionReason: string | null;
+  statistics?: RecordedStatistic[];
 };
 export type ResultHistory = {
   matchVersion: string | null;
@@ -39,10 +41,13 @@ export type ResultHistory = {
   draft: ResultRevision | null;
   active: ResultRevision | null;
   history: PageResponse<ResultRevision>;
+  statisticOptions?: StatisticOptions | null;
 };
 
 type Version = { matchVersion: string };
-type SaveDraft = Version & { supersedesRevisionId: string | null; correctionReason: string | null; result: ResultInput };
+type SaveDraft = Version & {
+  supersedesRevisionId: string | null; correctionReason: string | null; result: ResultInput; statistics?: StatisticInput[];
+};
 type Annul = Version & { supersedesRevisionId: string; correctionReason: string };
 
 const path = (id: string) => `/matches/${id}/result-revisions`;

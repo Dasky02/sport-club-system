@@ -3,6 +3,8 @@ package cz.jpmad.springprojecttemplate.api.result;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.Ending;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.Configuration;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
+import cz.jpmad.springprojecttemplate.api.statistic.StatisticDtos;
+import cz.jpmad.springprojecttemplate.api.statistic.StatisticDtos.Input;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -26,14 +28,16 @@ public final class MatchResultDtos {
                               @NotNull List<@NotNull @Valid Part> parts) { }
     public record SaveDraft(@NotNull @Pattern(regexp = "0|[1-9][0-9]{0,18}") String matchVersion,
                             UUID supersedesRevisionId, @Size(max = 500) String correctionReason,
-                            @NotNull @Valid ResultInput result) { }
+                            @NotNull @Valid ResultInput result, List<@NotNull @Valid Input> statistics) { }
     public record MatchVersion(@NotNull @Pattern(regexp = "0|[1-9][0-9]{0,18}") String matchVersion) { }
     public record Annul(@NotNull @Pattern(regexp = "0|[1-9][0-9]{0,18}") String matchVersion,
                         @NotNull UUID supersedesRevisionId, @NotNull @Size(max = 500) String correctionReason) { }
 
     public record Score(Decision decision, Ending ending, int homeScore, int awayScore, Boolean shootoutWinnerHome) { }
     public record Revision(UUID id, int revision, Status status, UUID supersedesRevisionId, Score score,
-                           List<Part> parts, OffsetDateTime createdAt, OffsetDateTime finalizedAt, String correctionReason) { }
+                           List<Part> parts, OffsetDateTime createdAt, OffsetDateTime finalizedAt, String correctionReason,
+                           List<StatisticDtos.Recorded> statistics) { }
     public record ResultHistory(String matchVersion, UUID latestFinalRevisionId, boolean canEdit, boolean canAnnul,
-                                Configuration format, Revision draft, Revision active, Page<Revision> history) { }
+                                Configuration format, Revision draft, Revision active, Page<Revision> history,
+                                StatisticDtos.DraftOptions statisticOptions) { }
 }

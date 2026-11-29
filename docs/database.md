@@ -1,6 +1,10 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V10 realizují 30 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V11 realizují 33 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+
+## P6 — individuální a týmové statistiky (V11)
+
+V11 přidává `statistic_definitions`, `statistic_definition_versions` a `player_match_statistics`. Existující výsledkové revize a snímky účastníků zůstávají beze změny. Cizí klíče vážou hodnotu na snímek hráče a přesnou verzi definice. Databázové kontroly chrání sport, nastoupení, druh výsledku, neměnnost konečné revize a význam použité definice. Potvrzení výsledku obnoví snímek účasti a uloží statistiky ve stejné transakci. Agregace čtou oficiální výsledky pod sdíleným zámkem klubu a používají přesnou desetinnou aritmetiku PostgreSQL.
 
 ## P6 — soutěžní pořadí (V10)
 

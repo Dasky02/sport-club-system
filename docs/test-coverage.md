@@ -6,6 +6,8 @@ Tato mapa propojuje aktuálně implementované funkční celky s testy požadova
 
 Výsledky P6 pokrývají [jednotkové testy výpočtu skóre](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculatorTests.java), [HTTP scénáře výsledků, souběhu a přístupu](../backend/src/test/java/cz/jpmad/springprojecttemplate/EventsTests.java), [upgrade V8 → V9](../backend/src/test/java/cz/jpmad/springprojecttemplate/CompetitionMigrationTests.java), [komponenta s REST klientem](../frontend/src/components/events/MatchResults.test.tsx) a [Playwright](../frontend/e2e/match-results.spec.ts).
 
+Pořadí P6 ověřují [jednotkové testy pořadí a minitabulek](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/competition/StandingCalculatorTests.java) a stejné HTTP a migrační testy nad V10. Statistiky přidávají upgrade V10 → V11 a HTTP testy sportu, typů, nastoupení, historie a přístupu k individuálním i týmovým souhrnům. Komponentový test ověřuje přesný přenos hodnot mimo rozsah bezpečných celých čísel JavaScriptu. Playwright přidává správu definice, zápis hodnoty s výsledkem a zobrazení souhrnů.
+
 | Funkce / požadavky | Backend unit a HTTP/PostgreSQL | Frontend unit / komponenty s HTTP mockem | Browser proti skutečnému API |
 | --- | --- | --- | --- |
 | Registrace, BCrypt, login, session refresh, fixation, logout; T09/A01/A17 | [UserServiceTests][user-unit], [SpringProjectTemplateApplicationTests][base-http] | [api.test.ts][api], [components.test.tsx][components], [AuthContext.test.tsx][auth] | [auth.spec.ts][auth-e2e] |
@@ -32,8 +34,8 @@ Backend unit testy nepoužívají DB jako náhradu validace. HTTP/PostgreSQL tes
 ## Meze kontroly a zbývající akceptace
 
 - Testy existují pro každý výše uvedený implementovaný funkční celek. Tato mapa není tvrzením o dokončení všech R01–R16 nebo A01–A27 v jejich finálním rozsahu.
-- R03–R08/R10/R11/R15 a výsledkové/výpočetní části R13/R14/R16 čekají na P5–P9. CHILD test odmítnuté finanční cesty neověřuje dosud neexistující platby, scheduler ani notifikace.
-- Automatické nastavení lockedAt prvním výsledkem, výpočet tabulek, restart H2H ve skutečné minitabulce, statistiky a výsledkové revize vyžadují nové testy P5/P6. P4 testuje konfiguraci a ochranu již zamčeného stavu.
+- Finanční scénáře R07–R09, jejich přístupové hranice a výzvy čekají na P7. Samostatné konverzace R11 čekají na P8.
+- Úplná browserová akceptace soutěžního pořadí, restartu H2H a statistických scénářů obou sportů patří do společné akceptace E3.
 - [CI](../.github/workflows/ci.yml) spouští Maven verify, FE lint/typecheck/test/build a kontrolu obsahu/Compose. Playwright není v tomto workflow automatizovaný; browserová akceptace zůstává samostatným izolovaným během.
 - Produkční HTTPS, skutečná obnova zálohy, úplná přístupnost a finální akceptace E1/E3/E6 nejsou touto mapou uzavřené. Dřívější výsledky se nepřenášejí na nový commit jako nový test.
 

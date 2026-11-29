@@ -9,6 +9,7 @@ import {
 } from "@/api/matchResults";
 import { Pagination, ResourceView, useResource } from "../club/Resource";
 import { displayDateTime } from "./clubTime";
+import { MatchStatisticsFields, RecordedStatistics } from "./MatchStatisticsFields";
 
 const decisions: Record<Decision, string> = {
   REGULAR: "Odehraný zápas", FORFEIT_HOME: "Kontumace domácích", FORFEIT_AWAY: "Kontumace hostů",
@@ -29,6 +30,7 @@ function RevisionScore({ revision, match }: { revision: ResultRevision; match: M
     {parts.length > 0 && <ol aria-label="Části zápasu">{parts.map((part, index) =>
       <li key={index}>{endings[part.phase]} · {part.homeScore} : {part.awayScore}</li>,
     )}</ol>}
+    <RecordedStatistics statistics={revision.statistics} />
   </>;
 }
 
@@ -51,6 +53,7 @@ function DraftForm({ history, match, busy, run, eventId }: {
   const [parts, setParts] = useState(() => fieldsOf(current?.parts ?? []));
   const [nextPartId, setNextPartId] = useState(parts.length);
   const [reason, setReason] = useState(draft?.correctionReason ?? "");
+  const [statistics, setStatistics] = useState(current?.statistics ?? []);
 
   if (!format || matchVersion === null) return null;
   const phases: Ending[] = ["REGULATION"];
@@ -74,6 +77,7 @@ function DraftForm({ history, match, busy, run, eventId }: {
     }
     void run(() => saveMatchResult(eventId, {
       matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: reason.trim() || null, result,
+      ...(history.statisticOptions ? { statistics: decision === "REGULAR" ? statistics.map((row) => row.value) : [] } : {}),
     }), "Návrh výsledku uložen.");
   };
 
@@ -119,6 +123,7 @@ function DraftForm({ history, match, busy, run, eventId }: {
         </label>}
       </>}
     </>}
+    {decision === "REGULAR" && history.statisticOptions && <MatchStatisticsFields options={history.statisticOptions} values={statistics} change={setStatistics} />}
     <label className="field">Důvod {needsReason ? "(povinný)" : "(nepovinný)"}
       <textarea required={needsReason} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
     </label>

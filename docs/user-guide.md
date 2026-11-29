@@ -1,6 +1,6 @@
 # Uživatelská příručka
 
-**Dostupné E0 + P1–P5 a výsledky P6:** účty a osoby, setup, sporty, sezóny, týmy, hráči, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfigurace, kalendář, dostupnost, nominace, docházka, sportovní oznámení a výsledkové revize zápasů. Zbývají statistiky, pořadí, finance, splatnostní výzvy a konverzace. Skutečné kontroly uvádí [ověření](verification.md).
+**Dostupné E0 + P1–P6** zahrnuje účty a osoby, setup, sporty, sezóny, týmy, hráče, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfiguraci, kalendář, dostupnost, nominace, docházku, sportovní oznámení, výsledkové revize, pořadí a statistiky. Zbývají finance, splatnostní výzvy a konverzace. Skutečné kontroly uvádí [ověření](verification.md).
 
 ## Orientace v portálu
 
@@ -32,7 +32,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 
 Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
-Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První uložený návrh výsledku uzamkne konfiguraci. Výpočet soutěžní tabulky je navazující práce P6.
+Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První uložený návrh výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 
 ## Přihlášení a vlastní osoba
 
@@ -155,14 +155,22 @@ V detailu zápasu klikněte na název soutěže. Na pořadí se dostanete také 
 
 V **Kritériích pořadí** najdete postup řazení a případné přeskočení vzájemných kritérií kvůli chybějícím zápasům. Při úplné shodě týmy sdílejí pořadí. Správce může po prvním dokončeném potvrzeném zápasu seřadit celou shodnou skupinu a uložit zdůvodnění. Nová výsledková revize ročníku zneplatní takové rozhodnutí pro aktuální tabulku. Správce ho stále najde v historii.
 
+## Sportovní statistiky
+
+1. Jako správce otevřete **Administrace → Definice statistik**. Založte definici pro vybraný sport a nastavte typ hodnoty, způsob souhrnu a případně meze a jednotku. Pro góly můžete použít celé číslo se součtem a dolní mezí 0.
+2. Jako správce zápasu vyplňte docházku a skutečné nastoupení. Ve formuláři běžného výsledku v části **Statistiky hráčů** vyberte hráče a definici. Hodnoty uložte s výsledkem a následně potvrďte. Pokud se mezitím změní evidence nastoupení, upravte návrh a zkuste potvrzení znovu.
+3. Po dokončení zápasu otevřete dostupný profil hráče nebo soupisku týmu. Profil umožňuje zvolit sezónu. Tým zobrazuje výsledkové součty a hodnoty agregované za hráče daného sezónního týmu.
+
+Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu, mezí, jednotky nebo souhrnu vyžaduje novou definici. Historie výsledku správci dál ukazuje dříve použité názvy a hodnoty. Oprava či anulování se promítne do souhrnů při dalším načtení.
+
 ### Další etapy
 
 | Klubový kontext | Navazující agenda |
 | --- | --- |
-| Administrátor | Z P6 zbývají statistiky. Následují P7 příspěvky a platby, P8 komunikace a P9 předání. |
-| Trenér | Zápis výsledků a statistik, sportovní historie a povolené konverzace. |
-| Hráč | Výsledky, statistiky a komunikace, pro STANDARD také příspěvky. |
-| Rodič | Výsledky a statistiky dítěte, příspěvky a výzvy před i po splatnosti a konverzace. |
+| Administrátor | P7 příspěvky a platby, P8 komunikace a P9 předání. |
+| Trenér | Povolené konverzace. |
+| Hráč | Komunikace a pro STANDARD také příspěvky. |
+| Rodič | Příspěvky, výzvy před i po splatnosti a konverzace. |
 
 ## Upgrade a obvyklé situace
 

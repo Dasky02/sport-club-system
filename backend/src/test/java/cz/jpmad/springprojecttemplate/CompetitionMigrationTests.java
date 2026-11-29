@@ -69,6 +69,12 @@ class CompetitionMigrationTests {
             assertThat(snapshot(c)).hasSize(30).containsAllEntriesOf(original)
                     .containsKeys("competition_tie_decisions","competition_tie_decision_entries");
         }
+        try (var c=connect()) {
+            var original=snapshot(c);
+            assertThat(migrate("11").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).hasSize(33).containsAllEntriesOf(original)
+                    .containsKeys("statistic_definitions","statistic_definition_versions","player_match_statistics");
+        }
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();

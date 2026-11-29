@@ -289,6 +289,89 @@ class EventsTests {
         admin.post(result+"/"+replacement+"/confirm",matchVersion("3"),200);
     }
 
+    @Test void statisticsHonorParticipationTypeScopeAndTheHistoricalDefinitionVersion() throws Exception {
+        UUID home=team(football,"Klubový tým",true);
+        UUID away=team(football,"Externí tým",false);
+        UUID format=format(football);
+        var coach=coach(home);
+        var outsider=coach(team(basketball,"Cizí tým",true));
+        var parent=account(person("Rodič"),"USER","STANDARD");
+        UUID childPerson=person("Sportovec");
+        UUID player=player(childPerson,home);
+        UUID absent=player(person("Nenastoupil"),home);
+        grant(parent,player);
+        var child=account(childPerson,"USER","CHILD");
+        String definitions="/statistic-definitions";
+        admin.post(definitions,definition(football,"Chybná","TEXT","SUM"),400);
+        var goals=admin.post(definitions,Map.of("sportId",football,
+                "specification",Map.of("name","Góly","valueType","INTEGER","aggregation","SUM","minValue","0")),201);
+        var minutes=admin.post(definitions,definition(football,"Minuty","DECIMAL","AVG"),201);
+        var starter=admin.post(definitions,definition(football,"Základní sestava","BOOLEAN","COUNT_TRUE"),201);
+        var note=admin.post(definitions,definition(football,"Poznámka","TEXT","NONE"),201);
+        var points=admin.post(definitions,definition(basketball,"Basketbalové body","INTEGER","SUM"),201);
+        child.get(definitions,403);
+        coach.get(definitions,403);
+        String event=create(coach,"MATCH",List.of(home),Map.of("matchFormatId",format,"homeTeamSeasonId",home,"awayTeamSeasonId",away));
+        coach.post(event+"/publish",version("0"),200);
+        clock.at("2026-10-27T17:00:00Z");
+        String participant=event+"/participants/"+player+"/attendance";
+        coach.put(participant,Map.of("version","0","attendance","PRESENT","played",true),200);
+        coach.put(event+"/participants/"+absent+"/attendance",Map.of("version","0","attendance","ABSENT","played",false),200);
+        String result=resultPath(event);
+        assertThat(coach.get(result,200).path("statisticOptions").path("players").size()).isEqualTo(1);
+        var proposal=draft("0",null,null,1,0);
+        proposal.put("statistics",List.of(statValue(absent,goals,"integerValue","1")));
+        coach.put(result+"/draft",proposal,400);
+        proposal.put("statistics",List.of(statValue(player,points,"integerValue","1")));
+        coach.put(result+"/draft",proposal,400);
+        proposal.put("statistics",List.of(statValue(player,goals,"integerValue","-1")));
+        coach.put(result+"/draft",proposal,400);
+        proposal.put("statistics",List.of(statValue(player,minutes,"decimalValue","1.0000001")));
+        coach.put(result+"/draft",proposal,400);
+        proposal.put("statistics",List.of(statValue(player,goals,"integerValue","1"),statValue(player,minutes,"decimalValue","12.500001"),
+                statValue(player,starter,"booleanValue",false),statValue(player,note,"textValue","Testovací hodnota")));
+        var staged=coach.put(result+"/draft",proposal,200);
+        var revision=staged.path("draft").path("id").asText();
+        var goalsId=goals.path("id").asText();
+        var rename=Map.of("version","1","specification",Map.of("name","Vstřelené góly","valueType","INTEGER","aggregation","SUM","minValue","0"));
+        admin.post(definitions+"/"+goalsId+"/versions",Map.of("version","1","specification",Map.of(
+                "name","Góly","valueType","DECIMAL","aggregation","SUM","minValue","0")),409);
+        admin.post(definitions+"/"+goalsId+"/versions",rename,200);
+        coach.put(participant,Map.of("version","1","attendance","PRESENT","played",false),200);
+        assertThat(coach.post(result+"/"+revision+"/confirm",matchVersion("1"),409).path("code").asText())
+                .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        coach.put(participant,Map.of("version","2","attendance","PRESENT","played",true),200);
+        var confirmed=coach.post(result+"/"+revision+"/confirm",matchVersion("1"),200);
+        assertThat(confirmed.path("active").path("statistics").size()).isEqualTo(4);
+        assertThat(confirmed.path("active").path("statistics").get(0).path("name").asText()).isEqualTo("Góly");
+        assertThat(child.get(result,200).path("active").path("statistics").size()).isZero();
+        String playerStats="/players/"+player+"/statistics";
+        assertThat(child.get(playerStats,200).path("played").asText()).isEqualTo("0");
+        coach.post(event+"/complete",version("1"),200);
+        var values=child.get(playerStats+"?seasonId="+season,200);
+        assertThat(values.path("played").asText()).isEqualTo("1");
+        Map<String,String> aggregate=new HashMap<>();
+        values.path("values").forEach(v -> aggregate.put(v.path("name").asText(),v.path("value").asText()));
+        assertThat(aggregate).containsExactlyInAnyOrderEntriesOf(Map.of("Vstřelené góly","1","Minuty","12.500001","Základní sestava","0"));
+        assertThat(parent.get(playerStats,200).path("played").asText()).isEqualTo("1");
+        child.get("/players/"+absent+"/statistics",404);
+        outsider.get(playerStats,404);
+        assertThat(coach.get("/team-seasons/"+home+"/statistics",200).path("teamTotals").path("wins").asText()).isEqualTo("1");
+        assertThatThrownBy(() -> jdbc.update("UPDATE player_match_statistics SET integer_value=99 WHERE result_revision_id=? AND statistic_definition_id=?",
+                UUID.fromString(revision),UUID.fromString(goalsId))).isInstanceOf(DataIntegrityViolationException.class);
+        admin.post(result+"/annul",Map.of("matchVersion","2","supersedesRevisionId",revision,"correctionReason",REASON),200);
+        assertThat(child.get(playerStats,200).path("played").asText()).isEqualTo("0");
+    }
+
+    private static Map<String,Object> definition(UUID sport,String name,String type,String aggregation) {
+        return Map.of("sportId",sport,"specification",Map.of("name",name,"valueType",type,"aggregation",aggregation));
+    }
+
+    private static Map<String,Object> statValue(UUID player,JsonNode definition,String field,Object value) {
+        return Map.of("playerId",player,"statisticDefinitionId",definition.path("id").asText(),
+                "statisticDefinitionVersionId",definition.path("current").path("id").asText(),field,value);
+    }
+
     private UUID id(String sql,Object... values) {
         UUID id=UUID.randomUUID();
         var args=new ArrayList<Object>();

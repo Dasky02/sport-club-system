@@ -3,6 +3,7 @@ package cz.jpmad.springprojecttemplate.repository;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.Ending;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
 import cz.jpmad.springprojecttemplate.api.result.MatchResultDtos.*;
+import cz.jpmad.springprojecttemplate.api.statistic.StatisticDtos.Recorded;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -25,13 +26,14 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class MatchResultRepository {
     private final NamedParameterJdbcTemplate jdbc;
+    private final StatisticRepository statistics;
 
     public record Match(UUID eventId, String version, UUID formatId, UUID competitionId, UUID activeRevisionId) { }
 
     private static final RowMapper<Revision> REVISION = (row, index) -> {
         return new Revision(uuid(row, "id"), row.getInt("revision"), Status.valueOf(row.getString("status")),
                 uuid(row, "supersedes_revision_id"), readScore(row), List.of(), row.getObject("created_at", OffsetDateTime.class),
-                row.getObject("confirmed_at", OffsetDateTime.class), row.getString("correction_reason"));
+                row.getObject("confirmed_at", OffsetDateTime.class), row.getString("correction_reason"), List.of());
     };
 
     static Score readScore(ResultSet row) throws SQLException {
@@ -69,7 +71,8 @@ public class MatchResultRepository {
 
     public Revision complete(Revision revision, boolean staff) {
         if (revision == null) return null;
-        return detail(revision, parts(List.of(revision.id())), staff);
+        var ids = List.of(revision.id());
+        return detail(revision, parts(ids), staff ? statistics.recorded(ids) : Map.of(), staff);
     }
 
     public Page<Revision> history(UUID eventId, boolean staff, int page, int size) {
@@ -78,8 +81,10 @@ public class MatchResultRepository {
         long total = jdbc.queryForObject("SELECT count(*)" + where, parameters, Long.class);
         var rows = jdbc.query("SELECT *" + where + " ORDER BY revision DESC LIMIT :size OFFSET :offset",
                 parameters.addValue("size", size).addValue("offset", (long) page * size), REVISION);
-        var parts = parts(rows.stream().map(Revision::id).toList());
-        return new Page<>(rows.stream().map(row -> detail(row, parts, staff)).toList(), page, size, total);
+        var ids = rows.stream().map(Revision::id).toList();
+        var parts = parts(ids);
+        var values = staff ? statistics.recorded(ids) : Map.<UUID,List<Recorded>>of();
+        return new Page<>(rows.stream().map(row -> detail(row, parts, values, staff)).toList(), page, size, total);
     }
 
     private Map<UUID, List<Part>> parts(List<UUID> ids) {
@@ -95,9 +100,10 @@ public class MatchResultRepository {
         return result;
     }
 
-    private Revision detail(Revision row, Map<UUID,List<Part>> parts, boolean staff) {
+    private Revision detail(Revision row, Map<UUID,List<Part>> parts, Map<UUID,List<Recorded>> values, boolean staff) {
         return new Revision(row.id(), row.revision(), row.status(), row.supersedesRevisionId(), row.score(),
-                parts.getOrDefault(row.id(), List.of()), row.createdAt(), row.finalizedAt(), staff ? row.correctionReason() : null);
+                parts.getOrDefault(row.id(), List.of()), row.createdAt(), row.finalizedAt(), staff ? row.correctionReason() : null,
+                values.getOrDefault(row.id(),List.of()));
     }
 
     public void saveDraft(UUID eventId, UUID id, Revision draft, Revision base, UUID actor, OffsetDateTime now,
@@ -131,6 +137,8 @@ public class MatchResultRepository {
     }
 
     public void discardDraft(UUID id) {
+        statistics.clear(id);
+        jdbc.update("DELETE FROM match_result_players WHERE result_revision_id=:id",new MapSqlParameterSource("id",id));
         deleteParts(id);
         jdbc.update("DELETE FROM match_result_revisions WHERE id=:id", new MapSqlParameterSource("id", id));
     }
@@ -155,16 +163,20 @@ public class MatchResultRepository {
                 """, event(eventId).addValue("day", day).addValue("regular", regular), Boolean.class));
     }
 
-    public void confirm(UUID eventId, UUID id, UUID actor, OffsetDateTime now) {
-        var params = event(eventId).addValue("id", id).addValue("actor", actor).addValue("now", now);
+    public void replaceSnapshot(UUID eventId, UUID id) {
+        var params = event(eventId).addValue("id",id);
+        jdbc.update("DELETE FROM match_result_players WHERE result_revision_id=:id",params);
         jdbc.update("""
                 INSERT INTO match_result_players(result_revision_id,event_id,player_id,team_season_id,attendance,played)
                 SELECT :id,event_id,player_id,team_season_id,attendance,COALESCE(played,false)
                 FROM event_participants WHERE event_id=:event AND withdrawn_at IS NULL AND attendance IS NOT NULL
                 """, params);
+    }
+
+    public void confirm(UUID id, UUID actor, OffsetDateTime now) {
         jdbc.update("""
                 UPDATE match_result_revisions SET status='CONFIRMED',confirmed_by=:actor,confirmed_at=:now WHERE id=:id
-                """, params);
+                """, new MapSqlParameterSource("id",id).addValue("actor",actor).addValue("now",now));
     }
 
     public void annul(UUID eventId, UUID id, Revision base, UUID actor, OffsetDateTime now, String reason) {

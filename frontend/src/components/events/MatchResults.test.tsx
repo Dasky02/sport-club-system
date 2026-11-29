@@ -51,3 +51,32 @@ it("ukazuje historii čtenáři bez tlačítek k úpravě", async () => {
   expect(screen.queryByText("Připravit opravu výsledku")).not.toBeInTheDocument();
   expect(screen.queryByText("Anulovat výsledek")).not.toBeInTheDocument();
 });
+
+it("odesílá individuální celé číslo jako přesný řetězec s verzí definice", async () => {
+  mock.onGet("/matches/test/result-revisions").reply(200, {
+    ...history,
+    format: { ...history.format, periodsRequired: false },
+    statisticOptions: {
+      players: [{ id: "player", name: "Testovací hráč" }],
+      definitions: [{
+        id: "definition", current: { id: "definition-version", specification: { name: "Testovací výkon", valueType: "INTEGER", unit: null } },
+      }],
+    },
+  });
+  mock.onGet("/auth/csrf").reply(200, { token: "test", headerName: "X-CSRF-TOKEN" });
+  mock.onPut("/matches/test/result-revisions/draft").reply(200, history);
+  const changed = vi.fn();
+  render(<MatchResults id="test" match={match} onChange={changed} />);
+  fireEvent.change(await screen.findByLabelText("Statistika pro hráče"), { target: { value: "player" } });
+  fireEvent.change(screen.getByLabelText("Definice statistiky"), { target: { value: "definition" } });
+  fireEvent.click(screen.getByRole("button", { name: "Přidat statistiku hráče" }));
+  fireEvent.change(screen.getByLabelText("Testovací hráč · Testovací výkon"), { target: { value: "9007199254740993" } });
+  fireEvent.change(screen.getByLabelText("Konečné skóre domácích"), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Konečné skóre hostů"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Uložit návrh" }));
+  await waitFor(() => expect(changed).toHaveBeenCalledWith("Návrh výsledku uložen."));
+  expect(JSON.parse(mock.history.put[0].data).statistics).toEqual([{
+    playerId: "player", statisticDefinitionId: "definition", statisticDefinitionVersionId: "definition-version",
+    integerValue: "9007199254740993", decimalValue: null, booleanValue: null, textValue: null,
+  }]);
+});

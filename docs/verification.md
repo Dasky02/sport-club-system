@@ -1,5 +1,13 @@
 # Ověření projektu
 
+## 29. 11. 2026 — P6 individuální a týmové statistiky
+
+- Na Java 17 prošlo `mvnw.cmd -B -ntp verify` s **98 testy** a sestavením JAR. Testcontainers použil izolovanou PostgreSQL 16. Čistý start aplikoval V1–V11 a migrační test ověřil upgrade V10 → V11 a zachování výsledkových dat.
+- HTTP scénář ověřil příslušnost statistiky ke sportu, přesnost hodnot, povinné nastoupení, změnu docházky před potvrzením, uzamčení použitého významu, zachování historického názvu, přístup trenéra, rodiče a CHILD a vyřazení hodnot z agregací po anulování.
+- Na Node 24.14.0 prošly ESLint, kontrola TypeScriptu, **110 testů Vitest** a produkční Next.js build. Komponentový test ověřil přenos přesného celočíselného řetězce většího než bezpečný rozsah JavaScriptu.
+- Playwright `match-results.spec.ts` prošel na desktopu i mobilu proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL. Scénář založil definici v administraci, zaznamenal skutečné nastoupení, uložil a opravil výsledek s hodnotou a ověřil historii i souhrn hráče a týmu. Při prvním pokusu chybělo povinné datum narození ve smyšleném testovacím profilu. Po jeho doplnění prošly oba průchody.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Úplná akceptace E3 nad oběma sporty zůstává součástí společného ověření.
+
 ## 29. 11. 2026 — P6 soutěžní pořadí
 
 - Cílený Maven běh `StandingCalculatorTests,EventsTests,CompetitionMigrationTests` na Java 17 prošel s **9 testy**. Nad izolovanou PostgreSQL 16 ověřil upgrade V9 → V10, výpočet po dokončení a anulování, stejný rozsah položek a počtů kalendáře, CHILD a oddělení cizího ročníku, úplnou skupinu a navázání rozhodnutí shody. Jednotkové testy ověřily data fotbalu i basketbalu, chybějící vzájemná utkání, restart minitabulky, kontumaci a poměr skóre.
