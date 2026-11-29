@@ -180,7 +180,8 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
   return <>
     <header className="event-heading"><h1>{schedule.title}</h1><span className="pill">{typeLabels[event.type]} · {statusLabels[event.status]}</span></header>
     <div className="detail-card">
-      {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />{match.competitionName ?? "Přátelský zápas"} · {match.formatName}</p>}
+      {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />
+        {match.competitionSeasonId ? <Link href={`/competitions/${match.competitionSeasonId}`}>{match.competitionName}</Link> : "Přátelský zápas"} · {match.formatName}</p>}
       <dl className="event-meta">
         <div><dt>Začátek</dt><dd>{displayDateTime(schedule.startsAt)}</dd></div>
         <div><dt>Konec</dt><dd>{displayDateTime(schedule.endsAt)}</dd></div>

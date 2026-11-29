@@ -63,6 +63,12 @@ class CompetitionMigrationTests {
             assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'9'")).isEqualTo(checksums);
         }
         assertThat(migrate("9").migrationsExecuted).isZero();
+        try (var c=connect()) {
+            var original=snapshot(c);
+            assertThat(migrate("10").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).hasSize(30).containsAllEntriesOf(original)
+                    .containsKeys("competition_tie_decisions","competition_tie_decision_entries");
+        }
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();

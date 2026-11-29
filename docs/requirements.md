@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P5 a výsledkové revize z P6.** Flyway V1–V9 realizuje 28 z 38 cílových tabulek. Zbývají statistiky, výpočet pořadí, finance, konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P5 a výsledkové revize a pořadí z P6.** Flyway V1–V10 realizuje 30 z 38 cílových tabulek. Zbývají statistiky, finance, konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -25,7 +25,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | R11 | Vnitrosystémová komunikace trenérů, hráčů a rodičů | Vlastní Conversation/Participant/Message a UI vedle notifikací; scoped čtení/odeslání; A11 | E5 | Navrženo; není nahrazena notifikacemi |
 | R12 | Správa soutěží a sezón | Sportovní Competition, CompetitionSeason, účastníci a archivace sezóny | E1+E3 | P2 sezóny a archivace; P4 soutěže, ročníky, přihlášky a jejich správní UI |
 | R13 | Zápasy, soupeři, výsledky a individuální statistiky po zápasu | Match, externí Team, neměnné revize skóre/částí/účastníků, admin typed definice a hodnoty skutečných účastníků | E3 | P2 externí soupeři, P4 formáty a pravidla, P5 termín a strany zápasu. P6 potvrzuje, opravuje a anuluje výsledky. Individuální statistiky jsou další část P6. |
-| R14 | Tabulky a pořadí ze zaznamenaných výsledků | Jen aktivní potvrzené výsledky; admin bodování/tie breakers, minitabulka, přepočet a verze cache | E3 | P4 konfigurované bodování, kontumace, pořadí kritérií a H2H politika; výpočet ze skutečných výsledků až P6 |
+| R14 | Tabulky a pořadí ze zaznamenaných výsledků | Jen aktivní potvrzené výsledky; admin bodování/tie breakers, minitabulka, přepočet a verze cache | E3 | P4 soutěžní konfigurace. P6 počítá tabulku z oficiálních výsledků včetně minitabulky a auditované shody. Přepočet probíhá při čtení. |
 | R15 | Týmové a individuální statistiky | Týmové součty z výsledků, individuální definice/typed hodnoty, agregace SUM/AVG/COUNT atd. podle typu; filtry tým/hráč/sezóna | E3 | Navrženo |
 | R16 | Historie sezón, výsledků a statistik | Archivované sezóny, členství a revize; změna profilu/statistiky nepřepisuje význam minulých hodnot; upgrade/restore test | E1–E6 | P2 historie členství a sezón, P4 ochrana konfigurace, P6 neměnné výsledkové revize a snímky. Statistiky a obnovení zálohy zbývají. |
 

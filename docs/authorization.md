@@ -27,6 +27,7 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 
 - Čtení výsledku a stránkování historie používají stejný rozsah jako detail akce. CHILD smí použít jen čtecí cestu a pouze pro viditelný zápas. Rozpracovaný návrh a důvody změny dostává správce konkrétní akce. Ve výsledkovém DTO se neposílá hráčský snímek ani identita autora.
 - Návrh, potvrzení a anulování provádí ADMIN nebo aktuální trenér všech klubových týmů zápasu. Archivované výsledky smí opravovat pouze ADMIN s důvodem. Kontrola pod společným klubovým zámkem předchází kontrole verze a základu revize. Změny mají CSRF a audit.
+- Soutěžní tabulku ročníku vidí ADMIN a účet s aktuálním přístupem k alespoň jednomu jeho přihlášenému sezónnímu týmu. Zápasy pod tabulkou používají rozsah kalendáře včetně počtů. CHILD má povoleny jen tyto čtecí sportovní cesty. Důvody, historie a zápis rozhodnutí shod jsou pouze pro ADMIN.
 
 ## Přihlašovací základ
 

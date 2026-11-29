@@ -141,6 +141,10 @@ class EventsTests {
         UUID competition=id("INSERT INTO competitions(id,sport_id,name) VALUES (?,?,'Liga')",football);
         UUID round=id("INSERT INTO competition_seasons(id,competition_id,season_id,match_format_id) VALUES (?,?,?,?)",competition,season,format);
         jdbc.update("INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",round,home,round,away);
+        UUID idle=team(football,"Volný tým",false);
+        UUID idleTwo=team(football,"Druhý volný tým",false);
+        jdbc.update("INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",round,idle,round,idleTwo);
+        jdbc.update("INSERT INTO competition_ranking_criteria(competition_season_id,priority,metric,direction) VALUES (?,1,'POINTS','DESC'),(?,2,'SCORE_DIFFERENCE','DESC')",round,round);
         id("INSERT INTO competition_point_rules(id,competition_season_id,outcome,ending,points) VALUES (?,?,'WIN','REGULATION',3)",round);
         id("INSERT INTO competition_point_rules(id,competition_season_id,outcome,ending,points) VALUES (?,?,'LOSS','REGULATION',0)",round);
         Browser coach=coach(home);
@@ -150,11 +154,21 @@ class EventsTests {
         grant(parent,player);
         Browser child=account(childPerson,"USER","CHILD");
         Browser outsider=coach(team(football,"Cizí tým",true));
-        assertThat(coach.get("/events/options",200).path("competitions").get(0).path("teamSeasonIds").size()).isEqualTo(2);
+        assertThat(coach.get("/events/options",200).path("competitions").get(0).path("teamSeasonIds").size()).isEqualTo(4);
         coach.post("/events",body("MATCH",List.of(home),match(round,format,home,wrong)),400);
         String event=create(coach,"MATCH",List.of(home),match(round,format,home,away));
+        create(coach,"MATCH",List.of(home),match(round,format,home,away));
+        String table="/competition-seasons/"+round+"/standings";
+        String decisions=table+"/tie-decisions";
+        String roundMatches="/competition-seasons/"+round+"/matches";
+        child.get("/competition-seasons/"+round,403);
+        outsider.get(table,404);
+        outsider.get(roundMatches,404);
+        assertThat(child.get("/team-seasons/"+home+"/competitions",200).path("totalElements").asText()).isEqualTo("1");
         String result=resultPath(event);
         coach.post(event+"/publish",version("0"),200);
+        assertThat(child.get(roundMatches,200).path("totalElements").asText()).isEqualTo("1");
+        assertThat(admin.get(roundMatches,200).path("totalElements").asText()).isEqualTo("2");
         coach.put(result+"/draft",draft("0",null,null,2,1),409);
         String row=event+"/participants/"+player;
         clock.at("2026-10-27T17:00:00Z");
@@ -180,8 +194,23 @@ class EventsTests {
         coach.post(result+"/"+revision+"/confirm",matchVersion("1"),200);
         assertThat(child.get(result,200).path("active").path("score").path("homeScore").asInt()).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(1);
+        assertThat(child.get(table,200).path("rows").get(0).path("played").asInt()).isZero();
         coach.post(event+"/complete",version("1"),200);
         assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(2);
+        var rows=child.get(table,200).path("rows");
+        assertThat(rows.get(0).path("teamSeasonId").asText()).isEqualTo(home.toString());
+        assertThat(rows.get(0).path("points").asText()).isEqualTo("3");
+        assertThat(rows.get(1).path("rank").asInt()).isEqualTo(2);
+        assertThat(rows.get(2).path("rank").asInt()).isEqualTo(2);
+        var decide=Map.of("resultsRevision","2","reason",REASON,"teamSeasonIds",List.of(idleTwo,idle));
+        child.post(decisions,decide,403);
+        admin.post(decisions,Map.of("resultsRevision","2","reason",REASON,"teamSeasonIds",List.of(away,idle)),409);
+        var decided=admin.post(decisions,decide,200);
+        assertThat(decided.path("rows").get(1).path("teamSeasonId").asText()).isEqualTo(idleTwo.toString());
+        var decisionId=decided.path("ties").get(0).path("decisionId").asText();
+        admin.post(decisions,decide,409);
+        admin.post(decisions,Map.of("resultsRevision","2","reason",REASON,"supersedesDecisionId",decisionId,"teamSeasonIds",List.of(idle,idleTwo)),200);
+        assertThat(admin.get(decisions,200).path("totalElements").asText()).isEqualTo("2");
         coach.put(row+"/attendance",Map.of("version","1","attendance","PRESENT","played",true),403);
         admin.put(row+"/attendance",Map.of("version","1","attendance","PRESENT","played",true,"reason",REASON),200);
         assertThat(jdbc.queryForObject("SELECT attendance FROM match_result_players WHERE result_revision_id=?",String.class,UUID.fromString(revision))).isEqualTo("LATE");
@@ -205,6 +234,8 @@ class EventsTests {
         assertThat(annulled.path("history").path("items").get(0).path("status").asText()).isEqualTo("ANNULLED");
         assertThat(annulled.path("history").path("items").get(2).path("score").path("homeScore").asInt()).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(4);
+        assertThat(child.get(table,200).path("ties").get(0).path("decisionId").isNull()).isTrue();
+        assertThat(admin.post(decisions,decide,409).path("code").asText()).isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
         assertThat(admin.get(event,200).path("event").path("status").asText()).isEqualTo("COMPLETED");
     }
 
