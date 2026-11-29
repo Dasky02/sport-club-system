@@ -1,6 +1,6 @@
 # Autentizace a návrh oprávnění
 
-**Stav E0 + P1–P5.** Aktuální účet, týmová přiřazení a rodičovské vazby určují přístup ke kalendáři, účasti a sportovním oznámením. Výsledky, finance a komunikace patří do dalších etap. Provedené běhy jsou v [ověření](verification.md).
+**Stav E0 + P1–P6.** Aktuální účet, týmová přiřazení a rodičovské vazby určují přístup ke kalendáři, účasti, sportovním oznámením, výsledkům, pořadí a statistikám. Finance a komunikace patří do dalších etap. Provedené běhy jsou v [ověření](verification.md).
 
 PENDING má pouze povolený auth/onboarding rozsah a prázdný kontext. Dokončený STANDARD ADMIN má MANAGE_CLUB, MANAGE_SPORTS, MANAGE_SEASONS, MANAGE_TEAMS, MANAGE_PLAYERS, MANAGE_MEMBERSHIPS, MANAGE_ACCOUNTS a MANAGE_GUARDIANS. ADMIN není automaticky trenér ani rodič všech dětí. USER/CHILD nemají globální správní schopnosti. OwnPlayerId spojuje stejnou osobu; teamContexts sjednotí dnešní vlastní hráčské, STANDARD trenérské a STANDARD rodičovské vztahy bez duplicit. Children obsahuje pouze vlastní neodvolané vazby s READ_CHILD; CHILD má children vždy [].
 
@@ -27,7 +27,13 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 
 - Čtení výsledku a stránkování historie používají stejný rozsah jako detail akce. CHILD smí použít jen čtecí cestu a pouze pro viditelný zápas. Rozpracovaný návrh a důvody změny dostává správce konkrétní akce. Ve výsledkovém DTO se neposílá hráčský snímek ani identita autora.
 - Návrh, potvrzení a anulování provádí ADMIN nebo aktuální trenér všech klubových týmů zápasu. Archivované výsledky smí opravovat pouze ADMIN s důvodem. Kontrola pod společným klubovým zámkem předchází kontrole verze a základu revize. Změny mají CSRF a audit.
-- Soutěžní tabulku ročníku vidí ADMIN a účet s aktuálním přístupem k alespoň jednomu jeho přihlášenému sezónnímu týmu. Zápasy pod tabulkou používají rozsah kalendáře včetně počtů. CHILD má povoleny jen tyto čtecí sportovní cesty. Důvody, historie a zápis rozhodnutí shod jsou pouze pro ADMIN.
+- Soutěžní tabulku ročníku vidí ADMIN a účet s aktuálním přístupem k alespoň jednomu jeho přihlášenému sezónnímu týmu. Zápasy pod tabulkou používají rozsah kalendáře včetně počtů. CHILD má k soutěžní tabulce a dostupným zápasům přístup pouze ke čtení. Důvody, historie a zápis rozhodnutí shod jsou pouze pro ADMIN.
+
+## P6 — statistiky
+
+- Definice, jejich historie a změny jsou přístupné pouze dokončenému aktivnímu STANDARD ADMIN. Zápis vyžaduje CSRF a je auditovaný. Editor zápasu zpřístupní trenérovi jeho sportovní nabídku a hodnoty pouze v zápase, který smí spravovat.
+- Hráčské agregace vidí ADMIN, vlastní hráč a schválený rodič. Trenér je vidí u dostupného hráče a server při výpočtu použije pouze snímky aktuálně svěřených týmů. Týmové statistiky vyžadují aktuální přístup k přesnému sezónnímu týmu. Stejný rozsah platí pro počet startů, dostupné sezóny i počty vzorků. CHILD má k dispozici vlastní statistiky a statistiky svého přístupného týmu.
+- Jednotlivé hodnoty a historické názvy v revizi vidí správce konkrétního zápasu. Hráči a rodiče mají povolený přístup k vlastním souhrnům přes profil a k týmovým souhrnům přes dostupnou soupisku.
 
 ## Přihlašovací základ
 

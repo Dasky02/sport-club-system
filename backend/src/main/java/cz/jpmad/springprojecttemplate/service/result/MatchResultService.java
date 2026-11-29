@@ -11,6 +11,7 @@ import cz.jpmad.springprojecttemplate.repository.EventRepository;
 import cz.jpmad.springprojecttemplate.repository.MatchFormatRepository;
 import cz.jpmad.springprojecttemplate.repository.MatchResultRepository;
 import cz.jpmad.springprojecttemplate.repository.MatchResultRepository.Match;
+import cz.jpmad.springprojecttemplate.service.statistic.MatchStatistics;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -40,6 +41,7 @@ public class MatchResultService {
     private final MatchFormatRepository formats;
     private final CompetitionRepository competitions;
     private final MatchScoreCalculator calculator;
+    private final MatchStatistics statistics;
     private final AuditRepository audit;
 
     private record Access(EventDtos.Event event, Match match, boolean admin, boolean archived, OffsetDateTime now) {
@@ -66,6 +68,8 @@ public class MatchResultService {
         Revision draft = results.draft(eventId);
         UUID id = draft == null ? UUID.randomUUID() : draft.id();
         results.saveDraft(eventId, id, draft, base, actor, access.now(), reason, score, request.result().parts());
+        statistics.stage(formats.get(access.match().formatId()).sportId(),eventId,id,date(access.event().schedule().startsAt()),
+                score.decision(),draft==null ? base : draft,request.statistics(),actor,access.now());
         results.lockConfiguration(access.match(), access.now());
         results.bump(access.match());
         audit.record(actor, "MATCH_RESULT_DRAFT_SAVED", "match_result_revisions", id, reason);
@@ -89,7 +93,8 @@ public class MatchResultService {
         if (results.hasIncompleteAttendance(eventId, date(access.event().schedule().startsAt()), planned.decision() == Decision.REGULAR)) {
             throw conflict("RESULT_ATTENDANCE_INCOMPLETE", "Ověřte docházku, nastoupení a členství účastníků akce.");
         }
-        results.confirm(eventId, draft.id(), actor, access.now());
+        statistics.prepareConfirmation(eventId,draft,date(access.event().schedule().startsAt()),actor,access.now());
+        results.confirm(draft.id(), actor, access.now());
         results.setActive(access.match(), draft.id());
         audit.record(actor, "MATCH_RESULT_CONFIRMED", "match_result_revisions", draft.id(), draft.correctionReason());
         return viewAfterWrite(access);
@@ -184,10 +189,12 @@ public class MatchResultService {
         Revision base = results.latestFinal(match.eventId());
         boolean canEdit = editable(access, base);
         Revision draft = staff ? results.complete(results.draft(match.eventId()), true) : null;
+        var format = canEdit ? formats.get(match.formatId()) : null;
         return new ResultHistory(staff ? match.version() : null, staff && base != null ? base.id() : null,
                 canEdit, canEdit && match.activeRevisionId() != null && draft == null,
-                canEdit ? formats.get(match.formatId()).configuration() : null, draft, results.active(match, staff),
-                results.history(match.eventId(), staff, page, size));
+                format==null ? null : format.configuration(), draft, results.active(match, staff),
+                results.history(match.eventId(), staff, page, size),
+                format==null ? null : statistics.options(format.sportId(),match.eventId(),date(access.event().schedule().startsAt())));
     }
 
     private static String reason(String value, boolean required) {

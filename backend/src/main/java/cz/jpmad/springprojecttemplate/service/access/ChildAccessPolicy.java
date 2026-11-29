@@ -23,7 +23,7 @@ public final class ChildAccessPolicy {
         if(!method.equals("GET")) return false;
         if(Set.of("/auth/me","/auth/csrf","/me/person","/me/context","/team-seasons","/actuator/health","/events","/notifications","/notifications/unread-count").contains(path)) return true;
         if(path.startsWith("/info/") || path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui")) return true;
-        return path.matches("/team-seasons/"+UUID+"(/players|/competitions)?") || path.matches("/players/"+UUID+"(/memberships)?")
+        return path.matches("/team-seasons/"+UUID+"(/players|/competitions|/statistics)?") || path.matches("/players/"+UUID+"(/memberships|/statistics)?")
                 || path.matches("/events/"+UUID) || path.matches("/notifications/"+UUID)
                 || path.matches("/competition-seasons/"+UUID+"/(standings|matches)")
                 || path.matches("/matches/"+UUID+"/result-revisions");

@@ -1,6 +1,6 @@
-# REST kontrakt: implementované P1–P5, výsledky P6 a navazující plán
+# REST kontrakt: implementované P1–P6 a navazující plán
 
-**E0 + P1–P5 a první část P6:** identita, setup, sporty, sezóny, týmy, hráči, členství, účty a rodiče, soutěžní konfigurace, kalendář, účast, sportovní oznámení a výsledkové revize mají implementaci. Statistiky, pořadí, finance, splatnostní notifikace a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
+**E0 + P1–P6** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky. Finance, splatnostní oznámení a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
 
 ## Implementované adresování a autentizace
 
@@ -247,8 +247,8 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 
 | Metoda a podcesta | Vstup a účinek |
 | --- | --- |
-| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,format,draft,active,history}`. Stránka historie obsahuje jen konečné revize. |
-| PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
+| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
+| PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
 | POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
 | DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
 | POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
@@ -273,14 +273,23 @@ Před přechodem zápasu na COMPLETED musí existovat potvrzený výsledek. Exis
 
 Tabulka započítá pouze dokončené zápasy s aktivním potvrzeným výsledkem. Součty bodů a skóre jsou desetinné řetězce. Nedohrané zápasy, návrhy a nahrazené nebo anulované revize se do tabulky nezapočítají. Úplná shoda sdílí pořadí. Ruční rozhodnutí platí jen pro danou výsledkovou revizi a nemění součty. Zastaralá revize vrací `409 OPTIMISTIC_LOCK_CONFLICT`, jiná skupina nebo zastaralý předchůdce `409 TIE_GROUP_CONFLICT`.
 
-## E3 — navazující statistiky
+## P6 — individuální a týmové statistiky
 
-| UI | Plánované API |
+| Metoda a cesta | Vstup a účinek |
 | --- | --- |
-| `/admin/statistic-definitions` | ADMIN `/statistic-definitions`, `/.../{id}/versions`; name,valueType,aggregation,unit,minValue,maxValue podle DBML |
-| Hráčské/týmové statistiky | Scoped `/players/{id}/statistics`, `/team-seasons/{id}/statistics`, filtry sezóny; hodnoty jsou součástí návrhu výsledkové revize |
+| GET `/statistic-definitions` | ADMIN. Stránkovaný seznam s aktuální verzí každé definice. Volitelný filtr `sportId`. |
+| POST `/statistic-definitions` | ADMIN a CSRF. `{sportId,specification}` založí aktivní definici a vrátí ji s první revizí a stavem 201. |
+| GET `/statistic-definitions/{id}/versions` | ADMIN. Stránkovaná historie specifikací. |
+| POST `/statistic-definitions/{id}/versions` | ADMIN a CSRF. `{version,specification}` přidá novou revizi a vrátí aktuální definici. |
+| PATCH `/statistic-definitions/{id}/active` | ADMIN a CSRF. `{version,active}` změní nabídku pro nový zápis a vrátí aktuální definici. |
+| GET `/players/{id}/statistics` | Vlastní hráč, schválený rodič, ADMIN nebo aktuální trenér v rozsahu svěřených sezónních týmů. Volitelný filtr `seasonId`. |
+| GET `/team-seasons/{id}/statistics` | ADMIN nebo účet s aktuálním čtením daného sezónního týmu. |
 
-Statistika obsahuje `{playerId,statisticDefinitionId,statisticDefinitionVersionId}` a právě jednu hodnotu integerValue/decimalValue/booleanValue/textValue. Platí INTEGER/DECIMAL + SUM/AVG/MIN/MAX/COUNT/NONE, BOOLEAN + COUNT_TRUE/COUNT/NONE, TEXT + COUNT/NONE. Hodnota patří skutečně nastoupivšímu hráči dané revize. Použitý význam definice/pravidel je zamčený; nový název vzniká novou verzí, nový význam novou identitou. Fotbal i basketbal používají stejné kontrakty a konfiguraci v DB.
+`specification` obsahuje `name,valueType,aggregation,unit,minValue,maxValue`. Meze jsou volitelné numerické řetězce. Platné kombinace jsou INTEGER/DECIMAL + SUM/AVG/MIN/MAX/COUNT/NONE, BOOLEAN + COUNT_TRUE/COUNT/NONE a TEXT + COUNT/NONE. Mutace očekávají `version` jako řetězec. Stará verze vrací 409 `OPTIMISTIC_LOCK_CONFLICT`. U použité definice lze novou revizí změnit název. Pokus o změnu typu, jednotky, mezí nebo agregace vrací 409 `CONFIGURATION_LOCKED`. Změna významu vyžaduje novou definici.
+
+V editoru výsledku obsahuje `statisticOptions` aktuální definice sportu a hráče, kteří podle docházky nastoupili. Položka `statistics` v návrhu obsahuje `{playerId,statisticDefinitionId,statisticDefinitionVersionId}` a právě jednu hodnotu `integerValue`, `decimalValue`, `booleanValue` nebo `textValue`. Čísla se přenášejí jako přesné řetězce. V běžném výsledku chybějící pole `statistics` zachová předchozí hodnoty. Prázdné pole je výslovně odstraní. Kontumace žádné hodnoty nepřijímá. Potvrzení znovu ověří docházku a nastoupení. Správce zápasu v historii vidí hodnotu s názvem a jednotkou původní revize.
+
+Souhrn vrací `{played,teamTotals,values,seasons}`. `teamTotals` obsahuje u týmu výhry, remízy, prohry a součet skóre pro a proti. U hráče vrací `seasons` dostupné sezóny a `played` počet skutečných nastoupení. Agregované výsledky vracejí desetinné řetězce `value` a `sampleCount`. Při absenci hodnot je `value` pro SUM a počítací agregace `"0"` a pro AVG/MIN/MAX `null`. `NONE` se zobrazuje jen v zápase. Oficiální souhrny zahrnují aktivní potvrzené revize dokončených zápasů a opravy i anulování se projeví při dalším čtení.
 
 ## E4 — příspěvky, platby a přesná idempotence
 

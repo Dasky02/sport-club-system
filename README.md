@@ -14,7 +14,9 @@ První část P6 přidává **výsledky zápasů** v detailu akce. Návrh lze po
 
 Soutěžní pořadí v P6 ukazuje součty, vzájemná kritéria i ručně rozhodnuté shody z V10. Tabulka počítá pouze platné výsledky dokončených zápasů.
 
-**Další etapy** zahrnují statistiky (zbytek P6), členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
+V11 přidává dynamické definice statistik podle sportu, jejich historii a hodnoty hráčů, kteří skutečně nastoupili. Hráčské profily a sezónní týmy zobrazují souhrny z aktuálních potvrzených výsledků.
+
+**Další etapy** zahrnují členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
 
 ## Požadavky
 
