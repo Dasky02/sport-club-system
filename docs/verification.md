@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 29. 11. 2026 — P6 soutěžní pořadí
+
+- Cílený Maven běh `StandingCalculatorTests,EventsTests,CompetitionMigrationTests` na Java 17 prošel s **9 testy**. Nad izolovanou PostgreSQL 16 ověřil upgrade V9 → V10, výpočet po dokončení a anulování, stejný rozsah položek a počtů kalendáře, CHILD a oddělení cizího ročníku, úplnou skupinu a navázání rozhodnutí shody. Jednotkové testy ověřily data fotbalu i basketbalu, chybějící vzájemná utkání, restart minitabulky, kontumaci a poměr skóre.
+- Na Node 24.14.0 prošly lint, kontrola typů, **109 frontendových testů** a produkční Next.js build. Nový průchod stránkou soutěžního pořadí v Playwrightu v tomto běhu neproběhl.
+
 ## 29. 11. 2026 — P6 výsledkové revize zápasů
 
 - Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **93 testy** a sestavením JAR. Testcontainers použil PostgreSQL 16. Ověřila se čistá migrace V1–V9 i upgrade V8 → V9 se zachováním historického zápasu a kontrolních součtů V1–V8.

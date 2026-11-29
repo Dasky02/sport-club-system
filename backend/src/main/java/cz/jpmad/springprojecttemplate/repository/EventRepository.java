@@ -1,5 +1,6 @@
 package cz.jpmad.springprojecttemplate.repository;
 
+import cz.jpmad.springprojecttemplate.api.competition.dto.StandingDtos.CompetitionMatch;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.model.user.enums.AccountType;
@@ -104,6 +105,27 @@ public class EventRepository {
     }
     public Optional<Event> event(User user,LocalDate day,UUID id) {
         return jdbc.query(EVENT_SELECT+" AND e.id=:event",scope(user,day).addValue("event",id),EVENT).stream().findFirst();
+    }
+
+    public Page<CompetitionMatch> competitionMatches(User user, LocalDate day, UUID competitionSeasonId, int page, int size) {
+        String scoped = """
+                FROM matches m JOIN events e ON e.id=m.event_id
+                JOIN team_seasons h ON h.id=m.home_team_season_id
+                JOIN team_seasons a ON a.id=m.away_team_season_id
+                LEFT JOIN match_result_revisions r ON r.id=m.active_result_revision_id
+                WHERE m.competition_season_id=:season AND
+                """ + CAN_READ;
+        var parameters = scope(user,day).addValue("season",competitionSeasonId).addValue("size",size)
+                .addValue("offset",(long) page * size);
+        long count = jdbc.queryForObject("SELECT count(*) " + scoped,parameters,Long.class);
+        var rows = jdbc.query("""
+                SELECT e.id,e.title,e.starts_at,e.status,h.display_name AS home_name,a.display_name AS away_name,
+                       r.decision,r.ending,r.home_score,r.away_score,r.shootout_winner_home
+                """ + scoped + " ORDER BY e.starts_at,e.id LIMIT :size OFFSET :offset",parameters,
+                (r,i) -> new CompetitionMatch(uuid(r,"id"),r.getString("title"),time(r,"starts_at"),
+                        Status.valueOf(r.getString("status")),r.getString("home_name"),r.getString("away_name"),
+                        MatchResultRepository.readScore(r)));
+        return new Page<>(rows,page,size,count);
     }
     public List<Team> eventTeams(UUID id) {
         return jdbc.query(TEAM_SELECT+" JOIN event_teams et ON et.team_season_id=ts.id WHERE et.event_id=:event ORDER BY ts.display_name,ts.id",eventArgs(id),TEAM);

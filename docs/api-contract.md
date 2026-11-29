@@ -261,11 +261,22 @@ Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie
 
 Před přechodem zápasu na COMPLETED musí existovat potvrzený výsledek. Existující dokončené zápasy z P5 si zachovají stav a výsledek lze doplnit dodatečně podle evidované účasti. Pozdější anulování stav dokončené akce zachová. Každé potvrzení nebo anulování zvýší `resultsRevision` dotčeného soutěžního ročníku. Zvýší ji i přechod na COMPLETED, protože tím potvrzený výsledek vstupuje do oficiální sady pro pořadí.
 
-## E3 — navazující statistiky a pořadí
+## P6 — soutěžní pořadí
+
+| Metoda a cesta | Výstup a přístup |
+| --- | --- |
+| GET `/competition-seasons/{id}/standings` | Pořadí všech přihlášených týmů, kritéria, vysvětlení rozdělení či přeskočení shod a `resultsRevision`. ADMIN nebo účet s aktuální vazbou k alespoň jednomu týmu ročníku. |
+| GET `/competition-seasons/{id}/matches` | Stránkovaný kalendář zápasů ročníku s týmovými názvy a aktivním skóre. Položky i počty používají stejný rozsah jako kalendář. |
+| GET `/team-seasons/{id}/competitions` | Stránka ročníků dostupného sezónního týmu pro navigaci na pořadí. |
+| POST `/competition-seasons/{id}/standings/tie-decisions` | ADMIN a CSRF. `{resultsRevision,supersedesDecisionId?,reason,teamSeasonIds}` seřadí úplnou shodnou skupinu po prvním oficiálním zápasu. Při opravě odkazuje na současné rozhodnutí. Vrací aktualizovanou tabulku. |
+| GET `/competition-seasons/{id}/standings/tie-decisions` | Stránkovaná historie rozhodnutí včetně důvodů pouze pro ADMIN. |
+
+Tabulka započítá pouze dokončené zápasy s aktivním potvrzeným výsledkem. Součty bodů a skóre jsou desetinné řetězce. Nedohrané zápasy, návrhy a nahrazené nebo anulované revize se do tabulky nezapočítají. Úplná shoda sdílí pořadí. Ruční rozhodnutí platí jen pro danou výsledkovou revizi a nemění součty. Zastaralá revize vrací `409 OPTIMISTIC_LOCK_CONFLICT`, jiná skupina nebo zastaralý předchůdce `409 TIE_GROUP_CONFLICT`.
+
+## E3 — navazující statistiky
 
 | UI | Plánované API |
 | --- | --- |
-| `/competitions/[competitionSeasonId]` | Scoped `/competition-seasons/{id}/matches`, `/standings`; rows, resultsRevision a vysvětlení použitých kritérií vrací backend |
 | `/admin/statistic-definitions` | ADMIN `/statistic-definitions`, `/.../{id}/versions`; name,valueType,aggregation,unit,minValue,maxValue podle DBML |
 | Hráčské/týmové statistiky | Scoped `/players/{id}/statistics`, `/team-seasons/{id}/statistics`, filtry sezóny; hodnoty jsou součástí návrhu výsledkové revize |
 

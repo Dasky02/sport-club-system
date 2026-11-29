@@ -332,3 +332,7 @@
     justify-content: flex-start;
   }
 }
+.standings-scroll { max-width: 100%; overflow-x: auto; }
+.standings-table { width: 100%; border-collapse: collapse; }
+.standings-table th, .standings-table td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); text-align: left; }
+.standings-table td { white-space: nowrap; }

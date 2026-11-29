@@ -3,14 +3,13 @@ package cz.jpmad.springprojecttemplate.service.result;
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.Ending;
-import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.Outcome;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.Configuration;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.ScoreMode;
 import cz.jpmad.springprojecttemplate.api.result.MatchResultDtos.*;
+import cz.jpmad.springprojecttemplate.service.competition.CompetitionScoring;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
 
 @Component
 public class MatchScoreCalculator {
@@ -40,7 +39,7 @@ public class MatchScoreCalculator {
             throw invalid("homeScore", "Formát nepovoluje remízu.");
         }
         if (competition != null) {
-            validatePoints(score, competition.pointRules());
+            CompetitionScoring.points(score, competition);
         }
         return score;
     }
@@ -132,28 +131,8 @@ public class MatchScoreCalculator {
             int winner = format.friendlyForfeitWinnerScore();
             return new Score(input.decision(), null, homeLoses ? loser : winner, homeLoses ? winner : loser, null);
         }
-        var rule = competition.forfeitRules().stream().filter(value -> value.decision().name().equals(input.decision().name()))
-                .findFirst().orElseThrow(() -> invalid("decision", "Ročník neobsahuje tuto kontumaci."));
+        var rule = CompetitionScoring.forfeit(competition, input.decision());
         return new Score(input.decision(), null, rule.homeScore(), rule.awayScore(), null);
-    }
-
-    private void validatePoints(Score score, List<CompetitionDtos.PointRule> rules) {
-        int order = score.shootoutWinnerHome() == null ? Integer.compare(score.homeScore(), score.awayScore())
-                : Boolean.TRUE.equals(score.shootoutWinnerHome()) ? 1 : -1;
-        Outcome home = order > 0 ? Outcome.WIN : order < 0 ? Outcome.LOSS : Outcome.DRAW;
-        Outcome away = order < 0 ? Outcome.WIN : order > 0 ? Outcome.LOSS : Outcome.DRAW;
-        if (matching(rules, score.ending(), home, score.homeScore(), score.awayScore()) != 1
-                || matching(rules, score.ending(), away, score.awayScore(), score.homeScore()) != 1) {
-            throw invalid("ending", "Bodování ročníku musí jednoznačně pokrýt výsledek obou týmů.");
-        }
-    }
-
-    private long matching(List<CompetitionDtos.PointRule> rules, Ending ending, Outcome outcome, int own, int opponent) {
-        return rules.stream().filter(rule -> rule.ending() == ending && rule.outcome() == outcome
-                && own >= Objects.requireNonNullElse(rule.ownScoreMin(), 0)
-                && own <= Objects.requireNonNullElse(rule.ownScoreMax(), Integer.MAX_VALUE)
-                && opponent >= Objects.requireNonNullElse(rule.opponentScoreMin(), 0)
-                && opponent <= Objects.requireNonNullElse(rule.opponentScoreMax(), Integer.MAX_VALUE)).count();
     }
 
     private static ApiException invalid(String field, String message) {

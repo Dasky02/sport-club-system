@@ -149,11 +149,17 @@ V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jak
 
 Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. První uložený návrh uzamkne pravidla formátu a případného soutěžního ročníku i při pozdějším zahození návrhu.
 
+## Soutěžní pořadí
+
+V detailu zápasu klikněte na název soutěže. Na pořadí se dostanete také ze soupisky přihlášeného týmu nebo ze správního detailu ročníku. Tabulka ukazuje všechny přihlášené týmy včetně těch, které zatím nehrály. Kalendář pod tabulkou obsahuje zápasy dostupné vašemu účtu.
+
+V **Kritériích pořadí** najdete postup řazení a případné přeskočení vzájemných kritérií kvůli chybějícím zápasům. Při úplné shodě týmy sdílejí pořadí. Správce může po prvním dokončeném potvrzeném zápasu seřadit celou shodnou skupinu a uložit zdůvodnění. Nová výsledková revize ročníku zneplatní takové rozhodnutí pro aktuální tabulku. Správce ho stále najde v historii.
+
 ### Další etapy
 
 | Klubový kontext | Navazující agenda |
 | --- | --- |
-| Administrátor | P6 statistiky a pořadí, P7 příspěvky a platby, P8 komunikace, P9 předání. |
+| Administrátor | Z P6 zbývají statistiky. Následují P7 příspěvky a platby, P8 komunikace a P9 předání. |
 | Trenér | Zápis výsledků a statistik, sportovní historie a povolené konverzace. |
 | Hráč | Výsledky, statistiky a komunikace, pro STANDARD také příspěvky. |
 | Rodič | Výsledky a statistiky dítěte, příspěvky a výzvy před i po splatnosti a konverzace. |

@@ -1,6 +1,7 @@
 package cz.jpmad.springprojecttemplate.repository;
 
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.*;
+import cz.jpmad.springprojecttemplate.api.competition.dto.StandingDtos.TeamCompetition;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.*;
@@ -27,6 +28,7 @@ public class CompetitionRepository {
             WHERE e.competition_season_id=:id
             """;
     private static final RowMapper<CompetitionResponse> COMP_ROW = (r,n) -> new CompetitionResponse(id(r,"id"),id(r,"sport_id"),r.getString("sport_name"),r.getString("name"));
+    private static final RowMapper<EntryResponse> ENTRY_ROW = (r,n) -> new EntryResponse(id(r,"team_season_id"),r.getString("display_name"),r.getBoolean("is_club_team"));
     private static final RowMapper<SeasonSummary> SEASON_ROW = (r,n) -> {
         var locked = r.getTimestamp("locked_at");
         return new SeasonSummary(id(r,"id"),id(r,"competition_id"),r.getString("competition_name"),id(r,"season_id"),r.getString("season_name"),
@@ -111,7 +113,23 @@ public class CompetitionRepository {
                 .map(r->params(id).addValue("priority",r.priority()).addValue("metric",r.metric().name()).addValue("direction",r.direction().name())).toArray(SqlParameterSource[]::new));
     }
     public Page<EntryResponse> entries(UUID id,int page,int size) {
-        return page(ENTRIES,params(id),"ts.display_name,e.team_season_id",page,size,(r,n)->new EntryResponse(id(r,"team_season_id"),r.getString("display_name"),r.getBoolean("is_club_team")));
+        return page(ENTRIES,params(id),"ts.display_name,e.team_season_id",page,size,ENTRY_ROW);
+    }
+    public List<EntryResponse> allEntries(UUID id) {
+        return jdbc.query(ENTRIES + " ORDER BY e.team_season_id", params(id), ENTRY_ROW);
+    }
+    public boolean hasEntryIn(UUID id, List<UUID> teams) {
+        return !teams.isEmpty() && Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM competition_entries WHERE competition_season_id=:id AND team_season_id IN (:teams)
+                )
+                """,params(id).addValue("teams",teams),Boolean.class));
+    }
+    public Page<TeamCompetition> teamCompetitions(UUID team, int page, int size) {
+        return page("""
+                SELECT cs.id,c.name FROM competition_entries e JOIN competition_seasons cs ON cs.id=e.competition_season_id
+                JOIN competitions c ON c.id=cs.competition_id WHERE e.team_season_id=:id
+                """,params(team),"c.name,cs.id",page,size,(r,n) -> new TeamCompetition(id(r,"id"),r.getString("name")));
     }
     public boolean entryExists(UUID id,UUID team) {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM competition_entries WHERE competition_season_id=:id AND team_season_id=:team)",params(id).addValue("team",team),Boolean.class));

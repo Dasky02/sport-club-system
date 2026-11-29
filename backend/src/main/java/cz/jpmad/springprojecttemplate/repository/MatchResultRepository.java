@@ -29,15 +29,18 @@ public class MatchResultRepository {
     public record Match(UUID eventId, String version, UUID formatId, UUID competitionId, UUID activeRevisionId) { }
 
     private static final RowMapper<Revision> REVISION = (row, index) -> {
-        String decision = row.getString("decision");
-        String ending = row.getString("ending");
-        Score score = decision == null ? null : new Score(Decision.valueOf(decision),
-                ending == null ? null : Ending.valueOf(ending), row.getInt("home_score"), row.getInt("away_score"),
-                row.getObject("shootout_winner_home", Boolean.class));
         return new Revision(uuid(row, "id"), row.getInt("revision"), Status.valueOf(row.getString("status")),
-                uuid(row, "supersedes_revision_id"), score, List.of(), row.getObject("created_at", OffsetDateTime.class),
+                uuid(row, "supersedes_revision_id"), readScore(row), List.of(), row.getObject("created_at", OffsetDateTime.class),
                 row.getObject("confirmed_at", OffsetDateTime.class), row.getString("correction_reason"));
     };
+
+    static Score readScore(ResultSet row) throws SQLException {
+        String decision = row.getString("decision");
+        String ending = row.getString("ending");
+        return decision == null ? null : new Score(Decision.valueOf(decision),
+                ending == null ? null : Ending.valueOf(ending), row.getInt("home_score"), row.getInt("away_score"),
+                row.getObject("shootout_winner_home", Boolean.class));
+    }
 
     public Match match(UUID eventId) {
         return jdbc.query("SELECT * FROM matches WHERE event_id=:event", event(eventId), (row, i) ->

@@ -12,7 +12,9 @@ P5 přidává **kalendář** (`/calendar`) tréninků, zápasů a klubových akc
 
 První část P6 přidává **výsledky zápasů** v detailu akce. Návrh lze potvrdit, opravit novou revizí nebo anulovat s důvodem. V9 ukládá historii, části zápasu a snímky účasti a rozšiřuje schéma na 28 tabulek.
 
-**Další etapy** zahrnují statistiky a výpočet pořadí (zbytek P6), členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
+Soutěžní pořadí v P6 ukazuje součty, vzájemná kritéria i ručně rozhodnuté shody z V10. Tabulka počítá pouze platné výsledky dokončených zápasů.
+
+**Další etapy** zahrnují statistiky (zbytek P6), členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
 
 ## Požadavky
 
