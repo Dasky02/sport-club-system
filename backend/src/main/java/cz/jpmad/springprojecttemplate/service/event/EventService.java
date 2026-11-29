@@ -7,6 +7,7 @@ import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import cz.jpmad.springprojecttemplate.repository.AuditRepository;
 import cz.jpmad.springprojecttemplate.repository.ClubRepository;
 import cz.jpmad.springprojecttemplate.repository.EventRepository;
+import cz.jpmad.springprojecttemplate.repository.MatchResultRepository;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ public class EventService {
     private final CurrentAccountService accounts;
     private final EventRepository data;
     private final AuditRepository audit;
+    private final MatchResultRepository results;
 
     private record Access(User user,OffsetDateTime now) {
         LocalDate day() { return date(now); }
@@ -199,7 +201,13 @@ public class EventService {
         Access a=actor(user,true);
         Event e=manage(a,id,request.version());
         if (e.status()!=Status.PUBLISHED || a.now().isBefore(e.schedule().endsAt())) throw conflict("Dokončit lze zveřejněnou akci po skončení.");
+        MatchDetails match=e.type()==Type.MATCH?data.match(id).orElseThrow():null;
+        if (match!=null && !match.hasConfirmedResult()) {
+            throw conflict("Před dokončením zápasu potvrďte jeho výsledek.");
+        }
         data.setStatus(id,Status.COMPLETED);
+        // Only completed matches contribute to the official competition result set.
+        if (match!=null) results.advanceCompetitionResults(match.competitionSeasonId());
         audit(a,"EVENT_COMPLETED",id);
         return details(a,id);
     }

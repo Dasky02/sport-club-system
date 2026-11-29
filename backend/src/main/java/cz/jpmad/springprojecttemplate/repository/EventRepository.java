@@ -124,7 +124,8 @@ public class EventRepository {
                 WHERE m.event_id=:event
                 """,eventArgs(id),(r,i) -> new MatchDetails(uuid(r,"competition_season_id"),uuid(r,"match_format_id"),
                         uuid(r,"home_team_season_id"),uuid(r,"away_team_season_id"),r.getString("home_name"),r.getString("away_name"),
-                        r.getString("competition_name"),r.getString("format_name"))).stream().findFirst();
+                        r.getString("competition_name"),r.getString("format_name"),
+                        uuid(r,"active_result_revision_id")!=null)).stream().findFirst();
     }
     public boolean coaches(User user,LocalDate day,UUID team) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""

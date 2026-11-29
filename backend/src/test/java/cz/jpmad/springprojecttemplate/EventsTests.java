@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -22,8 +23,11 @@ import java.net.*;
 import java.net.http.*;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties="server.servlet.session.cookie.secure=false")
 @Testcontainers
@@ -137,24 +141,71 @@ class EventsTests {
         UUID competition=id("INSERT INTO competitions(id,sport_id,name) VALUES (?,?,'Liga')",football);
         UUID round=id("INSERT INTO competition_seasons(id,competition_id,season_id,match_format_id) VALUES (?,?,?,?)",competition,season,format);
         jdbc.update("INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",round,home,round,away);
+        id("INSERT INTO competition_point_rules(id,competition_season_id,outcome,ending,points) VALUES (?,?,'WIN','REGULATION',3)",round);
+        id("INSERT INTO competition_point_rules(id,competition_season_id,outcome,ending,points) VALUES (?,?,'LOSS','REGULATION',0)",round);
         Browser coach=coach(home);
-        UUID player=player(person("Hráč"),home);
+        Browser parent=account(person("Rodič"),"USER","STANDARD");
+        UUID childPerson=person("Hráč");
+        UUID player=player(childPerson,home);
+        grant(parent,player);
+        Browser child=account(childPerson,"USER","CHILD");
+        Browser outsider=coach(team(football,"Cizí tým",true));
         assertThat(coach.get("/events/options",200).path("competitions").get(0).path("teamSeasonIds").size()).isEqualTo(2);
         coach.post("/events",body("MATCH",List.of(home),match(round,format,home,wrong)),400);
         String event=create(coach,"MATCH",List.of(home),match(round,format,home,away));
+        String result=resultPath(event);
         coach.post(event+"/publish",version("0"),200);
+        coach.put(result+"/draft",draft("0",null,null,2,1),409);
         String row=event+"/participants/"+player;
         clock.at("2026-10-27T17:00:00Z");
+        outsider.get(result,404);
+        child.put(result+"/draft",draft("0",null,null,2,1),403);
+        parent.put(result+"/draft",draft("0",null,null,2,1),403);
+        coach.post(event+"/complete",version("1"),409);
+        coach.put(result+"/draft",draft("0",null,null,1,1),400); // ročník nemá pravidlo DRAW
+        var staged=coach.put(result+"/draft",draft("0",null,null,2,1),200);
+        String revision=staged.path("draft").path("id").asText();
+        assertThat(child.get(result,200).path("draft").isNull()).isTrue();
+        assertThat(child.get(result,200).path("history").path("totalElements").asText()).isEqualTo("0");
+        coach.put(result+"/draft",draft("0",null,null,3,1),409);
+        assertThat(coach.post(result+"/"+revision+"/confirm",matchVersion("1"),409).path("code").asText())
+                .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",Boolean.class,format)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NOT NULL FROM competition_seasons WHERE id=?",Boolean.class,round)).isTrue();
         coach.put(row+"/attendance",Map.of("version","0","attendance","ABSENT","played",true),400);
         var saved=coach.put(row+"/attendance",Map.of("version","0","attendance","LATE","played",true),200);
         assertThat(saved.path("played").asBoolean()).isTrue();
         assertThat(saved.path("availability").isNull()).isTrue();
         assertThat(saved.path("nomination").isNull()).isTrue();
+        coach.post(result+"/"+revision+"/confirm",matchVersion("1"),200);
+        assertThat(child.get(result,200).path("active").path("score").path("homeScore").asInt()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(1);
         coach.post(event+"/complete",version("1"),200);
+        assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(2);
         coach.put(row+"/attendance",Map.of("version","1","attendance","PRESENT","played",true),403);
         admin.put(row+"/attendance",Map.of("version","1","attendance","PRESENT","played",true,"reason",REASON),200);
+        assertThat(jdbc.queryForObject("SELECT attendance FROM match_result_players WHERE result_revision_id=?",String.class,UUID.fromString(revision))).isEqualTo("LATE");
         assertThat(admin.get(event,200).path("match").path("awayTeamName").asText()).isEqualTo("Hosté");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='EVENT_ATTENDANCE_CORRECTED'",Long.class)).isEqualTo(1);
+
+        assertThat(coach.put(result+"/draft",draft("2",null,REASON,3,1),409).path("code").asText()).isEqualTo("RESULT_BASE_CONFLICT");
+        coach.put(result+"/draft",draft("2",revision,null,3,1),400);
+        var correction=coach.put(result+"/draft",draft("2",revision,REASON,3,1),200).path("draft").path("id").asText();
+        admin.post("/seasons/"+season+"/archive",Map.of(),200);
+        coach.post(result+"/"+correction+"/confirm",matchVersion("3"),403);
+        admin.post(result+"/"+correction+"/confirm",matchVersion("3"),200);
+        assertThat(child.get(result,200).path("active").path("correctionReason").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT attendance FROM match_result_players WHERE result_revision_id=?",String.class,UUID.fromString(correction))).isEqualTo("PRESENT");
+        assertThatThrownBy(() -> jdbc.update("UPDATE match_result_revisions SET home_score=0 WHERE id=?",UUID.fromString(revision)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE match_result_players SET played=false WHERE result_revision_id=?",UUID.fromString(revision)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        var annulled=admin.post(result+"/annul",Map.of("matchVersion","4","supersedesRevisionId",correction,"correctionReason",REASON),200);
+        assertThat(annulled.path("active").isNull()).isTrue();
+        assertThat(annulled.path("history").path("items").get(0).path("status").asText()).isEqualTo("ANNULLED");
+        assertThat(annulled.path("history").path("items").get(2).path("score").path("homeScore").asInt()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT results_revision FROM competition_seasons WHERE id=?",Long.class,round)).isEqualTo(4);
+        assertThat(admin.get(event,200).path("event").path("status").asText()).isEqualTo("COMPLETED");
     }
 
     @Test void explicitWithdrawalAllowsMembershipEndAndCancelledEventPreservesParticipation() throws Exception {
@@ -175,6 +226,36 @@ class EventsTests {
         coach.post(event+"/cancel",version("2"),200);
         assertThat(parent.get(event,200).path("event").path("status").asText()).isEqualTo("CANCELLED");
         assertThat(parent.get("/notifications/unread-count",200).path("count").asInt()).isEqualTo(2);
+    }
+
+    @Test void concurrentDraftWritesUseOneVersionAndDiscardAllowsAReplacement() throws Exception {
+        UUID home=team(basketball,"Klubový tým",true);
+        UUID away=team(basketball,"Externí tým",false);
+        UUID format=format(basketball);
+        String event=create(admin,"MATCH",List.of(home),Map.of("matchFormatId",format,"homeTeamSeasonId",home,"awayTeamSeasonId",away));
+        admin.post(event+"/publish",version("0"),200);
+        clock.at("2026-10-27T17:00:00Z");
+        String result=resultPath(event);
+        var proposal=Map.of("matchVersion","0","correctionReason",REASON,
+                "result",Map.of("decision","FORFEIT_AWAY","parts",List.of()));
+        admin.get("/auth/csrf",200);
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var first=pool.submit(() -> admin.send("PUT",result+"/draft",proposal,200,409));
+            var second=pool.submit(() -> admin.send("PUT",result+"/draft",proposal,200,409));
+            assertThat(List.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).stream()
+                    .filter(response -> "OPTIMISTIC_LOCK_CONFLICT".equals(response.path("code").asText())).count()).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+        var stored=admin.get(result,200);
+        String revision=stored.path("draft").path("id").asText();
+        assertThat(stored.path("draft").path("score").path("homeScore").asInt()).isPositive();
+        assertThat(admin.send("DELETE",result+"/"+revision,matchVersion("1"),200).path("draft").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",Boolean.class,format)).isTrue();
+        String replacement=admin.put(result+"/draft",draft("2",null,null,80,70),200).path("draft").path("id").asText();
+        assertThat(replacement).isNotEqualTo(revision);
+        admin.post(result+"/"+replacement+"/confirm",matchVersion("3"),200);
     }
 
     private UUID id(String sql,Object... values) {
@@ -234,6 +315,16 @@ class EventsTests {
                 "availabilityDeadline","2026-10-26T18:00:00Z");
     }
     private static Map<String,String> version(String version) { return Map.of("version",version); }
+    private static Map<String,String> matchVersion(String value) { return Map.of("matchVersion",value); }
+    private static String resultPath(String event) { return event.replace("/events/","/matches/") + "/result-revisions"; }
+    private static Map<String,Object> draft(String version,String base,String reason,int home,int away) {
+        var draft=new HashMap<String,Object>();
+        draft.put("matchVersion",version);
+        draft.put("supersedesRevisionId",base);
+        draft.put("correctionReason",reason);
+        draft.put("result",Map.of("decision","REGULAR","ending","REGULATION","homeScore",home,"awayScore",away,"parts",List.of()));
+        return draft;
+    }
     private static Map<String,Object> nomination(String version,UUID player,String row,String nomination) {
         return Map.of("version",version,"entries",List.of(Map.of("playerId",player,"version",row,"nomination",nomination)));
     }
@@ -247,7 +338,7 @@ class EventsTests {
         JsonNode post(String path,Object body,int status) throws Exception { return send("POST",path,body,status); }
         JsonNode put(String path,Object body,int status) throws Exception { return send("PUT",path,body,status); }
         JsonNode patch(String path,Object body,int status) throws Exception { return send("PATCH",path,body,status); }
-        private JsonNode send(String method,String path,Object body,int status) throws Exception {
+        private JsonNode send(String method,String path,Object body,int... statuses) throws Exception {
             var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api"+path)).timeout(Duration.ofSeconds(10));
             if (body==null) request.GET();
             else {
@@ -256,8 +347,8 @@ class EventsTests {
                         .method(method,HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
             }
             var response=client.send(request.build(),HttpResponse.BodyHandlers.ofString());
-            assertThat(response.statusCode()).as("%s %s: %s",method,path,response.body()).isEqualTo(status);
-            return status==204?null:json.readTree(response.body());
+            assertThat(statuses).as("%s %s: %s",method,path,response.body()).contains(response.statusCode());
+            return response.statusCode()==204?null:json.readTree(response.body());
         }
     }
 }

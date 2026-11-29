@@ -1,10 +1,16 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V4 mají 12 tabulek, V5 přidává match_formats a V6 šest soutěžních tabulek: celkem 19, dalších 19 je plán. P1–P4 dodávají členský základ a soutěžní konfiguraci, nikoli hotovou klubovou aplikaci nebo uzavřenou úplnou akceptaci E1/E3. Jedna instalace má jeden klub a více databázových sportů; každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) oddělují rozsah a skutečné důkazy.
+Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V9 realizují 28 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+
+## P6 — výsledkové revize (V9)
+
+V9 přidává `match_result_revisions`, `match_periods`, `match_result_players` a nullable aktivní odkaz v existujících zápasech. Zachovává všechna data V8 a nevytváří skóre starších dokončených zápasů. Před případným návratem aplikace na starší verzi je potřeba počítat s tím, že její databázová konfigurace nezná aplikovanou V9. Před nasazením se pořizuje záloha, obnovu je třeba ověřit na oddělené databázi podle [nasazení](deployment.md).
+
+Databáze vynucuje nejvýše jeden návrh na zápas, vazbu na předchůdce a aktivní revizi stejného zápasu. Triggery chrání konečné revize, části a hráčské snímky před přepisem. První platný návrh uzamkne formát i případný ročník. Potvrzení ověří živou účast vůči členství ke dni zápasu. U běžného výsledku vyžaduje docházku všech nevyřazených a explicitní údaj o nastoupení u přítomných a pozdě příchozích. U kontumace se ukládá jen evidovaná docházka. V9 ukládá úplný validní návrh skóre, rozpracované neúplné skóre zůstává ve formuláři klienta.
 
 ## P5 — kalendář a sportovní schránka (V8)
 
-V8 přidává šest tabulek `events`, `event_teams`, `event_participants`, `matches`, `notifications` a `notification_deliveries`. Schéma obsahuje 25 z 38 tabulek cílového modelu. Zápas používá formát a volitelně soutěžní ročník z P4. Výsledkové revize, statistiky a vazby na příspěvky doplní P6 a P7.
+V8 přidala šest tabulek `events`, `event_teams`, `event_participants`, `matches`, `notifications` a `notification_deliveries` a měla celkem 25 tabulek. Zápas používá formát a volitelně soutěžní ročník z P4.
 
 Při prvním zveřejnění se vytvoří soupiskový snímek podle pražského dne začátku. Pokud je hráč současně v několika týmech akce, P5 vybere tým stabilně podle nejnižšího UUID sezónního týmu. Posun akce se odmítne, pokud některému aktivnímu účastníkovi končí členství před novým termínem. Vypuštění takového účastníka je samostatná auditovaná operace, která umožní pozdější změnu členství. Hráče přidaného do týmu až po publikaci správce připojí výslovně podle členství ke dni akce.
 

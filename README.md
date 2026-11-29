@@ -10,7 +10,9 @@ P4 přidává **formáty zápasu** (`/admin/match-formats`) a **soutěže a roč
 
 P5 přidává **kalendář** (`/calendar`) tréninků, zápasů a klubových akcí, vydání konceptu, změny a rušení, dostupnost, oddělenou nominaci a docházku, evidenci nastoupení v zápasu a **sportovní oznámení** (`/notifications`). V8 rozšiřuje schéma na 25 tabulek. Zveřejněná akce je dostupná účastníkům a schváleným rodičům; správu určuje aktuální trenérské přiřazení nebo ADMIN. Zápas používá formát a případně soutěžní ročník z P4.
 
-**Další etapy** zahrnují výsledky, statistiky a výpočet pořadí (P6), členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
+První část P6 přidává **výsledky zápasů** v detailu akce. Návrh lze potvrdit, opravit novou revizí nebo anulovat s důvodem. V9 ukládá historii, části zápasu a snímky účasti a rozšiřuje schéma na 28 tabulek.
+
+**Další etapy** zahrnují statistiky a výpočet pořadí (zbytek P6), členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
 
 ## Požadavky
 

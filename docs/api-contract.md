@@ -1,6 +1,6 @@
-# REST kontrakt: implementované P1–P4 a navazující plán
+# REST kontrakt: implementované P1–P5, výsledky P6 a navazující plán
 
-**E0 + P1–P5:** identita, setup, sporty, sezóny, týmy, hráči, členství, účty a rodiče, soutěžní konfigurace, kalendář, účast a sportovní oznámení mají implementaci. Výsledky, statistiky, pořadí, finance, splatnostní notifikace a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
+**E0 + P1–P5 a první část P6:** identita, setup, sporty, sezóny, týmy, hráči, členství, účty a rodiče, soutěžní konfigurace, kalendář, účast, sportovní oznámení a výsledkové revize mají implementaci. Statistiky, pořadí, finance, splatnostní notifikace a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
 
 ## Implementované adresování a autentizace
 
@@ -241,16 +241,33 @@ ForfeitRule má `decision` FORFEIT_HOME/FORFEIT_AWAY a `homeScore,awayScore,home
 
 Archivace a lockedAt odmítají změny formátu, pravidel, H2H politiky a přihlášek s 409 CONFIGURATION_LOCKED; čtení zůstává. Změna dosud nepoužitého sdíleného formátu musí zachovat platnost všech připojených ročníků, jinak stejný konflikt; archivovaný/použitý ročník blokuje změnu pravidel formátu. Změna hranic sezóny se odmítne i tehdy, má-li zatím pouze ročník a žádný tým. Při 409 UI zachová rozepsaná data a nabídne výslovné zahození a reload; nepokouší se mutaci automaticky opakovat. Audit přihlášky ukládá oba klíče vazby.
 
-## E3 — navazující výsledkové revize a dynamické statistiky
+## P6 — výsledkové revize zápasů
+
+Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identitou zápasu je `matches.event_id`. Následující podcesty jsou relativní k `/matches/{eventId}/result-revisions`.
+
+| Metoda a podcesta | Vstup a účinek |
+| --- | --- |
+| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,format,draft,active,history}`. Stránka historie obsahuje jen konečné revize. |
+| PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
+| POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
+| DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
+| POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
+
+Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie. Očekávaná `matchVersion` je desetinný řetězec a liší se od verze kalendářové akce. První návrh má `supersedesRevisionId: null`. Každá oprava navazuje na poslední konečnou revizi včetně anulování. Oprava, kontumace, anulování a archivovaná změna vyžadují důvod do 500 znaků.
+
+`result` obsahuje `decision`, `ending`, `homeScore`, `awayScore`, `shootoutWinnerHome` a pole `parts` s položkami `{phase,homeScore,awayScore}` v časovém pořadí. U úplného běžného výsledku bez částí pošlete skóre a při nájezdech i vítěze. Při rozpisu částí pošlete ukončení podle poslední fáze, výsledek i vítěze určí server. Kontumace přijímá jen rozhodnutí a prázdné části, skóre se převezme z pravidel. Revize vrací odvozený objekt `score`, části, pořadové číslo, stav, vazbu na předchozí revizi a časy.
+
+Čtení přebírá rozsah detailu akce. Návrh, editor, verzi zápasu a důvod historie vidí správce akce. API výsledku nevrací osobní údaje ze snímku účasti. Zápis provede ADMIN nebo trenér všech klubových týmů akce, po konci zveřejněného zápasu. Archivovanou historii může opravit jen ADMIN. Mutace vyžadují session a CSRF. Přístup vrací 401/403 nebo obecnou 404 pro zápas mimo rozsah. Neplatné skóre a důvod vracejí 400. Zastaralá verze vrací 409 `OPTIMISTIC_LOCK_CONFLICT`, nesprávný základ `RESULT_BASE_CONFLICT` a nezaznamenaná nebo neúplná účast `RESULT_ATTENDANCE_INCOMPLETE`.
+
+Před přechodem zápasu na COMPLETED musí existovat potvrzený výsledek. Existující dokončené zápasy z P5 si zachovají stav a výsledek lze doplnit dodatečně podle evidované účasti. Pozdější anulování stav dokončené akce zachová. Každé potvrzení nebo anulování zvýší `resultsRevision` dotčeného soutěžního ročníku. Zvýší ji i přechod na COMPLETED, protože tím potvrzený výsledek vstupuje do oficiální sady pro pořadí.
+
+## E3 — navazující statistiky a pořadí
 
 | UI | Plánované API |
 | --- | --- |
 | `/competitions/[competitionSeasonId]` | Scoped `/competition-seasons/{id}/matches`, `/standings`; rows, resultsRevision a vysvětlení použitých kritérií vrací backend |
-| `/matches/[eventId]/result`, `/history` | `/matches/{eventId}/result-revisions`, `/.../{revisionId}/confirm`, `/annul`; očekávaná matchVersion, supersedesRevisionId a correctionReason při opravě |
 | `/admin/statistic-definitions` | ADMIN `/statistic-definitions`, `/.../{id}/versions`; name,valueType,aggregation,unit,minValue,maxValue podle DBML |
 | Hráčské/týmové statistiky | Scoped `/players/{id}/statistics`, `/team-seasons/{id}/statistics`, filtry sezóny; hodnoty jsou součástí návrhu výsledkové revize |
-
-Zápas má PK `matches.event_id`, nikoli nové matchId. DRAFT revize je upravitelná; CONFIRMED/ANNULLED a jejich historická data se nepřepisují. Při částech backend odvodí skóre; nebere druhý nezávislý součet. Potvrzení ověří sport, formát, stav akce, snímek účasti a pravidla, atomicky přepne aktivní revizi a resultsRevision. Archivované opravy smí jen ADMIN s důvodem.
 
 Statistika obsahuje `{playerId,statisticDefinitionId,statisticDefinitionVersionId}` a právě jednu hodnotu integerValue/decimalValue/booleanValue/textValue. Platí INTEGER/DECIMAL + SUM/AVG/MIN/MAX/COUNT/NONE, BOOLEAN + COUNT_TRUE/COUNT/NONE, TEXT + COUNT/NONE. Hodnota patří skutečně nastoupivšímu hráči dané revize. Použitý význam definice/pravidel je zamčený; nový název vzniká novou verzí, nový význam novou identitou. Fotbal i basketbal používají stejné kontrakty a konfiguraci v DB.
 
