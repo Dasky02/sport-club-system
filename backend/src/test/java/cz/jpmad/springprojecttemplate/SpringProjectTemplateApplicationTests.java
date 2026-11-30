@@ -185,7 +185,10 @@ class SpringProjectTemplateApplicationTests {
         var openApi = browser.get("/v3/api-docs");
         assertThat(openApi.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(openApi.body()).path("info").path("version").asText()).isEqualTo(expectedVersion);
-        assertThat(mapper.readTree(openApi.body()).path("paths").has("/auth/login")).isTrue();
+        var paths = mapper.readTree(openApi.body()).path("paths");
+        assertThat(paths.has("/auth/login")).isTrue();
+        assertThat(paths.path("/matches/{eventId}/result-revisions").path("get").path("summary").asText()).isNotBlank();
+        assertThat(paths.path("/matches/{eventId}/result-revisions/draft").path("put").has("requestBody")).isTrue();
         var noBasic = HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri("/auth/me"))
                 .header("Authorization", "Basic dGVzdDp0ZXN0").GET().build(), HttpResponse.BodyHandlers.ofString());
         assertError(noBasic, 401, "UNAUTHORIZED");

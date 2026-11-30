@@ -1,5 +1,29 @@
 # Ověření projektu
 
+## 29. 11. 2026 — P6 individuální a týmové statistiky
+
+- Na Java 17 prošlo `mvnw.cmd -B -ntp verify` s **98 testy** a sestavením JAR. Testcontainers použil izolovanou PostgreSQL 16. Čistý start aplikoval V1–V11 a migrační test ověřil upgrade V10 → V11 a zachování výsledkových dat.
+- HTTP scénář ověřil příslušnost statistiky ke sportu, přesnost hodnot, povinné nastoupení, změnu docházky před potvrzením, uzamčení použitého významu, zachování historického názvu, přístup trenéra, rodiče a CHILD a vyřazení hodnot z agregací po anulování.
+- Na Node 24.14.0 prošly ESLint, kontrola TypeScriptu, **110 testů Vitest** a produkční Next.js build. Komponentový test ověřil přenos přesného celočíselného řetězce většího než bezpečný rozsah JavaScriptu.
+- Playwright `match-results.spec.ts` prošel na desktopu i mobilu proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL. Scénář založil definici v administraci, zaznamenal skutečné nastoupení, uložil a opravil výsledek s hodnotou a ověřil historii i souhrn hráče a týmu. Při prvním pokusu chybělo povinné datum narození ve smyšleném testovacím profilu. Po jeho doplnění prošly oba průchody.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Úplná akceptace E3 nad oběma sporty zůstává součástí společného ověření.
+
+## 29. 11. 2026 — P6 soutěžní pořadí
+
+- Cílený Maven běh `StandingCalculatorTests,EventsTests,CompetitionMigrationTests` na Java 17 prošel s **9 testy**. Nad izolovanou PostgreSQL 16 ověřil upgrade V9 → V10, výpočet po dokončení a anulování, stejný rozsah položek a počtů kalendáře, CHILD a oddělení cizího ročníku, úplnou skupinu a navázání rozhodnutí shody. Jednotkové testy ověřily data fotbalu i basketbalu, chybějící vzájemná utkání, restart minitabulky, kontumaci a poměr skóre.
+- Na Node 24.14.0 prošly lint, kontrola typů, **109 frontendových testů** a produkční Next.js build. Nový průchod stránkou soutěžního pořadí v Playwrightu v tomto běhu neproběhl.
+
+## 29. 11. 2026 — P6 výsledkové revize zápasů
+
+- Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **93 testy** a sestavením JAR. Testcontainers použil PostgreSQL 16. Ověřila se čistá migrace V1–V9 i upgrade V8 → V9 se zachováním historického zápasu a kontrolních součtů V1–V8.
+- HTTP testy pokryly odmítnutí předčasného nebo neoprávněného zápisu, zveřejnění skóre bez úniku návrhu do CHILD, neúplnou docházku, ochranu při souběhu, neměnnost snímku, archivovanou opravu ADMIN a anulování. Ověřují také růst výsledkové revize ročníku při potvrzení, dokončení, opravě a anulování a publikaci nových operací v OpenAPI.
+- Na Node 24.14.0 prošly ESLint, TypeScript, **109 testů Vitest** a produkční Next.js build.
+- Playwright `match-results.spec.ts` prošel na desktopu i mobilu proti skutečnému Spring API a produkčnímu Next standalone. V obou sestavách ověřil zadání částí, odvozené skóre, potvrzení před dokončením akce, opravu s důvodem a čitelnou historii. Každý projekt měl vlastní čistou databázi. Při prvním pokusu test klikl na historii před obnovením po potvrzení. Po doplnění čekání na stav potvrzení prošly oba projekty.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu.
+- Databáze ověření byly samostatné dočasné kontejnery PostgreSQL. Provozní obnova zálohy, výpočty statistik a pořadí a veřejné nasazení nejsou předmětem tohoto běhu.
+
+Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní backendový `CLUB_SETUP_TOKEN` a shodný `E2E_SETUP_TOKEN`. Z `frontend/` nastavte testovací `E2E_BASE_URL` a `E2E_API_URL`, zvolte `E2E_SETUP_PROJECT=desktop` a spusťte `npm run test:e2e -- match-results.spec.ts --project=desktop --workers=1`. Pro mobil použijte novou databázi a `mobile` v obou volbách.
+
 ## 19. 11. 2026 — formuláře administrace, členství a plánování akcí
 
 - Na větvi `feat/frontend-redesign` prošel produkční Next build, ESLint, TypeScript a **107/107 testů Vitest**. Diff backendu, migrací a konfigurace nasazení je prázdný.

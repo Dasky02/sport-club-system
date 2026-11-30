@@ -1,6 +1,6 @@
 # Uživatelská příručka
 
-**Dostupné E0 + P1–P5:** účty a osoby, setup, sporty, sezóny, týmy, hráči, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfigurace, kalendář, dostupnost, nominace, docházka a sportovní oznámení. Výsledky, statistiky, pořadí, finance, splatnostní výzvy a konverzace patří do P6–P9. Skutečné kontroly uvádí [ověření](verification.md).
+**Dostupné E0 + P1–P6** zahrnuje účty a osoby, setup, sporty, sezóny, týmy, hráče, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfiguraci, kalendář, dostupnost, nominace, docházku, sportovní oznámení, výsledkové revize, pořadí a statistiky. Zbývají finance, splatnostní výzvy a konverzace. Skutečné kontroly uvádí [ověření](verification.md).
 
 ## Orientace v portálu
 
@@ -16,7 +16,7 @@ Stránka **Formáty zápasu** (`/admin/match-formats`) je dostupná dokončeném
 
 Vyberte existující aktivní sport, název formátu, vyhodnocení a označení částí. **Součet skóre** dovoluje například dva poločasy s remízou nebo čtyři čtvrtiny bez remízy s prodloužením. **Počet vyhraných částí** potřebuje povinnou evidenci částí a počet potřebných vítězství; nepovoluje remízu, prodloužení, nájezdy ani pevný počet částí. Prázdný počet částí znamená neomezený počet. Skóre přátelské kontumace musí určit vítěze; soutěžní body se zde nenastavují.
 
-**Upravit formát** otevře konfiguraci. Použitý formát lze pouze přejmenovat. Změna pravidel nesmí zneplatnit připojený ročník; archivovaný nebo použitý ročník takovou změnu blokuje. Při konfliktu se rozepsaná data zachovají; **Zahodit úpravy a načíst aktuální stav** je výslovně nahradí serverovým stavem. Kalendář zápasů poskytuje P5 a výsledky dodá P6.
+**Upravit formát** otevře konfiguraci. Použitý formát lze pouze přejmenovat. Změna pravidel nesmí zneplatnit připojený ročník. Archivovaný nebo použitý ročník takovou změnu blokuje. Při konfliktu se rozepsaná data zachovají a **Zahodit úpravy a načíst aktuální stav** je výslovně nahradí serverovým stavem. První uložený návrh výsledku v detailu zápasu formát uzamkne.
 
 ## Soutěže, ročníky a přihlášky — P4
 
@@ -32,7 +32,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 
 Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
-Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení zůstane čtení a přihlášené týmy; formát, pravidla a přihlášky jsou pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát/ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. Výsledky a výpočet tabulek dodá P6.
+Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První uložený návrh výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 
 ## Přihlášení a vlastní osoba
 
@@ -140,14 +140,37 @@ V **Kalendáři** otevřete akci vlastního hráče nebo schváleného dítěte.
 
 V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jako přečtené**. Počet nepřečtených se aktualizuje. Nová akce, její změna nebo zrušení a zveřejnění nominace dorazí přímo do vlastní schránky.
 
+## Výsledky zápasů
+
+1. Otevřete ukončený zápas v kalendáři. U běžného výsledku nejdřív zaznamenejte docházku všech aktivních účastníků. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
+2. V sekci **Výsledek zápasu** vyplňte konečné skóre nebo části podle formátu. Z částí vypočítá součet aplikace. Při kontumaci vyberte stranu a uveďte důvod. Skóre se převezme z nakonfigurovaného pravidla.
+3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup. Následně můžete akci označit jako dokončenou.
+4. U hotového výsledku použijte **Připravit opravu výsledku** nebo **Anulovat výsledek** a uveďte důvod. Dosavadní skóre a části zůstanou v **Historii výsledku**.
+
+Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. První uložený návrh uzamkne pravidla formátu a případného soutěžního ročníku i při pozdějším zahození návrhu.
+
+## Soutěžní pořadí
+
+V detailu zápasu klikněte na název soutěže. Na pořadí se dostanete také ze soupisky přihlášeného týmu nebo ze správního detailu ročníku. Tabulka ukazuje všechny přihlášené týmy včetně těch, které zatím nehrály. Kalendář pod tabulkou obsahuje zápasy dostupné vašemu účtu.
+
+V **Kritériích pořadí** najdete postup řazení a případné přeskočení vzájemných kritérií kvůli chybějícím zápasům. Při úplné shodě týmy sdílejí pořadí. Správce může po prvním dokončeném potvrzeném zápasu seřadit celou shodnou skupinu a uložit zdůvodnění. Nová výsledková revize ročníku zneplatní takové rozhodnutí pro aktuální tabulku. Správce ho stále najde v historii.
+
+## Sportovní statistiky
+
+1. Jako správce otevřete **Administrace → Definice statistik**. Založte definici pro vybraný sport a nastavte typ hodnoty, způsob souhrnu a případně meze a jednotku. Pro góly můžete použít celé číslo se součtem a dolní mezí 0.
+2. Jako správce zápasu vyplňte docházku a skutečné nastoupení. Ve formuláři běžného výsledku v části **Statistiky hráčů** vyberte hráče a definici. Hodnoty uložte s výsledkem a následně potvrďte. Pokud se mezitím změní evidence nastoupení, upravte návrh a zkuste potvrzení znovu.
+3. Po dokončení zápasu otevřete dostupný profil hráče nebo soupisku týmu. Profil umožňuje zvolit sezónu. Tým zobrazuje výsledkové součty a hodnoty agregované za hráče daného sezónního týmu.
+
+Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu, mezí, jednotky nebo souhrnu vyžaduje novou definici. Historie výsledku správci dál ukazuje dříve použité názvy a hodnoty. Oprava či anulování se promítne do souhrnů při dalším načtení.
+
 ### Další etapy
 
 | Klubový kontext | Navazující agenda |
 | --- | --- |
-| Administrátor | P6 výsledky, statistiky a pořadí, P7 příspěvky a platby, P8 komunikace, P9 předání. |
-| Trenér | Zápis výsledků a statistik, sportovní historie a povolené konverzace. |
-| Hráč | Výsledky, statistiky a komunikace, pro STANDARD také příspěvky. |
-| Rodič | Výsledky a statistiky dítěte, příspěvky a výzvy před i po splatnosti a konverzace. |
+| Administrátor | P7 příspěvky a platby, P8 komunikace a P9 předání. |
+| Trenér | Povolené konverzace. |
+| Hráč | Komunikace a pro STANDARD také příspěvky. |
+| Rodič | Příspěvky, výzvy před i po splatnosti a konverzace. |
 
 ## Upgrade a obvyklé situace
 

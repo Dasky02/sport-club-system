@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import { addCompetitionEntry, getCompetitionEntries, getCompetitionSeason, removeCompetitionEntry, updateCompetitionSeason, type CompetitionSeasonDetail } from "@/api/competitions";
@@ -53,6 +54,7 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
     } catch (caught) { setError(caught); } finally { submitting.current = false; setPending(false); }
   };
   return <><h1>{season.competitionName} · {season.seasonName}</h1><p className="lead">{season.sportName} · {season.matchFormatName}</p>
+    <Link className="back-link" href={`/competitions/${season.id}`}>Zobrazit soutěžní pořadí</Link>
     {locked && <p className="message">{season.archived ? "Sezóna je archivovaná." : "Ročník má historicky použitá pravidla."} Pravidla a přihlášky jsou pouze ke čtení.</p>}
     <section className="detail-card"><h2>Pravidla ročníku</h2>
       {editing ? <form className="club-form" aria-label="Upravit pravidla ročníku" onSubmit={save} aria-busy={pending}>

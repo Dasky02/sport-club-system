@@ -65,6 +65,9 @@
 .event-description + .event-actions { margin-block-start: 1rem; }
 .event-expand > summary { font-weight: 650; cursor: pointer; }
 .event-expand[open] > summary { margin-bottom: .9rem; }
+.match-results, .match-results article { display: grid; gap: .75rem; min-width: 0; }
+.match-results article + article { margin-top: 1rem; padding-top: 1rem; border-block-start: 1px solid var(--line); }
+.match-results fieldset { min-width: 0; margin: 0 0 1rem; }
 .event-participants { display: grid; gap: 1rem; }
 .event-participant > header p { font-size: .85rem; }
 .event-part-columns { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); margin: 1rem 0; }

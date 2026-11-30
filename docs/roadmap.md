@@ -2,11 +2,11 @@
 
 Skeleton je první etapa. **Finální ročníkový projekt musí splnit celý rozsah `zadani_sportovni_klub_v2.odt`**, nikoli pouze autentizaci nebo první sport. Následující doménové etapy jsou plánované; checkboxy se mění až po implementaci, testech a akceptaci. Záznam sportu v DB nebo návrh tabulky sám o sobě není hotová správa soutěží.
 
-Konkrétní pořadí balíčků P0–P9, bezpečný převod současných účtů a závislosti Flyway migrací rozpracovává [pracovní plán](implementation-plan.md). [API kontrakt](api-contract.md) rozlišuje dostupné P1–P3 a plán ostatních DTO. Celá etapa E1 se neuzavírá dokončením jediného balíčku.
+Konkrétní pořadí balíčků P0–P9, bezpečný převod současných účtů a závislosti Flyway migrací rozpracovává [pracovní plán](implementation-plan.md). [API kontrakt](api-contract.md) rozlišuje dostupné P1–P6 a návrh zbývajících rozhraní. Celá etapa E1 se neuzavírá dokončením jediného balíčku.
 
-## Implementovaný rozsah E0 + P1–P3
+## Implementovaný rozsah
 
-P1–P3 dodávají členský a rodičovský základ, P4 formáty zápasu a soutěžní konfiguraci. P5 dodává kalendář, nezávislé evidence účasti a sportovní schránku. V1–V8 tvoří 25 z 38 cílových tabulek. P6–P9 zahrnují výsledky/statistiky/pořadí, finance, konverzace a předání. Skutečné kontroly zaznamenává [ověření](verification.md).
+P1–P3 dodávají členský a rodičovský základ, P4 formáty zápasu a soutěžní konfiguraci. P5 dodává kalendář, účast a sportovní schránku. P6 dodává výsledkové revize, soutěžní tabulku a statistiky. V1–V11 tvoří 33 z 38 cílových tabulek. Zbývají finance, konverzace a předání. Skutečné kontroly zaznamenává [ověření](verification.md).
 
 ## Etapy a výstupy
 
