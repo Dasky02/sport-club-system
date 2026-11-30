@@ -31,7 +31,9 @@ export type Match = {
   homeTeamSeasonId: string;
   awayTeamSeasonId: string;
 };
-export type MatchDetails = Match & { homeTeamName: string; awayTeamName: string; competitionName: string | null; formatName: string };
+export type MatchDetails = Match & {
+  homeTeamName: string; awayTeamName: string; competitionName: string | null; formatName: string; hasConfirmedResult: boolean;
+};
 export type Participant = {
   playerId: string;
   teamSeasonId: string;

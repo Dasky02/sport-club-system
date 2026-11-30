@@ -13,6 +13,7 @@ export const adminSections: { href: string; name: string; capability: Capability
   { href: "/admin/accounts", name: "Přístupové účty", capability: "MANAGE_ACCOUNTS", description: "Oprávnění, propojení osob a aktivace dětských účtů" },
   { href: "/admin/match-formats", name: "Formáty zápasu", capability: "MANAGE_CLUB", description: "Hrací části, vyhodnocení a přátelské kontumace" },
   { href: "/admin/competitions", name: "Soutěže a ročníky", capability: "MANAGE_CLUB", description: "Pravidla bodování a přihlášky týmů" },
+  { href: "/admin/statistic-definitions", name: "Definice statistik", capability: "MANAGE_CLUB", description: "Typy hodnot, agregace a historické verze" },
 ];
 
 export function AdminNav() {

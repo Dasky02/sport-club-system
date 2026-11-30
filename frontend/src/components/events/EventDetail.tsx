@@ -12,6 +12,7 @@ import { ResourceView, useResource } from "@/components/club/Resource";
 import { displayDateTime } from "./clubTime";
 import { EventForm, eventError } from "./EventForm";
 import { attendanceLabels, availabilityLabels, nominationLabels, statusLabels, typeLabels } from "./labels";
+import { MatchResults } from "./MatchResults";
 
 type Run = (operation: () => Promise<unknown>, message: string) => Promise<void>;
 const notRecorded = "Bez záznamu";
@@ -179,7 +180,8 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
   return <>
     <header className="event-heading"><h1>{schedule.title}</h1><span className="pill">{typeLabels[event.type]} · {statusLabels[event.status]}</span></header>
     <div className="detail-card">
-      {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />{match.competitionName ?? "Přátelský zápas"} · {match.formatName}</p>}
+      {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />
+        {match.competitionSeasonId ? <Link href={`/competitions/${match.competitionSeasonId}`}>{match.competitionName}</Link> : "Přátelský zápas"} · {match.formatName}</p>}
       <dl className="event-meta">
         <div><dt>Začátek</dt><dd>{displayDateTime(schedule.startsAt)}</dd></div>
         <div><dt>Konec</dt><dd>{displayDateTime(schedule.endsAt)}</dd></div>
@@ -195,11 +197,13 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
         {published && !started && <button className="button button-secondary" type="button" disabled={busy} onClick={() => {
           if (window.confirm("Zrušit tuto akci a upozornit účastníky?")) action("cancel", "Akce zrušena.");
         }}>Zrušit akci</button>}
-        {published && ended && <button className="button" type="button" disabled={busy} onClick={() => action("complete", "Akce označena jako dokončená.")}>Označit jako dokončenou</button>}
+        {published && ended && (!match || match.hasConfirmedResult) && <button className="button" type="button" disabled={busy} onClick={() => action("complete", "Akce označena jako dokončená.")}>Označit jako dokončenou</button>}
+        {published && ended && match && !match.hasConfirmedResult && <a className="back-link" href="#vysledek">Před dokončením potvrďte výsledek</a>}
       </div>}
     </div>
     {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary><EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} /></details>}
     {error && <div className="message message-error" role="alert">{error} <button className="text-button" type="button" onClick={() => reload()}>Obnovit údaje</button></div>}
+    {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match} onChange={reload} />}
     {!draft && <section className="event-participants">
       <div className="event-heading">
         <h2>Účastníci</h2>

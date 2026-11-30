@@ -49,7 +49,8 @@ public final class EventDtos {
                               Attendance attendance, String attendanceComment, Boolean played,
                               boolean withdrawn, boolean canAnswer, boolean canManage) {}
     public record MatchDetails(UUID competitionSeasonId, UUID matchFormatId, UUID homeTeamSeasonId, UUID awayTeamSeasonId,
-                               String homeTeamName, String awayTeamName, String competitionName, String formatName) {}
+                               String homeTeamName, String awayTeamName, String competitionName, String formatName,
+                               boolean hasConfirmedResult) {}
     public record EligiblePlayer(UUID id, String name) {}
     public record EventDetails(Event event, List<Team> teams, MatchDetails match, List<Participant> participants) {}
     public record Page<T>(List<T> items, int page, int size, String totalElements, long totalPages) {

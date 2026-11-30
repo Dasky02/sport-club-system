@@ -83,6 +83,10 @@ public class TeamDomainRepository {
         return page(TS+where,scope(actor,person,today).addValue("season",season).addValue("sport",sport),"s.starts_on DESC,ts.display_name,ts.id",page,size,TEAM_SEASON);
     }
     public List<UUID> currentTeamIds(UUID actor,UUID person,LocalDate today) { return jdbc.query("SELECT q.id FROM ("+TS+" WHERE "+COACH_SCOPE+" OR "+PLAYER_SCOPE+" OR "+PARENT_SCOPE+") q ORDER BY q.id",scope(actor,person,today),(r,n)->id(r,"id")); }
+    public List<UUID> currentCoachTeamIds(UUID actor,LocalDate today) {
+        return jdbc.query("SELECT q.id FROM ("+TS+" WHERE "+COACH_SCOPE+") q ORDER BY q.id",
+                scope(actor,null,today),(r,n)->id(r,"id"));
+    }
     public Page<RosterResponse> roster(UUID ts,LocalDate on,int page,int size) {
         String sql="SELECT m.player_id,p.first_name,p.last_name,m.id membership_id,m.valid_from,m.valid_to FROM player_team_memberships m JOIN player_profiles pp ON pp.id=m.player_id JOIN persons p ON p.id=pp.person_id JOIN team_seasons ts ON ts.id=m.team_season_id JOIN seasons s ON s.id=ts.season_id WHERE m.team_season_id=:ts AND m.valid_from<=:on AND COALESCE(m.valid_to,s.ends_on)>:on";
         return page(sql,params().addValue("ts",ts).addValue("on",on),"p.last_name,p.first_name,m.id",page,size,(r,n)->new RosterResponse(id(r,"player_id"),r.getString("first_name"),r.getString("last_name"),id(r,"membership_id"),date(r,"valid_from"),date(r,"valid_to")));

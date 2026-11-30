@@ -8,7 +8,7 @@ import { SelectField } from "./Fields";
 
 const outcomes: Record<Outcome, string> = { WIN: "Výhra", DRAW: "Remíza", LOSS: "Prohra" };
 const endings: Record<Ending, string> = { REGULATION: "Základní doba", OVERTIME: "Prodloužení", SHOOTOUT: "Nájezdy" };
-const metrics: Record<Metric, string> = {
+export const metrics: Record<Metric, string> = {
   POINTS: "Body", WINS: "Počet výher", SCORE_DIFFERENCE: "Rozdíl skóre", SCORE_FOR: "Dosažené skóre", SCORE_RATIO: "Poměr skóre",
   PART_SCORE_DIFFERENCE: "Rozdíl skóre částí", PART_SCORE_RATIO: "Poměr skóre částí", HEAD_TO_HEAD_POINTS: "Vzájemné body",
   HEAD_TO_HEAD_SCORE_DIFFERENCE: "Vzájemný rozdíl skóre", HEAD_TO_HEAD_SCORE_FOR: "Vzájemné dosažené skóre",
