@@ -247,13 +247,13 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 
 | Metoda a podcesta | Vstup a účinek |
 | --- | --- |
-| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
+| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
 | PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
 | POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
 | DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
 | POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
 
-Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie. Očekávaná `matchVersion` je desetinný řetězec a liší se od verze kalendářové akce. První návrh má `supersedesRevisionId: null`. Každá oprava navazuje na poslední konečnou revizi včetně anulování. Oprava, kontumace, anulování a archivovaná změna vyžadují důvod do 500 znaků.
+Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie. Očekávaná `matchVersion` je desetinný řetězec a liší se od verze kalendářové akce. První návrh má `supersedesRevisionId: null`. Každá oprava navazuje na poslední konečnou revizi včetně anulování. Oprava, kontumace, anulování a archivovaná změna vyžadují důvod do 500 znaků. Pole `requiresCorrectionReason` se zapne při opravě nebo zápisu v archivované sezóně. U kontumace důvod vyžaduje přímo zvolený typ rozhodnutí.
 
 `result` obsahuje `decision`, `ending`, `homeScore`, `awayScore`, `shootoutWinnerHome` a pole `parts` s položkami `{phase,homeScore,awayScore}` v časovém pořadí. U úplného běžného výsledku bez částí pošlete skóre a při nájezdech i vítěze. Při rozpisu částí pošlete ukončení podle poslední fáze, výsledek i vítěze určí server. Kontumace přijímá jen rozhodnutí a prázdné části, skóre se převezme z pravidel. Revize vrací odvozený objekt `score`, části, pořadové číslo, stav, vazbu na předchozí revizi a časy.
 

@@ -341,7 +341,14 @@ class EventsTests {
         assertThat(coach.post(result+"/"+revision+"/confirm",matchVersion("1"),409).path("code").asText())
                 .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
         coach.put(participant,Map.of("version","2","attendance","PRESENT","played",true),200);
-        var confirmed=coach.post(result+"/"+revision+"/confirm",matchVersion("1"),200);
+        var recordedBefore = jdbc.queryForList(
+                "SELECT recorded_by, recorded_at FROM player_match_statistics WHERE result_revision_id=? ORDER BY statistic_definition_id",
+                UUID.fromString(revision));
+        clock.at("2026-10-27T17:05:00Z");
+        var confirmed=admin.post(result+"/"+revision+"/confirm",matchVersion("1"),200);
+        assertThat(jdbc.queryForList(
+                "SELECT recorded_by, recorded_at FROM player_match_statistics WHERE result_revision_id=? ORDER BY statistic_definition_id",
+                UUID.fromString(revision))).isEqualTo(recordedBefore);
         assertThat(confirmed.path("active").path("statistics").size()).isEqualTo(4);
         assertThat(confirmed.path("active").path("statistics").get(0).path("name").asText()).isEqualTo("Góly");
         assertThat(child.get(result,200).path("active").path("statistics").size()).isZero();

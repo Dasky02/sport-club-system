@@ -93,7 +93,7 @@ public class MatchResultService {
         if (results.hasIncompleteAttendance(eventId, date(access.event().schedule().startsAt()), planned.decision() == Decision.REGULAR)) {
             throw conflict("RESULT_ATTENDANCE_INCOMPLETE", "Ověřte docházku, nastoupení a členství účastníků akce.");
         }
-        statistics.prepareConfirmation(eventId,draft,date(access.event().schedule().startsAt()),actor,access.now());
+        statistics.prepareConfirmation(eventId,draft,date(access.event().schedule().startsAt()));
         results.confirm(draft.id(), actor, access.now());
         results.setActive(access.match(), draft.id());
         audit.record(actor, "MATCH_RESULT_CONFIRMED", "match_result_revisions", draft.id(), draft.correctionReason());
@@ -192,6 +192,7 @@ public class MatchResultService {
         var format = canEdit ? formats.get(match.formatId()) : null;
         return new ResultHistory(staff ? match.version() : null, staff && base != null ? base.id() : null,
                 canEdit, canEdit && match.activeRevisionId() != null && draft == null,
+                canEdit && (access.archived() || base != null),
                 format==null ? null : format.configuration(), draft, results.active(match, staff),
                 results.history(match.eventId(), staff, page, size),
                 format==null ? null : statistics.options(format.sportId(),match.eventId(),date(access.event().schedule().startsAt())));
