@@ -30,6 +30,7 @@ export type ResultHistory = {
   latestFinalRevisionId: string | null;
   canEdit: boolean;
   canAnnul: boolean;
+  requiresCorrectionReason: boolean;
   format: {
     scoreMode: "SUM_SCORE" | "WON_PARTS";
     periodLabel: string;

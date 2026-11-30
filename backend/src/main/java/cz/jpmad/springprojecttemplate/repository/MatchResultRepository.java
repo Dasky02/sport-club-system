@@ -165,11 +165,20 @@ public class MatchResultRepository {
 
     public void replaceSnapshot(UUID eventId, UUID id) {
         var params = event(eventId).addValue("id",id);
-        jdbc.update("DELETE FROM match_result_players WHERE result_revision_id=:id",params);
+        jdbc.update("""
+                DELETE FROM match_result_players snapshot
+                WHERE snapshot.result_revision_id=:id AND NOT EXISTS (
+                    SELECT 1 FROM event_participants participant
+                    WHERE participant.event_id=:event AND participant.player_id=snapshot.player_id
+                        AND participant.withdrawn_at IS NULL AND participant.attendance IS NOT NULL
+                )
+                """,params);
         jdbc.update("""
                 INSERT INTO match_result_players(result_revision_id,event_id,player_id,team_season_id,attendance,played)
                 SELECT :id,event_id,player_id,team_season_id,attendance,COALESCE(played,false)
                 FROM event_participants WHERE event_id=:event AND withdrawn_at IS NULL AND attendance IS NOT NULL
+                ON CONFLICT (result_revision_id,player_id) DO UPDATE
+                SET team_season_id=EXCLUDED.team_season_id,attendance=EXCLUDED.attendance,played=EXCLUDED.played
                 """, params);
     }
 

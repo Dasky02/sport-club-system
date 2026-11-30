@@ -59,7 +59,7 @@ function DraftForm({ history, match, busy, run, eventId }: {
   const phases: Ending[] = ["REGULATION"];
   if (format.allowOvertime) phases.push("OVERTIME");
   if (format.allowShootout) phases.push("SHOOTOUT");
-  const needsReason = latestFinalRevisionId !== null || decision !== "REGULAR";
+  const needsReason = history.requiresCorrectionReason || decision !== "REGULAR";
 
   const itemChange = (id: number, change: Partial<FormPart>) =>
     setParts((rows) => rows.map((item) => item.id === id ? { ...item, ...change } : item));

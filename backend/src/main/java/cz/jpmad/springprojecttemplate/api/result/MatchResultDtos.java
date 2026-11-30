@@ -38,6 +38,7 @@ public final class MatchResultDtos {
                            List<Part> parts, OffsetDateTime createdAt, OffsetDateTime finalizedAt, String correctionReason,
                            List<StatisticDtos.Recorded> statistics) { }
     public record ResultHistory(String matchVersion, UUID latestFinalRevisionId, boolean canEdit, boolean canAnnul,
+                                boolean requiresCorrectionReason,
                                 Configuration format, Revision draft, Revision active, Page<Revision> history,
                                 StatisticDtos.DraftOptions statisticOptions) { }
 }

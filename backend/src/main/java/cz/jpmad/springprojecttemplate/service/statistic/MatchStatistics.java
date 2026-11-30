@@ -67,7 +67,7 @@ public class MatchStatistics {
         replace(event,revision,validated,actor,now);
     }
 
-    public void prepareConfirmation(UUID event,Revision draft,LocalDate day,UUID actor,OffsetDateTime now) {
+    public void prepareConfirmation(UUID event,Revision draft,LocalDate day) {
         var values=draft.statistics().stream().map(Recorded::value).toList();
         if (!values.isEmpty()) {
             Set<UUID> eligible=eligible(event,day);
@@ -76,7 +76,7 @@ public class MatchStatistics {
                         "Účast u některé statistiky se změnila. Upravte návrh výsledku.");
             }
         }
-        replace(event,draft.id(),values,actor,now);
+        results.replaceSnapshot(event,draft.id());
     }
 
     private void replace(UUID event,UUID revision,List<Input> values,UUID actor,OffsetDateTime now) {

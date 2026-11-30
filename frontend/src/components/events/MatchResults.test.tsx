@@ -11,7 +11,7 @@ const match: MatchDetails = {
   homeTeamName: "Domácí", awayTeamName: "Hosté", competitionName: null, formatName: "Fotbal", hasConfirmedResult: false,
 };
 const history: ResultHistory = {
-  matchVersion: "9007199254740993", latestFinalRevisionId: null, canEdit: true, canAnnul: false,
+  matchVersion: "9007199254740993", latestFinalRevisionId: null, canEdit: true, canAnnul: false, requiresCorrectionReason: false,
   format: { scoreMode: "SUM_SCORE", periodLabel: "Poločas", periodsRequired: true, regulationPeriodCount: 2, allowOvertime: false, allowShootout: false },
   draft: null, active: null, history: { items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 },
 };
@@ -79,4 +79,10 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
     playerId: "player", statisticDefinitionId: "definition", statisticDefinitionVersionId: "definition-version",
     integerValue: "9007199254740993", decimalValue: null, booleanValue: null, textValue: null,
   }]);
+});
+
+it("vyžaduje důvod i pro první výsledek v archivované sezóně", async () => {
+  mock.onGet("/matches/test/result-revisions").reply(200, { ...history, requiresCorrectionReason: true });
+  render(<MatchResults id="test" match={match} onChange={vi.fn()} />);
+  expect(await screen.findByRole("textbox", { name: "Důvod (povinný)" })).toBeRequired();
 });
