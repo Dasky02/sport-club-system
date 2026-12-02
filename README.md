@@ -1,6 +1,6 @@
 # Informační systém pro správu sportovního klubu
 
-Samostatný týmový ročníkový projekt `sport-club-system`. **Aktuální rozsah zahrnuje E0 a balíčky P1–P5 od technického základu po kalendář klubu.** Cílový rozsah odpovídá `zadani_sportovni_klub_v2.odt`; finální akceptace zahrnuje fotbal i basketbal v jedné aplikaci bez změny kódu.
+Samostatný týmový ročníkový projekt `sport-club-system`. **Aktuální rozsah zahrnuje E0 a balíčky P1–P7 od technického základu po členské příspěvky.** Cílový rozsah odpovídá `zadani_sportovni_klub_v2.odt`. Finální akceptace zahrnuje fotbal i basketbal v jedné aplikaci bez změny kódu.
 
 Základ zachovává Spring REST API, UUID účty a BCrypt, session `JSESSIONID`, CSRF, info API s verzí z JAR, samostatný Next.js frontend, Docker a CI. P1 přidává Flyway V2, doplnění vlastní osoby, aktuální autorizační kontext, bezpečné jednorázové převzetí správy a administrátorský seznam, založení a úpravu sportů. Veřejná registrace vytváří `USER`/`STANDARD` bez klubových práv; neúplný účet nejdříve dokončí osobní údaje.
 
@@ -16,7 +16,9 @@ Soutěžní pořadí v P6 ukazuje součty, vzájemná kritéria i ručně rozhod
 
 V11 přidává dynamické definice statistik podle sportu, jejich historii a hodnoty hráčů, kteří skutečně nastoupili. Hráčské profily a sezónní týmy zobrazují souhrny z aktuálních potvrzených výsledků.
 
-**Další etapy** zahrnují členské příspěvky, úhrady a splatnostní výzvy (P7), konverzace (P8) a kompletní akceptaci s předáním (P9).
+P7 přidává **členské příspěvky** (`/admin/fees`, `/fees`), evidenci dílčích úhrad a storen, rodičovský přehled a výzvy ve schránce. V12 rozšiřuje schéma na 35 tabulek.
+
+**Další etapy** zahrnují konverzace (P8) a kompletní akceptaci s předáním (P9).
 
 ## Požadavky
 

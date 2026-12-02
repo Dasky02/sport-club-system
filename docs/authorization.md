@@ -35,6 +35,12 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 - Hráčské agregace vidí ADMIN, vlastní hráč a schválený rodič. Trenér je vidí u dostupného hráče a server při výpočtu použije pouze snímky aktuálně svěřených týmů. Týmové statistiky vyžadují aktuální přístup k přesnému sezónnímu týmu. Stejný rozsah platí pro počet startů, dostupné sezóny i počty vzorků. CHILD má k dispozici vlastní statistiky a statistiky svého přístupného týmu.
 - Jednotlivé hodnoty a historické názvy v revizi vidí správce konkrétního zápasu. Hráči a rodiče mají povolený přístup k vlastním souhrnům přes profil a k týmovým souhrnům přes dostupnou soupisku.
 
+## P7 — příspěvky a finanční výzvy
+
+- Jen dokončený aktivní STANDARD ADMIN smí vést evidenci, číst všechny předpisy a zapisovat platby nebo storna. Pro každou změnu se po výhradním klubovém zámku znovu ověří oprávnění. Zápisy používají session a CSRF.
+- STANDARD vidí vlastní předpisy a aktivně schválené dítě. Detaily a platby kontrolují vztah k osobě předpisu. Trenérské přiřazení samo finanční práva nezakládá. Po odvolání vazby zmizí i staré finanční výzvy tohoto dítěte pro bývalého zástupce.
+- CHILD má zákaz všech finančních cest včetně vlastních předpisů. Při práci se schránkou jednotný dotaz vyloučí finanční výzvy ze seznamu, detailu, počtu i označení za přečtené. Správní upozornění na nedoručení vyžaduje stávající roli ADMIN.
+
 ## Přihlašovací základ
 
 Zachovává se `User`, `UserRepository`, `UserService` jako `UserDetailsService`, BCrypt a JSON login ze šablony. Spring udržuje session `JSESSIONID`; Next.js používá credentials a CSRF token při měnících požadavcích. Přihlášení rotuje identifikátor session, odhlášení ji invaliduje a odstraní cookie. Produkční cookie je HttpOnly, Secure přes HTTPS a s vhodným SameSite. Nezavádí se HTTP Basic, JWT ani druhá autentizace na frontendu.
