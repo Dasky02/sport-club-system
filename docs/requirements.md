@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P6.** Flyway V1–V11 realizuje 33 z 38 cílových tabulek. Zbývají finance, konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P7.** Flyway V1–V12 realizuje 35 z 38 cílových tabulek. Zbývají konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -10,7 +10,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 
 ## Funkční požadavky ODT
 
-| ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P5 |
+| ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P7 |
 | --- | --- | --- | --- | --- |
 | R01 | Správa hráčů, trenérů, týmů a základních údajů | Profily oddělené od účtů, sport, týmy, sezónní intervalová členství; CRUD UI/API a negativní týmové testy | E1 | P1–P3 implementují osoby, offline hráče, sezóny, týmy, trenéry, členství a ověřené účty |
 | R02 | Administrátor, trenér, hráč a rodič/zákonný zástupce s odpovídajícími oprávněními | Systémové USER/ADMIN + odvozené trenér/hráč/rodič kontexty; typ STANDARD/CHILD; dítě pod ověřeným rodičem bez přístupu k financím; solo trenér se správou vlastního týmu; [negativní scénáře](authorization.md) | E1–E6 | P1–P4 aktuální účet, sessions a role, týmové/rodičovské hranice a ADMIN konfigurace soutěží; další doménová práva v P5–P9 |
@@ -18,9 +18,9 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | R04 | Potvrzování účasti a omluvy hráčem/rodičem | Samostatná Availability s autorem; vlastní hráč nebo schválené dítě; uzávěrka a validace | E2 | P5 vlastní dostupnost a dostupnost dítěte s poznámkou do uzávěrky. |
 | R05 | Trenér z dostupnosti připraví nominaci | Samostatná Nomination; publikace, náhradníci, audit, notifikace; dostupnost nenominuje automaticky | E2 | P5 návrh, zveřejněná nominace a změna s oznámením. |
 | R06 | Evidence skutečné docházky | Samostatná Attendance pro obecnou událost; skutečnost až po začátku, oddělená od dostupnosti/nominace | E2 | P5 samostatná docházka a u zápasu nastoupení. |
-| R07 | Členské příspěvky, splatnosti a stav úhrady; skutečné platby zadává admin | Předpis na osobu, částečné úhrady, evidovaná storna; odvozené nesplaceno/částečně/zaplaceno; příklad 1000→400→600→storno v [roadmapě](roadmap.md) | E4 | Navrženo |
-| R08 | Upozornění na blížící se a prodlené splatnosti členovi i administrátorovi | Scheduler a schránka: standardní člen/oprávněný rodič a adminové, nikdy CHILD; deduplikace a zastavení po úhradě | E4 | Navrženo |
-| R09 | Platební brána mimo rozsah | Zaznamenání platby provedené mimo aplikaci; žádná brána ani online strhávání | E4 | Respektováno v návrhu |
+| R07 | Členské příspěvky, splatnosti a stav úhrady; skutečné platby zadává admin | Předpis na osobu, částečné úhrady, evidovaná storna; odvozené nesplaceno/částečně/zaplaceno; příklad 1000→400→600→storno v [roadmapě](roadmap.md) | E4 | P7 správa předpisů a úhrad, vlastní a rodičovské čtení, stavy a součty podle měny |
+| R08 | Upozornění na blížící se a prodlené splatnosti členovi i administrátorovi | Scheduler a schránka: standardní člen/oprávněný rodič a adminové, nikdy CHILD; deduplikace a zastavení po úhradě | E4 | P7 výzvy před splatností a po splatnosti a správní upozornění na nedoručitelnou výzvu |
+| R09 | Platební brána mimo rozsah | Zaznamenání platby provedené mimo aplikaci; žádná brána ani online strhávání | E4 | P7 správce zapisuje skutečně přijaté platby a eviduje storna |
 | R10 | Notifikace nových událostí, změn a nominací | Transakční oznámení a doručení, vlastní schránka, přečtení a deduplikace; rollback a opakování bez ztráty/duplicit | E2 | P5 vlastní sportovní schránka, přečtení, transakční doručení a deduplikace. |
 | R11 | Vnitrosystémová komunikace trenérů, hráčů a rodičů | Vlastní Conversation/Participant/Message a UI vedle notifikací; scoped čtení/odeslání; A11 | E5 | Navrženo; není nahrazena notifikacemi |
 | R12 | Správa soutěží a sezón | Sportovní Competition, CompetitionSeason, účastníci a archivace sezóny | E1+E3 | P2 sezóny a archivace; P4 soutěže, ročníky, přihlášky a jejich správní UI |
@@ -42,7 +42,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | T07 | Relační DB pro členy/týmy/akce/soutěže/sezóny | PostgreSQL 16, UUID/FK/constraints, etapové Flyway migrace, validate; ERD a návrh SQL v [DB](database-design.md) | E0–E5 | V1–V8 realizují 25 z 38 tabulek, včetně kalendáře a sportovní schránky. |
 | T08 | Uložení a analýza historie sezón | Nemazat minulá členství/výsledky/statistiky, archivované přehledy; verzování definic a pravidel | E1–E6 | P2 historie členství a sezón, P4 uzamčení použité konfigurace, P6 neměnná historie výsledků a verzí statistik. Provozní obnova zálohy patří do P9. |
 | T09 | Registrace, login, bezpečné hashování hesla | Zachovaný BCrypt UserService, JSON session tok, CSRF, session fixation ochrana, logout, 401/403 | E0 | Implementováno E0 + P1–P3 včetně odvolání sessions; provedené kontroly viz [ověření](verification.md) |
-| T10 | Víceúrovňový role přístup | Systémová role + typ účtu + tým/dítě + čas/stav; CHILD finance deny; serverová kontrola každého detailu/seznamu/zápisu; negativní scénáře autorizace | E0–E6 | P1–P4 aktuální účet, ADMIN, týmové/rodičovské čtení a counts, konfigurace soutěží; CHILD allowlist, funkční finance plán |
+| T10 | Víceúrovňový role přístup | Systémová role + typ účtu + tým/dítě + čas/stav; CHILD finance deny; serverová kontrola každého detailu/seznamu/zápisu; negativní scénáře autorizace | E0–E6 | P1–P6 aktuální účet, ADMIN, týmové a rodičovské čtení. P7 omezuje příspěvky a výzvy na správce a oprávněné STANDARD účty. |
 | T11 | Unit a integrační testy backendu i frontendu | Backend unit a PostgreSQL/Spring integration; frontend unit a komponentové/provider HTTP integration; stage akceptace a CI | E0–E6 | Unit/HTTP/PostgreSQL a frontend/browserové scénáře P1–P4; [mapa funkcí a testů](test-coverage.md), konkrétní výsledky jen v ověření |
 | T12 | Nasazení s Docker/Compose a HTTPS | Multi-stage images, DB healthcheck, TLS proxy/secure cookie, záloha a obnova podle [deployment](deployment.md) | E0+E6 | Konfigurace a návod připravené; skutečné produkční HTTPS nasazení zatím neproběhlo |
 | T13 | Kompletní funkční webový IS | Všechny R01–R16 a T01–T12 mají implementaci a akceptační důkaz, včetně obou sportů | E6 | Otevřené do dokončení zbývajícího rozsahu a úplné akceptace. |
@@ -63,7 +63,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | U09 | Rozsáhlé funkce navazující, pravdivý stav | Žádné prázdné controllery/fiktivní API v E0. Tento přehled, roadmapa a příručka výslovně odlišují skutečný skeleton a plán. |
 | U10 | První MVP pro jeden sport není finální rozsah | První vertikální scénář může být fotbal; E3 a E6 musí akceptovat basketbal konfiguračně bez úprav kódu ve stejné aplikaci. |
 | U11 | Trenér může být jediný uživatel a spravovat svůj tým | Jeden STANDARD účet může mít správu instalace a trenérské přiřazení; hráči, rodiče ani další administrátor nepotřebují účty. Bezpečný jednorázový setup je implementovaný P1; týmy, hráči a vlastní trenérská přiřazení jsou implementovaná P2. |
-| U12 | Dětský účet je potomek rodiče s omezenými právy | P3 CHILD má vlastní hráčský profil, schváleného aktivního STANDARD rodiče a samostatnou aktivaci. Žádné finance či finanční notifikace, žádné dědění rolí. Poslední kvalifikovaný rodič zanikne → zákaz a odvolání sessions včetně starých cookies po reaktivaci. Regrant/povolení rodiče dítě automaticky neaktivuje. Funkční finance/schránka zůstávají plánované. |
+| U12 | Dětský účet je potomek rodiče s omezenými právy | P3 CHILD má vlastní hráčský profil, schváleného aktivního STANDARD rodiče a samostatnou aktivaci. Poslední kvalifikovaný rodič zanikne → zákaz a odvolání sessions včetně starých cookies po reaktivaci. Regrant/povolení rodiče dítě automaticky neaktivuje. P7 vyřazuje finanční výzvy ze všech operací schránky CHILD a blokuje finanční API. |
 
 ## Hodnocení a důkazy
 

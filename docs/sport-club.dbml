@@ -63,6 +63,7 @@ Enum notification_type {
   NOMINATION_CHANGED
   FEE_DUE_SOON
   FEE_OVERDUE
+  FEE_UNDELIVERABLE
 }
 
 Enum score_mode {
@@ -624,7 +625,7 @@ Table fee_assessments {
   season_id uuid [not null, ref: > seasons.id]
   title varchar(160) [not null]
   amount numeric(14,2) [not null]
-  currency char(3) [not null, default: 'CZK']
+  currency char(3) [not null]
   due_on date [not null]
   cancelled boolean [not null, default: false]
   created_by uuid [not null, ref: > users.id]
@@ -708,7 +709,7 @@ Table notifications {
   deduplication_key varchar(200) [not null, unique]
   created_at timestamptz [not null]
   checks {
-    `(type IN ('FEE_DUE_SOON', 'FEE_OVERDUE') AND fee_assessment_id IS NOT NULL AND event_id IS NULL) OR (type NOT IN ('FEE_DUE_SOON', 'FEE_OVERDUE') AND event_id IS NOT NULL AND fee_assessment_id IS NULL)`
+    `(type IN ('FEE_DUE_SOON', 'FEE_OVERDUE', 'FEE_UNDELIVERABLE') AND fee_assessment_id IS NOT NULL AND event_id IS NULL) OR (type NOT IN ('FEE_DUE_SOON', 'FEE_OVERDUE', 'FEE_UNDELIVERABLE') AND event_id IS NOT NULL AND fee_assessment_id IS NULL)`
   }
   Note: 'Neměnné oznámení změny nebo výzvy, společné pro adresáty. Deduplikační klíč určuje operaci a verzi; u příspěvku předpis, splatnost a druh výzvy. Text neobsahuje soukromé údaje adresáta.'
 }
