@@ -75,6 +75,23 @@ class CompetitionMigrationTests {
             assertThat(snapshot(c)).hasSize(33).containsAllEntriesOf(original)
                     .containsKeys("statistic_definitions","statistic_definition_versions","player_match_statistics");
         }
+        try (var c=connect()) {
+            UUID notice=UUID.randomUUID();
+            execute(c,"""
+                    INSERT INTO notifications(id,type,event_id,title,body,deduplication_key,created_at)
+                    SELECT ?,'EVENT_CREATED',id,'Historic match','Original body','p7-upgrade-check',CURRENT_TIMESTAMP FROM events
+                    """,notice);
+            execute(c,"INSERT INTO notification_deliveries(notification_id,recipient_id,delivered_at) VALUES (?,?,CURRENT_TIMESTAMP)",
+                    notice,admin);
+            var original=snapshot(c);
+            String oldNotice=original.remove("notifications");
+            String checksums=value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success");
+            assertThat(migrate("12").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).hasSize(35).containsAllEntriesOf(original).containsKeys("fee_assessments","fee_payments");
+            assertThat(value(c,"SELECT jsonb_agg(to_jsonb(n)-'fee_assessment_id')::text FROM notifications n")).isEqualTo(oldNotice);
+            assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'12'")).isEqualTo(checksums);
+        }
+        assertThat(migrate("12").migrationsExecuted).isZero();
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();
