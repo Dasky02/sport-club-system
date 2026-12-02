@@ -1,0 +1,101 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { clubDateKey } from "../src/components/events/clubTime";
+
+const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
+
+test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vidí zůstatek", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const token = process.env.E2E_SETUP_TOKEN;
+  test.skip(!token || testInfo.project.name !== (process.env.E2E_SETUP_PROJECT ?? "desktop"),
+    "Vyžaduje samostatnou čistou databázi s instalačním tokenem.");
+
+  async function mutate(path: string, data: object, status = 201, method = "POST") {
+    const csrfResponse = await page.request.get(api + "/auth/csrf");
+    expect(csrfResponse.status()).toBe(200);
+    const csrf = await csrfResponse.json();
+    const response = await page.request.fetch(api + path, { method, data, headers: { [csrf.headerName]: csrf.token } });
+    expect(response.status(), path).toBe(status);
+    const body = await response.text();
+    return body ? JSON.parse(body) : undefined;
+  }
+
+  const admin = { username: "spravce-" + randomUUID().slice(0, 8), password: randomUUID() };
+  await mutate("/auth/register", admin);
+  await mutate("/auth/login", admin, 200);
+  await mutate("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await mutate("/club/setup", { token }, 200);
+  const season = await mutate("/seasons", { name: "Sezóna příspěvků", startsOn: "2020-01-01", endsOn: "2030-01-01" });
+  const player = await mutate("/players", { person: { firstName: "Testovací", lastName: "Dítě", birthDate: "2010-01-01" } });
+  const parent = await mutate("/persons", { firstName: "Testovací", lastName: "Rodič" });
+  const parentLogin = { username: "rodic-" + randomUUID().slice(0, 8), password: randomUUID() };
+  await mutate("/admin/users", { ...parentLogin, personId: parent.id, accountType: "STANDARD" });
+  await mutate(`/players/${player.id}/guardians/${parent.id}`, { reason: "Testovací vazba" }, 200, "PUT");
+  const childLogin = { username: "dite-" + randomUUID().slice(0, 8), password: randomUUID() };
+  const child = await mutate("/admin/users", { ...childLogin, personId: player.personId, accountType: "CHILD" });
+  await mutate(`/admin/users/${child.id}/activate`, { reason: "Testovací aktivace" }, 200);
+
+  await page.goto("/admin/fees");
+  await page.getByRole("button", { name: "Nový předpis", exact: true }).click();
+  await page.getByLabel("Osoba", { exact: true }).selectOption(player.personId);
+  await page.getByLabel("Sezóna", { exact: true }).selectOption(season.id);
+  await page.getByLabel("Název předpisu").fill("Testovací příspěvek");
+  await page.getByLabel("Částka", { exact: true }).fill("1000,00");
+  await page.getByLabel("Splatnost").fill(clubDateKey(new Date()));
+  await page.getByRole("button", { name: "Vystavit předpis" }).click();
+  await expect(page.getByRole("heading", { name: "Nezaplaceno" })).toBeVisible();
+  const feeId = page.url().split("/").at(-1);
+  await page.getByRole("button", { name: "Upravit předpis" }).click();
+  await page.getByLabel("Název předpisu").fill("Upravený testovací příspěvek");
+  await page.getByRole("button", { name: "Uložit změny" }).click();
+  await expect(page.getByRole("heading", { name: "Upravený testovací příspěvek" })).toBeVisible();
+  await mutate(`/seasons/${season.id}/archive`, {}, 200);
+  const balance = page.getByRole("region", { name: "Stav předpisu" });
+  const paymentRequests: string[] = [];
+  await page.route(`**/fees/${feeId}/payments`, async (route) => {
+    if (route.request().method() === "POST") {
+      paymentRequests.push(route.request().postData() ?? "");
+      if (paymentRequests.length === 1) {
+        await route.abort("failed");
+        return;
+      }
+    }
+    await route.continue();
+  });
+  for (const [amount, ref, expectedStatus] of [["400", "Doklad A", "Částečně zaplaceno"], ["600", "Doklad B", "Zaplaceno"]]) {
+    await page.getByLabel("Částka úhrady").fill(amount);
+    await page.getByLabel("Reference platby").fill(ref);
+    await page.getByRole("button", { name: "Zapsat úhradu" }).click();
+    if (ref === "Doklad A") {
+      await expect(page.getByText(/Platba zatím není evidována/)).toBeVisible();
+      expect(paymentRequests).toHaveLength(1);
+      await page.getByRole("button", { name: "Zopakovat stejný zápis" }).click();
+    }
+    await expect(balance.getByRole("heading", { name: expectedStatus, exact: true })).toBeVisible();
+  }
+  expect(paymentRequests).toHaveLength(3);
+  expect(paymentRequests[0]).toBe(paymentRequests[1]);
+  await page.getByRole("article").filter({ hasText: "Doklad B" }).getByRole("button", { name: "Stornovat úhradu" }).click();
+  await page.getByLabel("Důvod storna").fill("Chybná evidence");
+  await page.getByRole("button", { name: "Potvrdit storno" }).click();
+  await expect(page.getByText("Důvod storna: Chybná evidence")).toBeVisible();
+  await expect(balance.getByText(/Zůstatek 600,00/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await mutate("/auth/logout", {}, 200);
+  await mutate("/auth/login", parentLogin, 200);
+  await page.goto(`/my-children/${player.id}`);
+  await page.getByRole("link", { name: "Příspěvky dítěte" }).click();
+  await page.getByRole("link", { name: "Upravený testovací příspěvek" }).click();
+  await expect(page.getByText(/Zůstatek 600,00/)).toBeVisible();
+  await expect(page.getByText(/Stornováno/)).toBeVisible();
+  await expect(page.getByText("Chybná evidence", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Zapsat úhradu" })).toHaveCount(0);
+
+  await mutate("/auth/logout", {}, 200);
+  await mutate("/auth/login", childLogin, 200);
+  await page.goto(`/fees/${feeId}`);
+  await expect(page.getByRole("heading", { name: "Tato stránka je dostupná pouze běžnému účtu." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Příspěvky", exact: true })).toHaveCount(0);
+  expect((await page.request.get(`${api}/fees/${feeId}`)).status()).toBe(403);
+});
