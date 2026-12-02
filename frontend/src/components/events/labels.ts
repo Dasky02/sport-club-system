@@ -6,4 +6,5 @@ export const attendanceLabels = { PRESENT: "Přítomen", ABSENT: "Nepřítomen",
 export const noticeLabels = {
   EVENT_CREATED: "Nová akce", EVENT_CHANGED: "Změna akce", EVENT_CANCELLED: "Zrušení akce",
   NOMINATION_PUBLISHED: "Nominace zveřejněna", NOMINATION_CHANGED: "Změna nominace",
+  FEE_DUE_SOON: "Blížící se splatnost", FEE_OVERDUE: "Příspěvek po splatnosti", FEE_UNDELIVERABLE: "Výzva bez adresáta",
 } as const;
