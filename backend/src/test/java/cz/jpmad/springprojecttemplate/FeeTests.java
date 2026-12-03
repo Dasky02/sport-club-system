@@ -110,6 +110,19 @@ class FeeTests {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test void assessmentLocksOnlyTheDatesOfItsSeason() throws Exception {
+        String path = "/seasons/" + season;
+        var dates = Map.of("startsOn", "2026-09-02");
+        admin.send("PATCH", path, dates, true, 200);
+        create(person("Člen"), "100", "CZK", "2026-12-05");
+
+        var rejected = admin.send("PATCH", path, Map.of("endsOn", "2027-07-02"), true, 409);
+        assertThat(rejected.path("code").asText()).isEqualTo("CONFIGURATION_LOCKED");
+        assertThatThrownBy(() -> jdbc.update("UPDATE seasons SET starts_on=DATE '2026-09-03' WHERE id=?", season))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        admin.send("PATCH", path, Map.of("name", "Přejmenovaná sezóna"), true, 200);
+    }
+
     @Test void concurrentPaymentsAndRetriesCommitExactlyOnce() throws Exception {
         String path = create(person("Souběh"),"100","CZK","2026-12-05") + "/payments";
         Browser secondAdmin = account(person("Druhý správce"), "ADMIN", "STANDARD");

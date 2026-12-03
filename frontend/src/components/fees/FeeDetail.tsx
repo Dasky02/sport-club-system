@@ -18,6 +18,7 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
   const [cancelling, setCancelling] = useState(false);
   const [paymentToCancel, setPaymentToCancel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paymentUnresolved, setPaymentUnresolved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const canEdit = administrator && fee.status !== "CANCELLED";
   const money = (amount: string) => feeMoney(amount, fee.currency);
@@ -39,7 +40,7 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
     <div className="actions">
       <Link className="text-button" href={administrator ? "/admin/fees" : "/fees"}>{administrator ? "Všechny předpisy" : "Moje příspěvky"}</Link>
       {!administrator && user?.role === "ADMIN" && <Link className="text-button" href={`/admin/fees/${fee.id}`}>Spravovat předpis</Link>}
-      {administrator && <button className="button button-secondary button-small" type="button" onClick={reload}>Načíst aktuální stav</button>}
+      {administrator && <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} onClick={reload}>Načíst aktuální stav</button>}
     </div>
     <h1>{fee.title}</h1>
     <p>{fee.personName} · {fee.seasonName}</p>
@@ -49,19 +50,19 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
       <p>Předepsáno {money(fee.amount)} · Uhrazeno {money(fee.paidAmount)}</p>
       <p><strong>Zůstatek {money(fee.balance)}</strong></p>
       {canEdit && <div className="actions">
-        <button className="button button-secondary" type="button" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>Upravit předpis</button>
-        {fee.status === "UNPAID" && <button className="button button-secondary" type="button" aria-expanded={cancelling} onClick={() => setCancelling((value) => !value)}>Zrušit předpis</button>}
+        <button className="button button-secondary" type="button" disabled={paymentUnresolved} aria-expanded={editing} onClick={() => setEditing((value) => !value)}>Upravit předpis</button>
+        {fee.status === "UNPAID" && <button className="button button-secondary" type="button" disabled={paymentUnresolved} aria-expanded={cancelling} onClick={() => setCancelling((value) => !value)}>Zrušit předpis</button>}
       </div>}
-      {cancelling && <div className="club-section">
+      {cancelling && !paymentUnresolved && <div className="club-section">
         <p>Zrušený předpis zůstane v historii a dál se nebude upomínat.</p>
         <FormError error={error} />
         <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>Potvrdit zrušení předpisu</button>
       </div>}
     </section>
-    {editing && <section className="club-section"><h2>Úprava předpisu</h2><FeeForm fee={fee} onSaved={reload} /></section>}
+    {editing && !paymentUnresolved && <section className="club-section"><h2>Úprava předpisu</h2><FeeForm fee={fee} onSaved={reload} /></section>}
     {canEdit && fee.status !== "PAID" && <section className="club-section detail-card">
       <h2>Nová úhrada</h2>
-      <PaymentForm fee={fee} onSaved={reload} />
+      <PaymentForm fee={fee} onSaved={reload} onUnresolvedChange={setPaymentUnresolved} />
     </section>}
     <section className="club-section">
       <h2>Historie úhrad</h2>
@@ -73,9 +74,9 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
           {payment.cancelledAt ? <>
             <p>Stornováno <time dateTime={payment.cancelledAt}>{displayDateTime(payment.cancelledAt)}</time></p>
             {payment.cancellationReason && <p>Důvod storna: {payment.cancellationReason}</p>}
-          </> : canEdit && <button className="button button-secondary button-small" type="button" aria-expanded={paymentToCancel === payment.id}
+          </> : canEdit && <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} aria-expanded={paymentToCancel === payment.id}
             onClick={() => setPaymentToCancel((current) => current === payment.id ? null : payment.id)}>Stornovat úhradu</button>}
-          {paymentToCancel === payment.id && <CancelPaymentForm payment={payment} version={fee.version} onSaved={reload} />}
+          {paymentToCancel === payment.id && !paymentUnresolved && <CancelPaymentForm payment={payment} version={fee.version} onSaved={reload} />}
         </article>
       ))}</div> : <EmptyState>Zatím nebyla evidována žádná úhrada.</EmptyState>}
     </section>

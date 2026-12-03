@@ -1,10 +1,10 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V12 realizují 35 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V13 realizují 35 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
 
-## P7 — členské příspěvky (V12)
+## P7 — členské příspěvky (V12–V13)
 
-V12 přidává `fee_assessments`, `fee_payments` a finanční zdroj do `notifications`. Dřívější sportovní oznámení a jejich doručení zůstávají zachovaná. Finanční zápisy, jejich audit a vytváření výzev používají výhradní klubový zámek. Platba má neměnné finanční údaje a lze ji jednou stornovat. Zůstatek je odvozený z platných úhrad. Triggery chrání historii, částky a vazby předpisu po první platbě.
+V12 přidává `fee_assessments`, `fee_payments` a finanční zdroj do `notifications`. Dřívější sportovní oznámení a jejich doručení zůstávají zachovaná. Finanční zápisy, jejich audit a vytváření výzev používají výhradní klubový zámek. Platba má neměnné finanční údaje a lze ji jednou stornovat. Zůstatek je odvozený z platných úhrad. Triggery chrání historii, částky a vazby předpisu po první platbě. V13 uzamkne datumové hranice sezóny použité v předpisu.
 
 ## P6 — individuální a týmové statistiky (V11)
 

@@ -52,10 +52,13 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   await mutate(`/seasons/${season.id}/archive`, {}, 200);
   const balance = page.getByRole("region", { name: "Stav předpisu" });
   const paymentRequests: string[] = [];
+  await page.route(/\/payments\/[^/]+$/, (route) => route.abort("failed"), { times: 1 });
   await page.route(`**/fees/${feeId}/payments`, async (route) => {
     if (route.request().method() === "POST") {
       paymentRequests.push(route.request().postData() ?? "");
       if (paymentRequests.length === 1) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
         await route.abort("failed");
         return;
       }
@@ -67,8 +70,9 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
     await page.getByLabel("Reference platby").fill(ref);
     await page.getByRole("button", { name: "Zapsat úhradu" }).click();
     if (ref === "Doklad A") {
-      await expect(page.getByText(/Platba zatím není evidována/)).toBeVisible();
+      await expect(page.getByText(/Stav platby se nepodařilo ověřit/)).toBeVisible();
       expect(paymentRequests).toHaveLength(1);
+      await expect(page.getByRole("button", { name: "Načíst aktuální stav" })).toBeDisabled();
       await page.getByRole("button", { name: "Zopakovat stejný zápis" }).click();
     }
     await expect(balance.getByRole("heading", { name: expectedStatus, exact: true })).toBeVisible();

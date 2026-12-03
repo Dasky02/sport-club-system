@@ -20,7 +20,8 @@ it("po výpadku ověří platbu a na žádost opakuje stejný UUID a payload", a
   const onSaved = vi.fn();
   vi.mocked(recordPayment).mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", "")).mockResolvedValueOnce(payment);
   vi.mocked(getPayment).mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", ""));
-  render(<PaymentForm fee={fee} onSaved={onSaved} />);
+  const onUnresolvedChange = vi.fn();
+  render(<PaymentForm fee={fee} onSaved={onSaved} onUnresolvedChange={onUnresolvedChange} />);
   fireEvent.change(screen.getByLabelText("Částka úhrady"), { target: { value: "400,10" } });
   fireEvent.change(screen.getByLabelText("Datum přijetí"), { target: { value: payment.paidOn } });
   fireEvent.change(screen.getByLabelText("Reference platby"), { target: { value: "doklad" } });
@@ -31,6 +32,7 @@ it("po výpadku ověří platbu a na žádost opakuje stejný UUID a payload", a
   expect(getPayment).toHaveBeenCalledExactlyOnceWith(request.id);
   expect(recordPayment).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Částka úhrady")).toBeDisabled();
+  expect(onUnresolvedChange).toHaveBeenLastCalledWith(true);
   fireEvent.click(screen.getByRole("button", { name: "Zopakovat stejný zápis" }));
   await vi.waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(recordPayment).toHaveBeenNthCalledWith(2, fee.id, request);
