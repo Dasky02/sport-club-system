@@ -56,9 +56,15 @@ public class EventRepository {
             """;
     private static final String NOTIFICATIONS = """
             FROM notification_deliveries d JOIN notifications n ON n.id=d.notification_id
-            JOIN events e ON e.id=n.event_id WHERE d.recipient_id=:actor
-            AND n.type IN ('EVENT_CREATED','EVENT_CHANGED','EVENT_CANCELLED','NOMINATION_PUBLISHED','NOMINATION_CHANGED') AND
-            """ + CAN_READ;
+            JOIN users u ON u.id=d.recipient_id
+            LEFT JOIN events e ON e.id=n.event_id
+            LEFT JOIN fee_assessments f ON f.id=n.fee_assessment_id
+            WHERE d.recipient_id=:actor AND (
+                (e.id IS NOT NULL AND (%s))
+                OR (f.id IS NOT NULL AND :standard AND
+                    (:admin OR (n.type IN ('FEE_DUE_SOON','FEE_OVERDUE') AND (%s))))
+            )
+            """.formatted(CAN_READ, FeeRepository.MEMBER_OR_GUARDIAN);
     private static final RowMapper<Event> EVENT = (r,i) -> new Event(uuid(r,"id"),uuid(r,"season_id"),
             Type.valueOf(r.getString("type")), Status.valueOf(r.getString("status")),
             new Schedule(r.getString("title"),r.getString("description"),time(r,"starts_at"),time(r,"ends_at"),
@@ -75,7 +81,7 @@ public class EventRepository {
             r.getString("attendance_comment"),r.getObject("played",Boolean.class),r.getObject("withdrawn_at")!=null,
             r.getBoolean("can_answer"),r.getBoolean("can_manage"));
     private static final RowMapper<Notification> NOTICE = (r,i) -> new Notification(uuid(r,"id"),
-            NotificationType.valueOf(r.getString("type")),uuid(r,"event_id"),r.getString("title"),r.getString("body"),
+            NotificationType.valueOf(r.getString("type")),uuid(r,"event_id"),uuid(r,"fee_assessment_id"),r.getString("title"),r.getString("body"),
             time(r,"delivered_at"),time(r,"read_at"));
 
     private static UUID uuid(ResultSet r,String field) throws SQLException { return r.getObject(field,UUID.class); }

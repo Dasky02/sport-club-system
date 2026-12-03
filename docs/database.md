@@ -1,6 +1,10 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V11 realizují 33 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V13 realizují 35 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+
+## P7 — členské příspěvky (V12–V13)
+
+V12 přidává `fee_assessments`, `fee_payments` a finanční zdroj do `notifications`. Dřívější sportovní oznámení a jejich doručení zůstávají zachovaná. Finanční zápisy, jejich audit a vytváření výzev používají výhradní klubový zámek. Platba má neměnné finanční údaje a lze ji jednou stornovat. Zůstatek je odvozený z platných úhrad. Triggery chrání historii, částky a vazby předpisu po první platbě. V13 uzamkne datumové hranice sezóny použité v předpisu.
 
 ## P6 — individuální a týmové statistiky (V11)
 
@@ -38,7 +42,7 @@ V3 instaluje `btree_gist`. EXCLUDE omezuje překryvy stejného hráče/trenéra 
 
 ADMIN čte historii i soupisku ke zvolenému dni; běžný účet pouze aktuálně oprávněný přesný sezónní tým. Roster ani základní player detail nevracejí kontakty či datum narození. Aktuální scope omezuje také počty; vlastní hráč a schválený STANDARD rodič dítěte čtou celou příslušnou členskou historii, trenér pouze aktuálně svěřené team_seasons. Rodič získá dnešní tým přes dnešní členství schváleného dítěte, CHILD pouze přes vlastní hráčské členství. Budoucí historické výsledkové pohledy a opravy účastí událostí doplní P5/P6.
 
-NOT NULL pro users.person_id vyžaduje pozdější backfill a novou migraci. Formáty a soutěžní konfiguraci realizují V5/V6; výsledky, statistiky, finance a komunikace níže jsou **cílový návrh**. Další sport, formáty i ročníky a jejich pravidla se spravují v UI bez sportovních větví, ručního SQL nebo seed skriptu.
+NOT NULL pro users.person_id vyžaduje pozdější backfill a novou migraci. Výsledky, statistiky a finance popisují příslušné implementované migrace výše. Komunikační tabulky zůstávají v cílovém návrhu. Další sport, formáty i ročníky a jejich pravidla se spravují v UI.
 
 ## Přehled tabulek
 
@@ -118,7 +122,7 @@ Původní E0 používala pět hodnot rolí. P1 je převedla na USER/ADMIN a při
 
 V4 hlídá neměnnost již propojené osoby, CHILD s vlastním hráčem/rolí USER bez trenérství či rodičovství, povolení dítěte jen s aktivním STANDARD rodičem, zákaz sebevazby a rodičovských cyklů. Změna rodičovské vazby nebo rodičovského účtu automaticky zakáže osiřelý aktivní CHILD a zvýší jeho revizi. Zachované profily a historie se nemažou. Transakční service navíc chrání posledního povoleného dokončeného STANDARD ADMIN a převody typu; jakékoli zachované trenérské členství blokuje převod na CHILD.
 
-Account/person-link a guardian security mutace vyžadují odůvodnění 1–500 znaků. Audit neobsahuje heslo ani kopii requestu; do důvodu správce nevkládá tajné nebo osobní údaje. Rodiče bez účtu lze evidovat, ale nejsou kvalifikovaným aktivním rodičem pro CHILD login. Přímý CHILD allowlist zákaz finančních a notifikačních cest je předběžná hranice, finanční tabulky/API ani schránka dosud nejsou dodané.
+Account/person-link a guardian security mutace vyžadují odůvodnění 1–500 znaků. Audit neobsahuje heslo ani kopii requestu; do důvodu správce nevkládá tajné nebo osobní údaje. Rodiče bez účtu lze evidovat, ale nejsou kvalifikovaným aktivním rodičem pro CHILD login. CHILD allowlist zakazuje finanční API a schránka dovoluje pouze sportovní oznámení.
 
 ## Týmy a sezóny
 
@@ -252,6 +256,8 @@ Chybná platba se stornuje s autorem, časem a důvodem; případně se zapíše
 
 Úloha pro notifikace hlídá nedoplatky a blížící se i překročené splatnosti. Upozorňuje vlastní účet člena, pokud je STANDARD, účty všech jeho oprávněných zástupců a administrátory. Zástupci dostávají upozornění i tehdy, když má dítě vlastní účet. **CHILD nedostává žádné finanční notifikace ani finanční text v obecné schránce**; jeho příspěvky vidí oprávnění rodiče a administrátor. Účty zástupců se získají přes jejich `persons.id` a musejí být aktivní STANDARD; samotný kontakt bez loginu není doručením do schránky. Pokud člen ani žádný oprávněný zástupce způsobilý účet nemají, admin dostane upozornění na nedoručitelnou schránku člena; systém nesmí člena označit za obeslaného. Existence účtu nebo rodičovské vazby přitom není podmínkou evidence hráče ani předpisu. Plně zaplacený nebo zrušený příspěvek už další výzvu nevytváří. Platby za staré sezóny lze doplňovat i po archivaci. Součty různých měn se nesčítají; databáze kontroluje formát třípísmenného kódu měny, podporované měny aplikace.
 
+Úloha vyhodnotí splatnost po startu a každou hodinu v časové zóně Europe/Prague. Od sedmého kalendářního dne před splatností do dne splatnosti včetně doručuje `FEE_DUE_SOON`, následně `FEE_OVERDUE`. Po odstávce zpracuje aktuální stav nedoplatku. Při zmeškaném předstihu a už překročené splatnosti doručí upozornění na prodlení. Změna splatnosti založí nový deduplikační klíč. Pokud chybí aktivní účet člena i zástupce, správci dostanou také `FEE_UNDELIVERABLE` klíčované podle stejné splatnosti a fáze.
+
 Platební brána, bankovní integrace, vratky, slevy, odměny a kredit nejsou součástí návrhu.
 
 ## Komunikace a notifikace
@@ -312,7 +318,7 @@ Stav implementace a akceptační podmínky původního ODT sledují [požadavky]
 - Basketbalová běžná porážka 0:20 přidělí poraženému 1 bod, zatímco `FORFEIT_HOME` se stejným skóre přidělí domácím 0 a hostům 2. Kontumace nevyžaduje fiktivní odehrané čtvrtiny.
 - Oprava archivovaného výsledku 2:1 na 1:2 vytvoří novou revizi a přepočítá tabulku i statistiky právě z ní. Původní skóre, části, účast a hodnoty zůstanou čitelné. Přejmenování definice nezmění původní název v historickém výsledku; anulování nevstoupí do oficiálních součtů.
 
-Jde o úplné scénáře cílové domény. P1–P3 implementují identitu, týmové a rodičovské části; výsledky konkrétních běhů jsou pouze v [ověření](verification.md). Soutěžní, finanční a další dosud nedodané části zůstávají plánované.
+Jde o scénáře cílové domény. Implementovaný rozsah popisují jednotlivé migrace a výsledky konkrétních běhů uvádí [ověření](verification.md).
 
 ## Audit a provozní logy
 

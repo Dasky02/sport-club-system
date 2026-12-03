@@ -25,6 +25,9 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
     if (context?.teamContexts.length || capabilities.includes("MANAGE_TEAMS")) {
       items.push({ href: "/teams", label: "Týmy", icon: "team" });
     }
+    if (user.accountType === "STANDARD") {
+      items.push({ href: "/fees", label: "Příspěvky", icon: "wallet" });
+    }
     if (user.accountType === "STANDARD" && context?.children.length) {
       items.push({ href: "/my-children", label: "Moje děti", icon: "team" });
     }

@@ -6,7 +6,7 @@ Konkrétní pořadí balíčků P0–P9, bezpečný převod současných účtů
 
 ## Implementovaný rozsah
 
-P1–P3 dodávají členský a rodičovský základ, P4 formáty zápasu a soutěžní konfiguraci. P5 dodává kalendář, účast a sportovní schránku. P6 dodává výsledkové revize, soutěžní tabulku a statistiky. V1–V11 tvoří 33 z 38 cílových tabulek. Zbývají finance, konverzace a předání. Skutečné kontroly zaznamenává [ověření](verification.md).
+P1–P3 dodávají členský a rodičovský základ, P4 formáty zápasu a soutěžní konfiguraci. P5 dodává kalendář, účast a sportovní schránku. P6 dodává výsledkové revize, soutěžní tabulku a statistiky. P7 dodává finanční evidenci a výzvy. V1–V12 tvoří 35 z 38 cílových tabulek. Zbývají konverzace a předání. Skutečné kontroly zaznamenává [ověření](verification.md).
 
 ## Etapy a výstupy
 

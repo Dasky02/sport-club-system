@@ -60,7 +60,14 @@ public class TeamDomainRepository {
                 """,params().addValue("membership",membershipId).addValue("team",team).addValue("player",player)
                 .addValue("from",from).addValue("to",to).addValue("now",now));
     }
-    public boolean seasonUsed(UUID id) { return exists("SELECT (SELECT count(*) FROM team_seasons WHERE season_id=:id)+(SELECT count(*) FROM competition_seasons WHERE season_id=:id)+(SELECT count(*) FROM events WHERE season_id=:id)",params().addValue("id",id)); }
+    public boolean seasonUsed(UUID id) {
+        return exists("""
+                SELECT (SELECT count(*) FROM team_seasons WHERE season_id=:id)
+                     + (SELECT count(*) FROM competition_seasons WHERE season_id=:id)
+                     + (SELECT count(*) FROM events WHERE season_id=:id)
+                     + (SELECT count(*) FROM fee_assessments WHERE season_id=:id)
+                """, params().addValue("id", id));
+    }
     public boolean seasonNameUsed(String name,UUID except) { return exists("SELECT count(*) FROM seasons WHERE name=:name AND id<>:id",params().addValue("name",name).addValue("id",except)); }
     public void insertSeason(UUID id,String name,LocalDate from,LocalDate to) { jdbc.update("INSERT INTO seasons(id,name,starts_on,ends_on) VALUES(:id,:name,:f,:t)",params().addValue("id",id).addValue("name",name).addValue("f",from).addValue("t",to)); }
     public void updateSeason(UUID id,String name,LocalDate from,LocalDate to) { jdbc.update("UPDATE seasons SET name=:name,starts_on=:f,ends_on=:t WHERE id=:id",params().addValue("id",id).addValue("name",name).addValue("f",from).addValue("t",to)); }

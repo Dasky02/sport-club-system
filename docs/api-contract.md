@@ -1,6 +1,6 @@
-# REST kontrakt: implementované P1–P6 a navazující plán
+# REST kontrakt: implementované P1–P7 a navazující plán
 
-**E0 + P1–P6** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky. Finance, splatnostní oznámení a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
+**E0 + P1–P7** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky, členské příspěvky, úhrady a výzvy ke splatnosti. Konverzace patří do P8. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
 
 ## Implementované adresování a autentizace
 
@@ -291,15 +291,19 @@ V editoru výsledku obsahuje `statisticOptions` aktuální definice sportu a hr�
 
 Souhrn vrací `{played,teamTotals,values,seasons}`. `teamTotals` obsahuje u týmu výhry, remízy, prohry a součet skóre pro a proti. U hráče vrací `seasons` dostupné sezóny a `played` počet skutečných nastoupení. Agregované výsledky vracejí desetinné řetězce `value` a `sampleCount`. Při absenci hodnot je `value` pro SUM a počítací agregace `"0"` a pro AVG/MIN/MAX `null`. `NONE` se zobrazuje jen v zápase. Oficiální souhrny zahrnují aktivní potvrzené revize dokončených zápasů a opravy i anulování se projeví při dalším čtení.
 
-## E4 — příspěvky, platby a přesná idempotence
+## P7 — příspěvky, platby a výzvy
 
-STANDARD `/fees` používá `GET /me/fees`, detail `/fees/{id}`; rodič `/my-children/[playerId]/fees` používá `/me/children/{playerId}/fees`. ADMIN `/admin/fees` spravuje `/fees` a skutečné platby. CHILD má backendový zákaz seznamů, detailů, exportů, částek, zůstatků i oznámení, včetně vlastních.
+STANDARD `/fees` používá `GET /me/fees`. Rodičovské `GET /me/children/{playerId}/fees` vyžaduje schválenou vazbu. ADMIN používá `GET /fees`. Všechny tři seznamy vrací `{assessments,totals}` se stránkovanými předpisy a součty všech nezrušených předpisů v odpovídajícím rozsahu, po jednotlivých měnách. `GET /fees/{id}` vrací `{assessment,payments}` a `GET /payments/{id}` jednotlivou platbu. Přístup k detailu má správce, vlastník a schválený zástupce. Reference platby, důvod storna a ID aktérů dostává jen správce. CHILD má zakázané celé finanční API.
+
+ADMIN `POST /fees` přijímá `{personId,seasonId,title,amount,currency,dueOn}` a vrací předpis s 201. `PUT /fees/{id}` přijímá `{assessment,assessmentVersion}`, kde `assessment` má stejná pole jako vytvoření. `POST /fees/{id}/cancel` přijímá `{assessmentVersion}`. Obě operace vrací změněný předpis. Částky mají tvar desetinného řetězce s nejvýše dvanácti číslicemi před tečkou a dvěma za ní. Verze předpisu je řetězec, který klient vrací jako `assessmentVersion` při změně. Stavy jsou `UNPAID`, `PARTIALLY_PAID`, `PAID` a `CANCELLED`. Zrušený předpis má nulový zůstatek.
 
 `POST /fees/{feeAssessmentId}/payments` přijme `{id,amount,paidOn,reference,assessmentVersion}`. Klient vygeneruje UUID `id` jednou pro zamýšlený zápis; je přímo `fee_payments.id`, nikoli klíč nové idempotency tabulky. Osoba i měna vyplývají z předpisu, recordedBy/recordedAt doplní server.
 
 Pod zámkem a až po autorizaci: nové UUID + platný zůstatek/verze → 201; již existující UUID + shodný obchodní payload `(feeAssessmentId, normalizovaná amount, paidOn, reference)` → 200 se stávající platbou, bez druhého zápisu. Jiný payload → 409 PAYMENT_ID_CONFLICT. Opakování se vyhodnotí před odmítnutím staré assessmentVersion, která není součást obchodního payloadu; nepřepíše ani již stornovanou platbu.
 
 Timeout neznamená neprovedenou platbu: UI ověří `GET /payments/{id}` nebo nabídne vědomé opakování se stejným UUID/payloadem, nikdy automatické nové UUID. `POST /payments/{id}/cancel {cancellationReason,assessmentVersion}` zaznamená cancelledAt/cancelledBy/cancellationReason na existující platbě. Storno nemaže historii a nevrací peníze; nejde o bránu. Součet platných úhrad nepřekročí předpis ani v souběhu.
+
+U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssessmentId` a prázdné `eventId`. Sportovní oznámení mají opačnou kombinaci. Finanční typy jsou `FEE_DUE_SOON`, `FEE_OVERDUE` a správní `FEE_UNDELIVERABLE`. Seznam, detail, počet nepřečtených a označení jako přečtené používají stejný aktuální rozsah pro doručení i přístup k předpisu.
 
 ## E5–E6 — samostatná komunikace a ověření
 

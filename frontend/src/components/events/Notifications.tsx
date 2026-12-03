@@ -34,7 +34,9 @@ export function Notifications() {
         {items.items.map((notice) => <li className={`detail-card notice ${notice.readAt ? "" : "notice-unread"}`} key={notice.id}>
           <div>
             <p className="notice-meta">{noticeLabels[notice.type]} · <time dateTime={notice.deliveredAt}>{displayDateTime(notice.deliveredAt)}</time>{!notice.readAt && " · Nepřečteno"}</p>
-            <h2><Link href={`/events/${notice.eventId}`}>{notice.title}</Link></h2>
+            <h2><Link href={notice.feeAssessmentId
+              ? `${user?.role === "ADMIN" ? "/admin/fees" : "/fees"}/${notice.feeAssessmentId}`
+              : `/events/${notice.eventId}`}>{notice.title}</Link></h2>
             <p>{notice.body}</p>
           </div>
           {!notice.readAt && <button className="button button-secondary button-small" type="button" disabled={pending !== null} onClick={() => void read(notice.id)}>
