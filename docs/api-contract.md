@@ -1,6 +1,6 @@
 # REST kontrakt: implementované P1–P7 a navazující plán
 
-**E0 + P1–P6** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky. Finance, splatnostní oznámení a konverzace patří do dalších etap. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
+**E0 + P1–P7** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky, členské příspěvky, úhrady a výzvy ke splatnosti. Konverzace patří do P8. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
 
 ## Implementované adresování a autentizace
 

@@ -1,5 +1,12 @@
 # Ověření projektu
 
+## 3. 12. 2026 — Integrace P7 do main
+
+- Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.
+- Na Node 24.14.0 prošly ESLint, TypeScript, **113 testů v 15 souborech** a produkční build Next.js.
+- Playwright `fees.spec.ts` prošel na desktopu i mobilu, s čistou PostgreSQL 16 pro každý průchod. Server uložil první platbu, klient nedostal výsledek zápisu ani ověření a poté zopakoval původní požadavek se stejným UUID. Historie obsahovala jediný záznam této platby.
+- Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola diffu.
+
 ## 1. 12. 2026 — P7 členské příspěvky
 
 - Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **102 testy** a sestavením JAR. Čistý start aplikoval V1–V12. Upgrade V11 → V12 zachoval existující sportovní oznámení, jeho doručení a kontrolní součty předchozích migrací.

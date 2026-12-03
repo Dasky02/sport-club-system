@@ -92,6 +92,17 @@ class CompetitionMigrationTests {
             assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'12'")).isEqualTo(checksums);
         }
         assertThat(migrate("12").migrationsExecuted).isZero();
+        try (var c=connect()) {
+            execute(c,"""
+                    INSERT INTO fee_assessments(id,person_id,season_id,title,amount,currency,due_on,created_by)
+                    SELECT ?,u.person_id,e.season_id,'Historic fee',100,'CZK',DATE '2026-12-01',u.id
+                    FROM users u CROSS JOIN events e WHERE u.id=?
+                    """,UUID.randomUUID(),admin);
+            var original=snapshot(c);
+            assertThat(migrate("13").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).isEqualTo(original);
+        }
+        assertThat(migrate("13").migrationsExecuted).isZero();
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();
