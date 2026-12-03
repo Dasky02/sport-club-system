@@ -1,6 +1,6 @@
 # Uživatelská příručka
 
-**Dostupné E0 + P1–P6** zahrnuje účty a osoby, setup, sporty, sezóny, týmy, hráče, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfiguraci, kalendář, dostupnost, nominace, docházku, sportovní oznámení, výsledkové revize, pořadí a statistiky. Zbývají finance, splatnostní výzvy a konverzace. Skutečné kontroly uvádí [ověření](verification.md).
+**Dostupné E0 + P1–P7** zahrnuje účty a osoby, setup, sporty, sezóny, týmy, hráče, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfiguraci, kalendář, dostupnost, nominace, docházku, sportovní oznámení, výsledkové revize, pořadí, statistiky, členské příspěvky a výzvy ke splatnosti. Zbývají konverzace a předání. Skutečné kontroly uvádí [ověření](verification.md).
 
 ## Orientace v portálu
 
@@ -163,14 +163,25 @@ V **Kritériích pořadí** najdete postup řazení a případné přeskočení 
 
 Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu, mezí, jednotky nebo souhrnu vyžaduje novou definici. Historie výsledku správci dál ukazuje dříve použité názvy a hodnoty. Oprava či anulování se promítne do souhrnů při dalším načtení.
 
+## Členské příspěvky
+
+1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. Vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu.
+2. Po přijetí platby otevřete příspěvek a použijte **Zapsat úhradu**. Zadejte částku, datum přijetí a případně referenci dokladu. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
+3. Chybnou úhradu opravte přes **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
+4. Když se při zápisu platby přeruší spojení, formulář nejdřív ověří její stav. Pokud výsledek zůstane nejasný, použijte **Ověřit stav platby** nebo **Zopakovat stejný zápis**. Formulář při opakování zachová ID i údaje platby. Dokud je výsledek nejasný, tlačítko **Načíst aktuální stav** zůstane vypnuté. Pokud jste stránku zavřeli, před novým zápisem nejdřív zkontrolujte historii úhrad.
+
+Běžný účet najde vlastní předpisy pod **Příspěvky**. Schválený zástupce otevře **Moje děti → Profil dítěte → Příspěvky dítěte**. Přehledy počítají součty po měnách. Dětský účet má k dispozici sportovní část portálu.
+
+Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po jejím překročení, jestliže zůstává nedoplatek. Dostávají je správci, běžný účet člena a schválení zástupci s aktivním běžným účtem. Správce dostane zvláštní upozornění, pokud příspěvek nemá způsobilého adresáta.
+
 ### Další etapy
 
 | Klubový kontext | Navazující agenda |
 | --- | --- |
-| Administrátor | P7 příspěvky a platby, P8 komunikace a P9 předání. |
+| Administrátor | P8 komunikace a P9 předání. |
 | Trenér | Povolené konverzace. |
-| Hráč | Komunikace a pro STANDARD také příspěvky. |
-| Rodič | Příspěvky, výzvy před i po splatnosti a konverzace. |
+| Hráč | Povolené konverzace. |
+| Rodič | Povolené konverzace. |
 
 ## Upgrade a obvyklé situace
 

@@ -16,7 +16,10 @@ public final class EventDtos {
     public enum Availability { UNKNOWN, AVAILABLE, UNAVAILABLE }
     public enum Nomination { NOT_SELECTED, SELECTED, RESERVE }
     public enum Attendance { PRESENT, ABSENT, EXCUSED, LATE }
-    public enum NotificationType { EVENT_CREATED, EVENT_CHANGED, EVENT_CANCELLED, NOMINATION_PUBLISHED, NOMINATION_CHANGED }
+    public enum NotificationType {
+        EVENT_CREATED, EVENT_CHANGED, EVENT_CANCELLED, NOMINATION_PUBLISHED, NOMINATION_CHANGED,
+        FEE_DUE_SOON, FEE_OVERDUE, FEE_UNDELIVERABLE
+    }
 
     public record Schedule(@NotBlank @Size(max=160) String title, @Size(max=4000) String description,
                            @NotNull OffsetDateTime startsAt, @NotNull OffsetDateTime endsAt,
@@ -58,7 +61,7 @@ public final class EventDtos {
             this(items,page,size,Long.toString(total),(total+size-1)/size);
         }
     }
-    public record Notification(UUID id, NotificationType type, UUID eventId, String title, String body,
+    public record Notification(UUID id, NotificationType type, UUID eventId, UUID feeAssessmentId, String title, String body,
                                OffsetDateTime deliveredAt, OffsetDateTime readAt) {}
     public record UnreadCount(long count) {}
 }

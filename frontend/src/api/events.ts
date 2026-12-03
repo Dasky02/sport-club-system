@@ -59,11 +59,13 @@ export type EventOptions = {
 };
 export type EventFilters = { from?: string; to?: string; teamSeasonId?: string; type?: EventType; page?: number; size?: number };
 export type CreateEvent = { seasonId: string; type: EventType; schedule: EventSchedule; teamSeasonIds: string[]; match: Match | null };
-export type NoticeType = "EVENT_CREATED" | "EVENT_CHANGED" | "EVENT_CANCELLED" | "NOMINATION_PUBLISHED" | "NOMINATION_CHANGED";
+export type NoticeType = "EVENT_CREATED" | "EVENT_CHANGED" | "EVENT_CANCELLED" | "NOMINATION_PUBLISHED" | "NOMINATION_CHANGED"
+  | "FEE_DUE_SOON" | "FEE_OVERDUE" | "FEE_UNDELIVERABLE";
 export type Notice = {
   id: string;
   type: NoticeType;
-  eventId: string;
+  eventId: string | null;
+  feeAssessmentId: string | null;
   title: string;
   body: string;
   deliveredAt: string;

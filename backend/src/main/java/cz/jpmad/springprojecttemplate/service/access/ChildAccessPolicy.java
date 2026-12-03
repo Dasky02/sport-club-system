@@ -29,7 +29,7 @@ public final class ChildAccessPolicy {
                 || path.matches("/matches/"+UUID+"/result-revisions");
     }
     public static boolean isFinancialNotification(String type) {
-        return "FEE_DUE_SOON".equals(type) || "FEE_OVERDUE".equals(type);
+        return "FEE_DUE_SOON".equals(type) || "FEE_OVERDUE".equals(type) || "FEE_UNDELIVERABLE".equals(type);
     }
     public static void requireFinancialAccess(User user) {
         if(user.getAccountType()==AccountType.CHILD) throw new AccessDeniedException("Access denied");

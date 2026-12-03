@@ -1,5 +1,20 @@
 # Ověření projektu
 
+## 3. 12. 2026 — Integrace P7 do main
+
+- Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.
+- Na Node 24.14.0 prošly ESLint, TypeScript, **113 testů v 15 souborech** a produkční build Next.js.
+- Playwright `fees.spec.ts` prošel na desktopu i mobilu, s čistou PostgreSQL 16 pro každý průchod. Server uložil první platbu, klient nedostal výsledek zápisu ani ověření a poté zopakoval původní požadavek se stejným UUID. Historie obsahovala jediný záznam této platby.
+- Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola diffu.
+
+## 1. 12. 2026 — P7 členské příspěvky
+
+- Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **102 testy** a sestavením JAR. Čistý start aplikoval V1–V12. Upgrade V11 → V12 zachoval existující sportovní oznámení, jeho doručení a kontrolní součty předchozích migrací.
+- HTTP testy ověřily přesné desetinné řetězce, platby 400 a 600 Kč včetně archivované sezóny, storno a audit, opakování se stejným UUID, odmítnutí přeplacení a souběh. Ověřily vlastní a rodičovský rozsah položek, počtů i součtů, zákaz pro trenéra bez finanční vazby a zákaz pro CHILD. Úloha výzev prošla kontrolou pražského dne, předstihu, prodlení po odstávce, změny splatnosti, souběžného doručení, chybějícího adresáta a vyřazení zaplaceného či zrušeného předpisu. Finanční výzva byla pro CHILD skrytá ve všech operacích schránky i při přímém požadavku se známým UUID.
+- Na Node 24.14.0 prošly ESLint, TypeScript a produkční Next.js build. Playwright `fees.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL 16. Scénář ověřil vystavení a změnu předpisu, výpadek s vědomým opakováním totožného požadavku, úhrady, storno, rodičovské zobrazení a odmítnutí přístupu CHILD. První browserový pokus očekával jiný stavový kód odhlášení. Po opravě testu prošly oba průchody.
+- První pokus o `npm test` se ve Windows zastavil při startu Vitest kvůli chybějícímu nativnímu modulu Rolldown. Po spuštění `npm ci --include=optional` přímo pod projektovým Node 24.14.0 se modul nainstaloval a `npm test` prošlo se **113 testy v 15 souborech**, včetně testu opakování zápisu platby po výpadku. `package.json` a `package-lock.json` zůstaly beze změny. Tím je validace P7 uzavřena.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Databázové kontroly proběhly výhradně v dočasných testovacích kontejnerech.
+
 ## 29. 11. 2026 — P6 individuální a týmové statistiky
 
 - Na Java 17 prošlo `mvnw.cmd -B -ntp verify` s **98 testy** a sestavením JAR. Testcontainers použil izolovanou PostgreSQL 16. Čistý start aplikoval V1–V11 a migrační test ověřil upgrade V10 → V11 a zachování výsledkových dat.
