@@ -662,10 +662,11 @@ Table fee_payments {
 
 Table conversations {
   id uuid [pk]
-  title varchar(160)
+  title varchar(160) [not null]
   team_season_id uuid [not null, ref: > team_seasons.id]
   created_by uuid [not null, ref: > users.id]
   created_at timestamptz [not null]
+  indexes { team_season_id }
   Note: 'Přímá nebo skupinová konverzace v sezónním týmu s určenými účastníky. Čtení i zápis pod zámkem klubu ověřují účast a aktuální vztah podle database.md; historická vazba sama nestačí.'
 }
 
@@ -674,6 +675,7 @@ Table conversation_participants {
   user_id uuid [not null, ref: > users.id]
   joined_at timestamptz [not null]
   left_at timestamptz
+  context_checked_on date [not null]
   indexes {
     (user_id, conversation_id)
     (conversation_id, user_id) [pk]

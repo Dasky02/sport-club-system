@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P7.** Flyway V1–V12 realizuje 35 z 38 cílových tabulek. Zbývají konverzace a kompletní předání. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V13 realizuje všech 38 cílových tabulek. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -10,7 +10,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 
 ## Funkční požadavky ODT
 
-| ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P7 |
+| ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P8 |
 | --- | --- | --- | --- | --- |
 | R01 | Správa hráčů, trenérů, týmů a základních údajů | Profily oddělené od účtů, sport, týmy, sezónní intervalová členství; CRUD UI/API a negativní týmové testy | E1 | P1–P3 implementují osoby, offline hráče, sezóny, týmy, trenéry, členství a ověřené účty |
 | R02 | Administrátor, trenér, hráč a rodič/zákonný zástupce s odpovídajícími oprávněními | Systémové USER/ADMIN + odvozené trenér/hráč/rodič kontexty; typ STANDARD/CHILD; dítě pod ověřeným rodičem bez přístupu k financím; solo trenér se správou vlastního týmu; [negativní scénáře](authorization.md) | E1–E6 | P1–P4 aktuální účet, sessions a role, týmové/rodičovské hranice a ADMIN konfigurace soutěží; další doménová práva v P5–P9 |
@@ -22,7 +22,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | R08 | Upozornění na blížící se a prodlené splatnosti členovi i administrátorovi | Scheduler a schránka: standardní člen/oprávněný rodič a adminové, nikdy CHILD; deduplikace a zastavení po úhradě | E4 | P7 výzvy před splatností a po splatnosti a správní upozornění na nedoručitelnou výzvu |
 | R09 | Platební brána mimo rozsah | Zaznamenání platby provedené mimo aplikaci; žádná brána ani online strhávání | E4 | P7 správce zapisuje skutečně přijaté platby a eviduje storna |
 | R10 | Notifikace nových událostí, změn a nominací | Transakční oznámení a doručení, vlastní schránka, přečtení a deduplikace; rollback a opakování bez ztráty/duplicit | E2 | P5 vlastní sportovní schránka, přečtení, transakční doručení a deduplikace. |
-| R11 | Vnitrosystémová komunikace trenérů, hráčů a rodičů | Vlastní Conversation/Participant/Message a UI vedle notifikací; scoped čtení/odeslání; A11 | E5 | Navrženo; není nahrazena notifikacemi |
+| R11 | Vnitrosystémová komunikace trenérů, hráčů a rodičů | Vlastní Conversation/Participant/Message a UI vedle notifikací; scoped čtení/odeslání; A11 | E5 | P8 dodává přímé a skupinové konverzace v sezónním týmu, správu účastníků a historii od jejich připojení. |
 | R12 | Správa soutěží a sezón | Sportovní Competition, CompetitionSeason, účastníci a archivace sezóny | E1+E3 | P2 sezóny a archivace; P4 soutěže, ročníky, přihlášky a jejich správní UI |
 | R13 | Zápasy, soupeři, výsledky a individuální statistiky po zápasu | Match, externí Team, neměnné revize skóre/částí/účastníků, admin typed definice a hodnoty skutečných účastníků | E3 | P2 externí soupeři, P4 formáty a pravidla, P5 termín a strany zápasu. P6 potvrzuje, opravuje a anuluje výsledky a ukládá individuální hodnoty podle konfigurace sportu. |
 | R14 | Tabulky a pořadí ze zaznamenaných výsledků | Jen aktivní potvrzené výsledky; admin bodování/tie breakers, minitabulka, přepočet a verze cache | E3 | P4 soutěžní konfigurace. P6 počítá tabulku z oficiálních výsledků včetně minitabulky a auditované shody. Přepočet probíhá při čtení. |

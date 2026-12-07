@@ -1,6 +1,6 @@
 # Doménový model sportovního klubu
 
-Tento dokument popisuje cílovou doménu podle `zadani_sportovni_klub_v2.odt` a upřesnění zadání. **Implementované P1–P3 dodávají členský základ E1:** identitu, setup, sporty, sezóny, týmy, offline hráče, intervalová členství, účty na ověřené osoby, schválené rodiče, omezený CHILD login a scoped soupisky/historii. Události/účast, soutěže, výsledky/statistiky, finance, notifikace a komunikace níže jsou **plánované**. Úplnou akceptaci E1 ani projekt tento dokument neuzavírá. Přesný rozsah a provedené důkazy určují [kontrakt](api-contract.md) a [ověření](verification.md).
+Tento dokument popisuje doménu podle `zadani_sportovni_klub_v2.odt` a upřesnění zadání. P1–P8 poskytují členskou správu, soutěže, kalendář, účast, výsledky a statistiky, příspěvky, oznámení a konverzace. Přesný rozsah a provedené důkazy uvádějí [kontrakt](api-contract.md) a [ověření](verification.md).
 
 ## Architektura a hranice
 
@@ -18,9 +18,9 @@ Systémová role je `USER/ADMIN`, typ účtu `STANDARD/CHILD`. V2 zachovala ADMI
 
 `GuardianLink` propojuje osobu rodiče nebo zákonného zástupce s hráčským profilem dítěte. Správce vazbu schvaluje a odvolává s důvodem; samotná shoda příjmení ani znalost ID nestačí. Vztah k sobě samému, rodičovský cyklus a CHILD jako zástupce se odmítají. Pro přístup rodiče se propojí účet STANDARD s osobou schváleného zástupce. Rodič může mít více dětí a dítě více zástupců. Osoba rodiče může být bez účtu, ale sama neposkytuje přístup do aplikace ani nestačí pro aktivaci dítěte. Odvolaná vazba zůstává evidovaná; opětovné schválení stejné dvojice a její změny zachová audit.
 
-V P3 rodič čte Moje děti, základní profil a celou vlastní členskou historii schváleného dítěte. Týmovou soupisku čte jen tehdy, je-li jeho dítě členem právě dnes. Dítě nepotřebuje vlastní login pro rodičovské čtení. Příspěvky, dostupnost a komunikace pro rodiče se dodají až s příslušnými doménami.
+Rodič čte Moje děti, základní profil a celou vlastní členskou historii schváleného dítěte. Týmovou soupisku čte jen tehdy, je-li jeho dítě členem právě dnes. Dítě nepotřebuje vlastní login pro rodičovské čtení. Dostupnost, příspěvky a týmové konverzace mají stejnou podmínku schválené rodičovské vazby a pravidla příslušné domény.
 
-Dítě má vlastní účet `CHILD` na své osobě a hráčském profilu, vždy s rolí USER. Nově vzniká zakázaný. Samostatná aktivace ověří nejméně jednoho schváleného rodiče s povoleným STANDARD účtem. P3 umožňuje pouze vlastní osobu ke čtení, vlastní základní hráčský profil a historii a aktuální vlastní týmové soupisky. Dostupnost, nominace, statistiky a komunikace jsou budoucí rozšíření, nikoli současné obrazovky. Dítě nedědí rodičovskou roli, session ani heslo. **Nemá finance včetně vlastních částek, detailů, součtů, exportů a finančních notifikací či jejich počtů.** Allowlist odmítá takové přímé cesty již nyní; funkční finance a schránka přijdou později. CHILD nemůže být ADMIN, trenérem ani zástupcem.
+Dítě má vlastní účet `CHILD` na své osobě a hráčském profilu, vždy s rolí USER. Nově vzniká zakázaný. Samostatná aktivace ověří nejméně jednoho schváleného rodiče s povoleným STANDARD účtem. Vlastní hráčský kontext zpřístupňuje povolené sportovní údaje, dostupnost a týmové konverzace s vlastní účastí. Dítě nedědí rodičovskou roli, session ani heslo. **Nemá finance včetně vlastních částek, detailů, součtů, exportů a finančních notifikací či jejich počtů.** CHILD nemůže být ADMIN, trenérem ani zástupcem.
 
 Odebrání jedné z více kvalifikovaných rodičovských vazeb ponechá dítě aktivní. Ztráta poslední nebo zákaz posledního aktivního rodiče nastaví CHILD `enabled=false` a zvýší neveřejný `auth_revision`. Session před změnou zůstane neplatná i po reaktivaci, včetně cookie nepoužité během zákazu. Regrant ani opětovné povolení rodiče dítě automaticky neaktivují; ADMIN znovu ověří podmínky a dítě výslovně aktivuje. Sportovní profil, osoba a členství zůstávají.
 
@@ -93,7 +93,7 @@ Stav se odvozuje ze součtu nestornovaných úhrad: nesplaceno, částečně zap
 
 Standardní účet člena čte vlastní příspěvky; rodič se schválenou vazbou čte příspěvky dítěte. Dětský účet je nečte. Pouhé trenérské přiřazení neumožňuje přístup k financím hráčů. Samostatný trenér se správou instalace eviduje příspěvky jako administrátor.
 
-## Notifikace a vnitrosystémová komunikace — plán P5/P7/P8
+## Notifikace a vnitrosystémová komunikace — P5/P7/P8
 
 Notifikace jsou automatické systémové zprávy: nová událost, změna/zrušení, zveřejnění/změna nominace a blížící se/překročená splatnost. Příspěvky oznamují příslušnému standardnímu účtu člena a oprávněným zástupcům **i administrátorům**. Dětský účet finanční doručení nikdy nedostává; za dítě je přijímá ověřený rodič se standardním účtem. Pokud oprávněný člen ani jeho zástupce nemá účet, admin vidí nedoručitelnou výzvu; systém nesmí označit upozornění členovi za doručené. V režimu jediného trenéra je evidence bez účtů platná, vznik dětského přihlášení ale vyžaduje rodiče. V počátečním návrhu jde o schránku v aplikaci; email lze doplnit později a není náhradou povinné schránky.
 
