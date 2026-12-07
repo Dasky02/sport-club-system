@@ -1,0 +1,44 @@
+import { apiClient, mutateWithCsrf } from "./api";
+import type { PageResponse } from "./types";
+
+export type ConversationTeam = { teamSeasonId: string; name: string; seasonName: string };
+export type Candidate = { userId: string; displayName: string };
+export type Conversation = {
+  id: string;
+  title: string;
+  team: ConversationTeam;
+  createdBy: string;
+  createdAt: string;
+  readOnly: boolean;
+};
+export type ConversationDetail = {
+  conversation: Conversation;
+  participants: (Candidate & { joinedAt: string })[];
+  canManageParticipants: boolean;
+};
+export type ConversationMessage = { id: string; authorId: string; authorName: string; sentAt: string; body: string };
+export type CreateConversation = { teamSeasonId: string; title: string; participantIds: string[] };
+
+const root = "/conversations";
+const path = (id: string) => `${root}/${encodeURIComponent(id)}`;
+async function get<T>(url: string, page?: number, size?: number) {
+  return (await apiClient.get<T>(url, { params: { page, size } })).data;
+}
+
+export const getConversations = (page: number) => get<PageResponse<Conversation>>(root, page);
+export const getConversationTeams = (page: number, size: number) =>
+  get<PageResponse<ConversationTeam>>(`${root}/teams`, page, size);
+export const getTeamCandidates = (teamId: string, page: number) =>
+  get<PageResponse<Candidate>>(`${root}/teams/${encodeURIComponent(teamId)}/candidates`, page);
+export const getConversationCandidates = (id: string, page: number) =>
+  get<PageResponse<Candidate>>(`${path(id)}/candidates`, page);
+export const getConversation = (id: string) => get<ConversationDetail>(path(id));
+export const getMessages = (id: string, page: number) => get<PageResponse<ConversationMessage>>(`${path(id)}/messages`, page);
+export const createConversation = (body: CreateConversation) =>
+  mutateWithCsrf<ConversationDetail, CreateConversation>("POST", root, body);
+export const sendMessage = (id: string, body: string) =>
+  mutateWithCsrf<ConversationMessage, { body: string }>("POST", `${path(id)}/messages`, { body });
+export const addParticipant = (id: string, userId: string) =>
+  mutateWithCsrf<ConversationDetail, { userId: string }>("POST", `${path(id)}/participants`, { userId });
+export const removeParticipant = (id: string, userId: string) =>
+  mutateWithCsrf<void>("DELETE", `${path(id)}/participants/${encodeURIComponent(userId)}`);
