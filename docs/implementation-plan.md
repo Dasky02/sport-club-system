@@ -1,6 +1,6 @@
 # Příprava úplné implementace
 
-P1–P3 dodávají členský a rodičovský základ. P4 dodává soutěžní konfiguraci. P5 přidává události, účast a sportovní oznámení. P6 poskytuje výsledkové revize, soutěžní pořadí a statistiky. P7 přidává členské příspěvky, úhrady a výzvy. P8 dodává týmové konverzace. Flyway V1–V13 realizuje 38 cílových tabulek. Zbývá P9. Skutečné výsledky testů eviduje [ověření](verification.md).
+P1–P3 dodávají členský a rodičovský základ. P4 dodává soutěžní konfiguraci. P5 přidává události, účast a sportovní oznámení. P6 poskytuje výsledkové revize, soutěžní pořadí a statistiky. P7 přidává členské příspěvky, úhrady a výzvy. P8 dodává týmové konverzace. Flyway V1–V14 realizuje 38 cílových tabulek. Zbývá P9. Skutečné výsledky testů eviduje [ověření](verification.md).
 
 P3 poskytuje správu účtů na ověřené osoby, person-link, odůvodněné změny role/typu/přístupu a CHILD aktivaci, guardian grant/revoke a Moje děti. PENDING má jen povolené auth/onboarding/context operace. CHILD má vlastní osobu ke čtení a povolené vlastní sportovní čtení; finanční cesty odmítá allowlist. ADMIN má osm skutečných správních capabilities; READ_TEAM plyne z dnešních vlastních/trenérských/dětských vazeb, READ_CHILD jen ze schváleného vztahu. Všechny zbývající R/T/U zůstávají povinné.
 
@@ -70,8 +70,8 @@ V1 zná pouze username, BCrypt hash, roli a časy. Neobsahuje skutečné jméno,
 | P6 — výsledky (V9) | `match_result_revisions`, `match_periods`, `match_result_players` | 28 |
 | P6 — pořadí a shody (V10) | `competition_tie_decisions`, `competition_tie_decision_entries` | 30 |
 | P6 — statistiky (V11) | `statistic_definitions`, `statistic_definition_versions`, `player_match_statistics` | 33 |
-| P7 — finance (V12) | `fee_assessments`, `fee_payments` a finanční zdroj oznámení | 35 |
-| P8 — komunikace (V13) | `conversations`, `conversation_participants`, `messages` | 38 |
+| P7 — finance (V12–V13) | `fee_assessments`, `fee_payments`, finanční zdroj oznámení a ochrana hranic použité sezóny | 35 |
+| P8 — komunikace (V14) | `conversations`, `conversation_participants`, `messages` | 38 |
 
 Důležité závislosti:
 
@@ -96,8 +96,8 @@ P0 má dokumentační podklady. P1–P8 mají implementovaný rozsah níže. P9 
 | P4 — dokončený základ soutěží | P2 | V5–V7; skutečné admin formuláře formátů, soutěží, ročníků, přihlášek, bodování, kontumací, kritérií pořadí a H2H politik | Lokální akceptace obou sportů z UI, cizího sportu/sezóny, překryvů a neúplnosti je zaznamenaná ve verification.md; výsledkové výpočty v P6 |
 | P5 — kalendář, účast a notifikace | P3, pro MATCH také P4 | V8; měsíční kalendář TRAINING/MATCH/OTHER, publikace/změny/rušení, dostupnost, nominace, docházka, nastoupení a vlastní schránka | R03–R06/R10; A03, A06–A09, A12–A13; nominace není přítomnost; změna a doručení ve stejné transakci, opakování bez duplicity |
 | P6 — výsledky, statistiky a pořadí | P4–P5 | V9 a detail zápasu dodávají výsledkové revize. V10 a stránka ročníku dodávají tabulku, minitabulku a auditovaná rozhodnutí shod. V11 přidává definice, jejich verze, hodnoty v návrhu výsledku a agregace hráče a sezónního týmu. | R13–R16, T05, A15/A18. Úplná akceptace zahrne oba sporty, H2H, restart a historické názvy a hodnoty. |
-| P7 — členské příspěvky a výzvy | P3+P5 | V12 a skutečné API/UI pro předpis, několik úhrad, storno, vlastní a rodičovské čtení, výzvy a audit | R07–R09; A05, A09–A10, A14, A21–A22; 1000→400→600→storno, souběh a idempotence, CHILD bez obsahu i počtů |
-| P8 — komunikace | P3; integračně P5 | V13 a skutečné UI/API pro založení, správu účasti, seznam konverzací, odeslání a stránkovanou historii | R11, A11; ADMIN bez účasti odmítnut, zprávy až od připojení, zánik poslední vazby ihned zakáže přístup |
+| P7 — členské příspěvky a výzvy | P3+P5 | V12–V13 a skutečné API/UI pro předpis, několik úhrad, storno, vlastní a rodičovské čtení, výzvy a audit | R07–R09; A05, A09–A10, A14, A21–A22; 1000→400→600→storno, souběh a idempotence, CHILD bez obsahu i počtů |
+| P8 — komunikace | P3; integračně P5 | V14 a skutečné UI/API pro založení, správu účasti, seznam konverzací, odeslání a stránkovanou historii | R11, A11; ADMIN bez účasti odmítnut, zprávy až od připojení, zánik poslední vazby ihned zakáže přístup |
 | P9 — kompletní předání | P6–P8 | E6: celá matice, skutečná příručka čtyř klubových kontextů, CHILD i solo provoz, mobil, HTTPS a obnova | Všechny R/T/U mají konkrétní důkaz; reálné TLS/cookie ověření a obnovení zálohy do odděleného prostředí |
 
 P9 ověří společné scénáře domén P1–P8.

@@ -10,7 +10,7 @@ Pořadí P6 ověřují [jednotkové testy pořadí a minitabulek](../backend/src
 
 P7 přidává [HTTP testy plateb, souběhu, oprávnění a výzev](../backend/src/test/java/cz/jpmad/springprojecttemplate/FeeTests.java), [upgrade V11 → V12][competition-migration], [test ověření zápisu po výpadku](../frontend/src/components/fees/PaymentForms.test.tsx) a [Playwright průchod správce, rodiče a CHILD](../frontend/e2e/fees.spec.ts).
 
-P8 přidává [HTTP testy konverzací, souběhu, stránkování a ztráty oprávnění](../backend/src/test/java/cz/jpmad/springprojecttemplate/ConversationTests.java), [upgrade V12 → V13][competition-migration] a [Playwright průchod trenéra, CHILD a rodiče](../frontend/e2e/conversations.spec.ts).
+P8 přidává [HTTP testy konverzací, souběhu, stránkování a ztráty oprávnění](../backend/src/test/java/cz/jpmad/springprojecttemplate/ConversationTests.java), [upgrade V13 → V14][competition-migration] a [Playwright průchod trenéra, CHILD a rodiče](../frontend/e2e/conversations.spec.ts).
 
 | Funkce / požadavky | Backend unit a HTTP/PostgreSQL | Frontend unit / komponenty s HTTP mockem | Browser proti skutečnému API |
 | --- | --- | --- | --- |

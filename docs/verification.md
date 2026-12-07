@@ -1,8 +1,15 @@
 # Ověření projektu
 
-## 2. 12. 2026 — P8 týmové konverzace
+## 3. 12. 2026 — Integrace P7 do main
 
-- Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **106 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předchozí data, včetně sportovního oznámení, jeho doručení, předpisu a platby. Kontrolní součty V1–V12 zůstaly stejné.
+- Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.
+- Na Node 24.14.0 prošly ESLint, TypeScript, **113 testů v 15 souborech** a produkční build Next.js.
+- Playwright `fees.spec.ts` prošel na desktopu i mobilu, s čistou PostgreSQL 16 pro každý průchod. Server uložil první platbu, klient nedostal výsledek zápisu ani ověření a poté zopakoval původní požadavek se stejným UUID. Historie obsahovala jediný záznam této platby.
+- Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola diffu.
+
+## 2. 12. 2026 — P8 týmové konverzace ve vývojové větvi
+
+- Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **106 testy** a sestavením JAR. Čistý start aplikoval tehdejší V1–V13 s pracovní migrací P8. Upgrade V12 → V13 zachoval předchozí data, včetně sportovního oznámení, jeho doručení, předpisu a platby. Kontrolní součty V1–V12 zůstaly stejné.
 - HTTP scénáře nad PostgreSQL 16 ověřily přístup trenéra, rodiče a CHILD, odmítnutí správce bez účasti, omezení správy na zakladatele, CSRF, validaci textu, stránkování položek i počtů od připojení, stabilní souběžné odesílání a zachování autorství. Ověřily také dvě rodičovské vazby, ztrátu poslední vazby a neobnovení účasti po opětovném schválení, zákaz po deaktivaci, přerušení členství a odchod z archivované konverzace.
 - Na Node 24.14.0 prošly ESLint, TypeScript, **113 testů Vitest** a produkční Next.js build. Vitest proběhl s volbou `--maxWorkers=2` a s výchozí adresou API. Adresa testovacího API byla předána až produkčnímu buildu pro průchod v prohlížeči.
 - Playwright `conversations.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru proti Spring API a produkčnímu Next.js standalone. Každý průchod použil vlastní čistou PostgreSQL 16. Trenér založil konverzaci, CHILD odeslal odpověď, později přidaný rodič viděl pouze zprávy od svého připojení a mohl z archivované konverzace odejít. Přímý přístup správce bez účasti skončil 404.

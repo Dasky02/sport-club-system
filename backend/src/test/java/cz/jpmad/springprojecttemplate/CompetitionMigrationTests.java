@@ -103,12 +103,15 @@ class CompetitionMigrationTests {
                     VALUES (?,?,40.00,DATE '2024-12-01',CURRENT_TIMESTAMP,?)
                     """,UUID.randomUUID(),fee,admin);
             var original=snapshot(c);
-            String checksums=value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success");
             assertThat(migrate("13").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).isEqualTo(original);
+            assertThat(migrate("13").migrationsExecuted).isZero();
+            String checksums=value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success");
+            assertThat(migrate("14").migrationsExecuted).isEqualTo(1);
             assertThat(snapshot(c)).hasSize(38).containsAllEntriesOf(original).containsKeys("conversations","conversation_participants","messages");
-            assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'13'")).isEqualTo(checksums);
+            assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'14'")).isEqualTo(checksums);
         }
-        assertThat(migrate("13").migrationsExecuted).isZero();
+        assertThat(migrate("14").migrationsExecuted).isZero();
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();
