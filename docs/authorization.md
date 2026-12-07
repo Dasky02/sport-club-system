@@ -41,6 +41,12 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 - STANDARD vidí vlastní předpisy a aktivně schválené dítě. Detaily a platby kontrolují vztah k osobě předpisu. Trenérské přiřazení samo finanční práva nezakládá. Po odvolání vazby zmizí i staré finanční výzvy tohoto dítěte pro bývalého zástupce.
 - CHILD má zákaz všech finančních cest včetně vlastních předpisů. Při práci se schránkou jednotný dotaz vyloučí finanční výzvy ze seznamu, detailu, počtu i označení za přečtené. Správní upozornění na nedoručení vyžaduje stávající roli ADMIN.
 
+## P8 — konverzace sezónního týmu
+
+- Platný vlastní hráč, trenér nebo zástupce schváleného dítěte se může stát účastníkem. CHILD má jen vlastní hráčskou vazbu a po celou dobu musí splňovat pravidla aktivního dětského účtu. ADMIN může používat konverzace za stejných podmínek jako ostatní účastníci.
+- Zakládá kterýkoli oprávněný člen. Další účastníky přidává a odebírá aktivní zakladatel v otevřené sezóně. Účastník může sám odejít i v archivu. Při čtení a odesílání se na serveru vždy ověřuje účast i týmový vztah. Pouhá znalost ID přístup nezakládá.
+- Po zániku poslední vztahové vazby se účast ukončí a další schválení ji neotevře. Skončená sezóna pro čtení vyžaduje souvislé oprávnění až do jejího posledního dne a aktuálně platný účet i příslušnou rodičovskou vazbu.
+
 ## Přihlašovací základ
 
 Zachovává se `User`, `UserRepository`, `UserService` jako `UserDetailsService`, BCrypt a JSON login ze šablony. Spring udržuje session `JSESSIONID`; Next.js používá credentials a CSRF token při měnících požadavcích. Přihlášení rotuje identifikátor session, odhlášení ji invaliduje a odstraní cookie. Produkční cookie je HttpOnly, Secure přes HTTPS a s vhodným SameSite. Nezavádí se HTTP Basic, JWT ani druhá autentizace na frontendu.

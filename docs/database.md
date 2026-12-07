@@ -1,6 +1,10 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **cílový model 38 tabulek pro PostgreSQL 16**. V1–V12 realizují 35 tabulek. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **38 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+
+## P8 — týmové konverzace (V13)
+
+V13 přidává `conversations`, `conversation_participants` a `messages`. Zpráva odkazuje na dvojici konverzace a účastníka. Triggery chrání historii účasti a zpráv. Zápisy používají výhradní klubový zámek. Při změně členství, rodičovské vazby či účtu se účast ověří v téže transakci před změnou i po ní.
 
 ## P7 — členské příspěvky (V12)
 
@@ -42,7 +46,7 @@ V3 instaluje `btree_gist`. EXCLUDE omezuje překryvy stejného hráče/trenéra 
 
 ADMIN čte historii i soupisku ke zvolenému dni; běžný účet pouze aktuálně oprávněný přesný sezónní tým. Roster ani základní player detail nevracejí kontakty či datum narození. Aktuální scope omezuje také počty; vlastní hráč a schválený STANDARD rodič dítěte čtou celou příslušnou členskou historii, trenér pouze aktuálně svěřené team_seasons. Rodič získá dnešní tým přes dnešní členství schváleného dítěte, CHILD pouze přes vlastní hráčské členství. Budoucí historické výsledkové pohledy a opravy účastí událostí doplní P5/P6.
 
-NOT NULL pro users.person_id vyžaduje pozdější backfill a novou migraci. Výsledky, statistiky a finance popisují příslušné implementované migrace výše. Komunikační tabulky zůstávají v cílovém návrhu. Další sport, formáty i ročníky a jejich pravidla se spravují v UI.
+NOT NULL pro users.person_id vyžaduje pozdější backfill a novou migraci. Výsledky, statistiky, finance a konverzace popisují příslušné implementované migrace výše. Další sport, formáty i ročníky a jejich pravidla se spravují v UI.
 
 ## Přehled tabulek
 
@@ -265,6 +269,8 @@ Platební brána, bankovní integrace, vratky, slevy, odměny a kredit nejsou so
 Konverzace v `conversations` patří konkrétnímu sezónnímu týmu a má alespoň dva oprávněné účastníky včetně zakladatele. Při čtení i odesílání zprávy musí mít uživatel aktivní záznam v `conversation_participants` a platný vztah k týmu. U starší sezóny se kontroluje také příslušný historický vztah. Administrátor nemá automatický přístup do všech konverzací; musí být jejich účastníkem.
 
 Účastník přidaný později vidí zprávy až od `joined_at`. Odchod nebo ztráta posledního oprávnění nastaví `left_at`; záznam se nemaže kvůli autorství starších zpráv. Jednou ukončená účast se znovu neotevírá. Po obnovení oprávnění se pro další komunikaci založí nová konverzace. Zánik jedné vazby přístup neukončí, pokud existuje jiná platná vazba ke stejnému týmu.
+
+`context_checked_on` ukládá klubový den posledního ověření nepřerušeného přístupu. Čtení i zápis kontrolují, zda kombinace členských intervalů tento rozsah souvisle pokrývá. U skončené sezóny kontrola končí posledním dnem členství v sezóně, současný účet i schválení rodiče musí být nadále platné. Ukončené a archivované sezóny umožňují čtení a vlastní odchod. Přirozená mezera v členství blokuje přístup už při požadavku a pravidelná kontrola ji zaznamená do historie.
 
 `notifications` ukládá společný obsah oznámení, zatímco `notification_deliveries` eviduje doručení a přečtení pro jednotlivé adresáty. Oznámení a doručení se zapisují ve stejné transakci jako související změna. Jedinečný deduplikační klíč brání opakovanému vytvoření stejného oznámení a při shodném klíči musí souhlasit i obsah. U platebních výzev klíč rozlišuje předpis, splatnost a druh výzvy.
 
