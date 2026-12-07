@@ -92,6 +92,23 @@ class CompetitionMigrationTests {
             assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'12'")).isEqualTo(checksums);
         }
         assertThat(migrate("12").migrationsExecuted).isZero();
+        try (var c=connect()) {
+            UUID fee=UUID.randomUUID();
+            execute(c,"""
+                    INSERT INTO fee_assessments(id,person_id,season_id,title,amount,currency,due_on,created_by)
+                    SELECT ?,?,s.id,'Existing fee',100.00,'CZK',DATE '2025-01-01',? FROM seasons s
+                    """,fee,person,admin);
+            execute(c,"""
+                    INSERT INTO fee_payments(id,fee_assessment_id,amount,paid_on,recorded_at,recorded_by)
+                    VALUES (?,?,40.00,DATE '2024-12-01',CURRENT_TIMESTAMP,?)
+                    """,UUID.randomUUID(),fee,admin);
+            var original=snapshot(c);
+            String checksums=value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success");
+            assertThat(migrate("13").migrationsExecuted).isEqualTo(1);
+            assertThat(snapshot(c)).hasSize(38).containsAllEntriesOf(original).containsKeys("conversations","conversation_participants","messages");
+            assertThat(value(c,"SELECT string_agg(version || ':' || checksum,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version<>'13'")).isEqualTo(checksums);
+        }
+        assertThat(migrate("13").migrationsExecuted).isZero();
     }
     private Map<String,String> snapshot(Connection c) throws Exception {
         var result=new LinkedHashMap<String,String>();
