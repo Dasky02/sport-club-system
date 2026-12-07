@@ -21,6 +21,7 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
     items.push(
       { href: "/calendar", label: "Kalendář", icon: "calendar", related: "/events/" },
       { href: "/notifications", label: "Oznámení", icon: "bell" },
+      { href: "/messages", label: "Zprávy", icon: "chat", related: "/messages/" },
     );
     if (context?.teamContexts.length || capabilities.includes("MANAGE_TEAMS")) {
       items.push({ href: "/teams", label: "Týmy", icon: "team" });

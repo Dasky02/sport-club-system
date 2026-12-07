@@ -1,6 +1,6 @@
-# REST kontrakt: implementované P1–P7 a navazující plán
+# REST kontrakt: implementované P1–P8
 
-**E0 + P1–P7** pokrývá identitu, setup, sporty, sezóny, týmy, hráče, členství, účty a rodiče, soutěžní konfiguraci, kalendář, účast, sportovní oznámení, výsledkové revize, pořadí a statistiky, členské příspěvky, úhrady a výzvy ke splatnosti. Konverzace patří do P8. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje cílový model.
+**E0 + P1–P8** pokrývá identitu, správu klubu, soutěže, kalendář a účast, výsledky a statistiky, členské příspěvky a týmové konverzace. [Ověření](verification.md) uvádí provedené běhy. [DBML](sport-club.dbml) popisuje databázový model.
 
 ## Implementované adresování a autentizace
 
@@ -305,10 +305,24 @@ Timeout neznamená neprovedenou platbu: UI ověří `GET /payments/{id}` nebo na
 
 U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssessmentId` a prázdné `eventId`. Sportovní oznámení mají opačnou kombinaci. Finanční typy jsou `FEE_DUE_SOON`, `FEE_OVERDUE` a správní `FEE_UNDELIVERABLE`. Seznam, detail, počet nepřečtených a označení jako přečtené používají stejný aktuální rozsah pro doručení i přístup k předpisu.
 
-## E5–E6 — samostatná komunikace a ověření
+## P8 — týmové konverzace
 
-`/messages` a `/messages/[conversationId]` používají `/conversations`, `/conversations/{id}/messages` a `/participants`. Konverzace má teamSeasonId, title a nejméně dva oprávněné účastníky. Zpráva přijímá pouze `{body}` (1–5000 neprázdných znaků); authorId/sentAt jsou serverové. Aktivní účast i vztah k týmu se ověřují při každém požadavku; ADMIN není automatický čtenář. Čte se až od joinedAt, ukončená účast se znovu neotevírá.
+`/messages` a `/messages/[conversationId]` používají session a CSRF pro všechny změny. Zakladatelem může být kterýkoli přihlásitelný účet s platným týmovým kontextem. Správce potřebuje vlastní účast i vlastní týmový kontext.
 
-**DBML nemá chat read receipts, message readAt ani lastReadMessageId.** Kontrakt proto nemá `/conversations/.../read`, počty nepřečtených chatových zpráv ani stav „přečteno“. Taková funkce vyžaduje výslovné rozšíření doménového návrhu a novou migraci; readAt existuje pouze u notifikačních doručení.
+| Operace | Smlouva |
+| --- | --- |
+| `GET /conversations` | Stránkovaný seznam, nejnovější založené konverzace první. |
+| `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
+| `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
+| `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |
+| `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Účty s dřívější účastí vynechá. |
+| `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Dřívější nebo stávající účast vrací 409. |
+| `DELETE /conversations/{id}/participants/{userId}` | Zakladatel odebere účastníka v otevřené sezóně. Účastník může ukončit vlastní účast i v archivu. Vrací 204. |
+| `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
+| `POST /conversations/{id}/messages` | Pouze `{body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Vrací zprávu s 201. |
+
+Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti jiným aktivním účastníkem vrací 403. Zápis do skončené či archivované sezóny vrací 409 `CONVERSATION_READ_ONLY`. Historie je od připojení včetně tohoto okamžiku. Oznámení mají vlastní schránku a stav přečtení.
+
+## E6 — společná akceptace
 
 Akceptace každé etapy ověří skutečné DTO/OpenAPI, CSRF, scoped seznamy/počty, 401/403/404/409, chybové/prázdné/loading stavy a mobilní UI. Povinné jsou solo ADMIN/trenér bez rodičů, STANDARD rodič více dětí, CHILD bez úniku financí a oba sporty bez změny kódu. E3 navíc ověří potvrzení/opravu/anulování a historii; E4 souběh i opakování plateb se stejným UUID. Tento dokument sám žádnou kontrolu neoznačuje za provedenou.
