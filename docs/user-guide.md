@@ -1,6 +1,6 @@
 # Uživatelská příručka
 
-**Dostupné E0 + P1–P7** zahrnuje účty a osoby, setup, sporty, sezóny, týmy, hráče, členství, rodiče, Moje děti, omezený CHILD, soutěžní konfiguraci, kalendář, dostupnost, nominace, docházku, sportovní oznámení, výsledkové revize, pořadí, statistiky, členské příspěvky a výzvy ke splatnosti. Zbývají konverzace a předání. Skutečné kontroly uvádí [ověření](verification.md).
+**Dostupné E0 + P1–P8** zahrnuje správu klubu a členství, soutěže, kalendář, výsledky, statistiky, příspěvky a týmové zprávy. Skutečné kontroly uvádí [ověření](verification.md).
 
 ## Orientace v portálu
 
@@ -174,14 +174,12 @@ Běžný účet najde vlastní předpisy pod **Příspěvky**. Schválený zást
 
 Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po jejím překročení, jestliže zůstává nedoplatek. Dostávají je správci, běžný účet člena a schválení zástupci s aktivním běžným účtem. Správce dostane zvláštní upozornění, pokud příspěvek nemá způsobilého adresáta.
 
-### Další etapy
+## Týmové zprávy
 
-| Klubový kontext | Navazující agenda |
-| --- | --- |
-| Administrátor | P8 komunikace a P9 předání. |
-| Trenér | Povolené konverzace. |
-| Hráč | Povolené konverzace. |
-| Rodič | Povolené konverzace. |
+1. Otevřete **Zprávy → Nová konverzace**. Vyberte sezónní tým, zadejte název a vyberte jednoho nebo více oprávněných účastníků.
+2. V detailu napište a odešlete zprávu. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
+3. Zakladatel může v části **Účastníci** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
+4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
 
 ## Upgrade a obvyklé situace
 

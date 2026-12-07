@@ -25,6 +25,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   FEE_HAS_ACTIVE_PAYMENTS: "Předpis s platnou úhradou nelze zrušit.",
   FEE_OVERPAYMENT: "Úhrada přesahuje zbývající zůstatek.",
   FEE_CANCELLED: "Předpis byl zrušen.",
+  CONVERSATION_READ_ONLY: "Konverzace sezóny je pouze ke čtení.",
+  CONVERSATION_PARTICIPATION_EXISTS: "Tento účet již má v konverzaci záznam účasti.",
   VALIDATION_ERROR: "Zkontrolujte vyplněné údaje a označená pole.",
   BAD_REQUEST: "Zkontrolujte vyplněné údaje.",
   NETWORK_ERROR: "API není dostupné. Zkontrolujte připojení a spuštění backendu.",
