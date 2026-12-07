@@ -19,61 +19,81 @@ public class ConversationController {
     private final ConversationService conversations;
 
     @GetMapping
-    public Page<Conversation> list(@AuthenticationPrincipal User user, @RequestParam(defaultValue="0") int page,
-                                   @RequestParam(defaultValue="20") int size) {
-        return conversations.list(user.getId(),page,size);
+    public Page<Conversation> list(
+            @AuthenticationPrincipal User user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return conversations.list(user.getId(), page, size);
     }
 
     @GetMapping("/teams")
-    public Page<Team> teams(@AuthenticationPrincipal User user, @RequestParam(defaultValue="0") int page,
-                            @RequestParam(defaultValue="20") int size) {
-        return conversations.teams(user.getId(),page,size);
+    public Page<Team> teams(
+            @AuthenticationPrincipal User user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return conversations.teams(user.getId(), page, size);
     }
 
     @GetMapping("/teams/{teamSeasonId}/candidates")
-    public Page<Candidate> teamCandidates(@AuthenticationPrincipal User user, @PathVariable UUID teamSeasonId,
-                                          @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return conversations.teamCandidates(user.getId(),teamSeasonId,page,size);
+    public Page<Candidate> teamCandidates(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID teamSeasonId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return conversations.teamCandidates(user.getId(), teamSeasonId, page, size);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Detail create(@AuthenticationPrincipal User user, @Valid @RequestBody Create request) {
-        return conversations.create(user.getId(),request);
+        return conversations.create(user.getId(), request);
     }
 
     @GetMapping("/{id}")
     public Detail detail(@AuthenticationPrincipal User user, @PathVariable UUID id) {
-        return conversations.detail(user.getId(),id);
+        return conversations.detail(user.getId(), id);
     }
 
     @GetMapping("/{id}/candidates")
-    public Page<Candidate> candidates(@AuthenticationPrincipal User user, @PathVariable UUID id,
-                                      @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return conversations.candidates(user.getId(),id,page,size);
+    public Page<Candidate> candidates(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return conversations.candidates(user.getId(), id, page, size);
     }
 
     @PostMapping("/{id}/participants")
     @ResponseStatus(HttpStatus.CREATED)
-    public Detail add(@AuthenticationPrincipal User user, @PathVariable UUID id, @Valid @RequestBody AddParticipant request) {
-        return conversations.add(user.getId(),id,request);
+    public Detail add(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id,
+            @Valid @RequestBody AddParticipant request) {
+        return conversations.add(user.getId(), id, request);
     }
 
     @DeleteMapping("/{id}/participants/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void remove(@AuthenticationPrincipal User user, @PathVariable UUID id, @PathVariable UUID userId) {
-        conversations.remove(user.getId(),id,userId);
+    public void remove(
+            @AuthenticationPrincipal User user, @PathVariable UUID id, @PathVariable UUID userId) {
+        conversations.remove(user.getId(), id, userId);
     }
 
     @GetMapping("/{id}/messages")
-    public Page<Message> messages(@AuthenticationPrincipal User user, @PathVariable UUID id,
-                                  @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return conversations.messages(user.getId(),id,page,size);
+    public Page<Message> messages(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return conversations.messages(user.getId(), id, page, size);
     }
 
     @PostMapping("/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
-    public Message send(@AuthenticationPrincipal User user, @PathVariable UUID id, @Valid @RequestBody Send request) {
-        return conversations.send(user.getId(),id,request);
+    public Message send(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id,
+            @Valid @RequestBody Send request) {
+        return conversations.send(user.getId(), id, request);
     }
 }
