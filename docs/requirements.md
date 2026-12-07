@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V13 realizuje všech 38 cílových tabulek. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V14 realizuje všech 38 cílových tabulek. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 

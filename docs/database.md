@@ -2,13 +2,13 @@
 
 Tento dokument a [DBML](sport-club.dbml) popisují **38 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
 
-## P8 — týmové konverzace (V13)
+## P8 — týmové konverzace (V14)
 
-V13 přidává `conversations`, `conversation_participants` a `messages`. Zpráva odkazuje na dvojici konverzace a účastníka. Triggery chrání historii účasti a zpráv. Zápisy používají výhradní klubový zámek. Při změně členství, rodičovské vazby či účtu se účast ověří v téže transakci před změnou i po ní.
+V14 přidává `conversations`, `conversation_participants` a `messages`. Zpráva odkazuje na dvojici konverzace a účastníka. Triggery chrání historii účasti a zpráv. Zápisy používají výhradní klubový zámek. Při změně členství, rodičovské vazby či účtu se účast ověří v téže transakci před změnou i po ní.
 
-## P7 — členské příspěvky (V12)
+## P7 — členské příspěvky (V12–V13)
 
-V12 přidává `fee_assessments`, `fee_payments` a finanční zdroj do `notifications`. Dřívější sportovní oznámení a jejich doručení zůstávají zachovaná. Finanční zápisy, jejich audit a vytváření výzev používají výhradní klubový zámek. Platba má neměnné finanční údaje a lze ji jednou stornovat. Zůstatek je odvozený z platných úhrad. Triggery chrání historii, částky a vazby předpisu po první platbě.
+V12 přidává `fee_assessments`, `fee_payments` a finanční zdroj do `notifications`. Dřívější sportovní oznámení a jejich doručení zůstávají zachovaná. Finanční zápisy, jejich audit a vytváření výzev používají výhradní klubový zámek. Platba má neměnné finanční údaje a lze ji jednou stornovat. Zůstatek je odvozený z platných úhrad. Triggery chrání historii, částky a vazby předpisu po první platbě. V13 uzamkne datumové hranice sezóny použité v předpisu.
 
 ## P6 — individuální a týmové statistiky (V11)
 

@@ -18,7 +18,7 @@ V11 přidává dynamické definice statistik podle sportu, jejich historii a hod
 
 P7 přidává **členské příspěvky** (`/admin/fees`, `/fees`), evidenci dílčích úhrad a storen, rodičovský přehled a výzvy ve schránce. V12 rozšiřuje schéma na 35 tabulek.
 
-P8 přidává **Zprávy** (`/messages`) pro přímé a skupinové konverzace v sezónním týmu. V13 rozšiřuje schéma na 38 tabulek. Kompletní akceptace a předání patří do P9.
+P8 přidává **Zprávy** (`/messages`) pro přímé a skupinové konverzace v sezónním týmu. V14 rozšiřuje schéma na 38 tabulek. Kompletní akceptace a předání patří do P9.
 
 ## Požadavky
 

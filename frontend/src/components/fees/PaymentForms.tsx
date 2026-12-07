@@ -16,7 +16,11 @@ function normalizedAmount(value: string) {
   return `${whole.replace(/^0+(?=[0-9])/, "")}.${fraction.padEnd(2, "0")}`;
 }
 
-export function PaymentForm({ fee, onSaved }: { fee: FeeAssessment; onSaved: () => void }) {
+export function PaymentForm({ fee, onSaved, onUnresolvedChange }: {
+  fee: FeeAssessment;
+  onSaved: () => void;
+  onUnresolvedChange: (unresolved: boolean) => void;
+}) {
   const [pending, setPending] = useState<PaymentInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -28,6 +32,7 @@ export function PaymentForm({ fee, onSaved }: { fee: FeeAssessment; onSaved: () 
       if (saved.assessmentId !== fee.id || normalizedAmount(saved.amount) !== normalizedAmount(request.amount)
           || saved.paidOn !== request.paidOn || saved.reference !== request.reference) {
         setPending(null);
+        onUnresolvedChange(false);
         setError(new ApiError(409, "PAYMENT_ID_CONFLICT", ""));
         return;
       }
@@ -40,6 +45,7 @@ export function PaymentForm({ fee, onSaved }: { fee: FeeAssessment; onSaved: () 
   }
 
   async function run(request: PaymentInput, onlyCheck = false) {
+    onUnresolvedChange(true);
     setBusy(true);
     setError(null);
     setStatus("");
@@ -56,6 +62,7 @@ export function PaymentForm({ fee, onSaved }: { fee: FeeAssessment; onSaved: () 
         await check(request);
       } else {
         setPending(null);
+        onUnresolvedChange(false);
         setError(failure);
       }
     } finally {
