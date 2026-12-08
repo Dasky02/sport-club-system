@@ -523,6 +523,112 @@ class EventsTests {
     }
 
     @Test
+    void onlyCurrentDraftCanBeDeletedEvenWhenItAlreadyHasMatchConfiguration() throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        UUID away = team(football, "Externí tým", false);
+        var match =
+                Map.<String, Object>of(
+                        "matchFormatId", format(football),
+                        "homeTeamSeasonId", home,
+                        "awayTeamSeasonId", away);
+        var coach = coach(home);
+        String draft = create(coach, "MATCH", List.of(home), match);
+        coach.patch(draft, Map.of("version", "0", "schedule", schedule("Upravený koncept")), 200);
+        assertThat(coach.send("DELETE", draft, version("0"), 409).path("code").asText())
+                .isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
+        assertThat(coach.get(draft, 200).path("event").path("status").asText()).isEqualTo("DRAFT");
+        coach.send("DELETE", draft, version("1"), 204);
+        admin.get(draft, 404);
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM audit_log WHERE action=? AND entity_key->>'id'=?",
+                        Long.class,
+                        "EVENT_DRAFT_DISCARDED",
+                        draft.substring("/events/".length())))
+                .isEqualTo(1);
+
+        String published = create(coach, "MATCH", List.of(home), match);
+        coach.post(published + "/publish", version("0"), 200);
+        assertThat(coach.send("DELETE", published, version("1"), 409).path("code").asText())
+                .isEqualTo("STATE_CONFLICT");
+        var retained = coach.get(published, 200);
+        assertThat(retained.path("event").path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(retained.path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo(away.toString());
+    }
+
+    @Test
+    void coachCanAddLateMemberForEventDateWithoutDuplicatingParticipationOrDelivery()
+            throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        var coach = coach(home);
+        var existing = account(person("Původní účastník"), "USER", "STANDARD");
+        UUID existingPlayer = player(existing.person, home);
+        String event = create(coach, "TRAINING", List.of(home), null);
+        coach.post(event + "/publish", version("0"), 200);
+        String eligible = event + "/eligible-participants?teamSeasonId=" + home;
+        existing.get(eligible, 403);
+
+        var newcomer = account(person("Nový člen"), "USER", "STANDARD");
+        UUID newPlayer =
+                id("INSERT INTO player_profiles(id,person_id) VALUES (?,?)", newcomer.person);
+        UUID tooLate = id("INSERT INTO player_profiles(id,person_id) VALUES (?,?)", person("Pozdě"));
+        String memberships = "/team-seasons/" + home + "/player-memberships";
+        admin.post(memberships, Map.of("playerId", newPlayer, "validFrom", "2026-10-27"), 201);
+        admin.post(memberships, Map.of("playerId", tooLate, "validFrom", "2026-10-28"), 201);
+        var candidates = coach.get(eligible, 200);
+        assertThat(candidates.size()).isEqualTo(1);
+        assertThat(candidates.get(0).path("id").asText()).isEqualTo(newPlayer.toString());
+
+        String participants = event + "/participants";
+        coach.post(
+                participants, Map.of("version", "1", "teamSeasonId", home, "playerId", tooLate), 409);
+        var added =
+                coach.post(
+                        participants,
+                        Map.of("version", "1", "teamSeasonId", home, "playerId", newPlayer),
+                        200);
+        assertThat(added.path("event").path("version").asText()).isEqualTo("2");
+        assertThat(added.path("participants").valueStream().map(p -> p.path("playerId").asText()))
+                .containsExactlyInAnyOrder(existingPlayer.toString(), newPlayer.toString());
+        var remaining = coach.get(eligible, 200);
+        assertThat(remaining.isArray()).isTrue();
+        assertThat(remaining.size()).isZero();
+
+        coach.post(
+                participants,
+                Map.of("version", "2", "teamSeasonId", home, "playerId", newPlayer),
+                409);
+        assertThat(coach.get(event, 200).path("event").path("version").asText()).isEqualTo("2");
+        assertThat(newcomer.get("/notifications", 200).path("totalElements").asText()).isEqualTo("1");
+        assertThat(existing.get("/notifications", 200).path("totalElements").asText()).isEqualTo("1");
+    }
+
+    @Test
+    void onlyAdminCanRestoreWithdrawnParticipantAndKeepTheirAvailability() throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        var coach = coach(home);
+        var member = account(person("Sportovec"), "USER", "STANDARD");
+        UUID player = player(member.person, home);
+        String event = create(coach, "TRAINING", List.of(home), null);
+        coach.post(event + "/publish", version("0"), 200);
+        String participant = event + "/participants/" + player;
+        member.put(
+                participant + "/availability",
+                Map.of("version", "0", "availability", "AVAILABLE"),
+                200);
+        coach.post(participant + "/withdraw", Map.of("version", "1", "reason", REASON), 200);
+
+        var correction = Map.of("version", "2", "reason", REASON);
+        coach.post(participant + "/restore", correction, 403);
+        var restored = admin.post(participant + "/restore", correction, 200);
+        var row = restored.path("participants").get(0);
+        assertThat(row.path("playerId").asText()).isEqualTo(player.toString());
+        assertThat(row.path("withdrawn").booleanValue()).isFalse();
+        assertThat(row.path("availability").asText()).isEqualTo("AVAILABLE");
+        assertThat(row.path("version").asText()).isEqualTo("3");
+    }
+
+    @Test
     void concurrentDraftWritesUseOneVersionAndDiscardAllowsAReplacement() throws Exception {
         UUID home = team(basketball, "Klubový tým", true);
         UUID away = team(basketball, "Externí tým", false);
