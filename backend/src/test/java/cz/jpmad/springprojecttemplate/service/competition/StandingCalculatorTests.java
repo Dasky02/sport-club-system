@@ -131,6 +131,27 @@ class StandingCalculatorTests {
                 .isEqualTo("0");
     }
 
+    @Test
+    void repeatedGamesBetweenTheSameTeamsDoNotFillOtherHeadToHeadPairings() {
+        var rules = config(3, 1, 0, MissingPolicy.REQUIRE_COMPLETE, false, Metric.HEAD_TO_HEAD_POINTS);
+        var results = List.of(match(A, B, 2, 0), match(B, A, 3, 0), match(A, B, 4, 0));
+        var ranking = calculator.calculate(entries(A, B, C), results, rules);
+        assertThat(ranking.groups()).containsExactly(List.of(A, B, C));
+        assertThat(ranking.steps()).singleElement()
+                .satisfies(step -> assertThat(step.evaluation()).isEqualTo(Evaluation.SKIPPED_INCOMPLETE));
+    }
+
+    @Test
+    void ascendingRatioRanksFiniteResultsBeforeTeamsThatNeverConceded() {
+        var ordinary = config(3, 1, 0, MissingPolicy.PLAYED_ONLY, false, Metric.SCORE_RATIO);
+        var ascending = new Configuration(
+                MissingPolicy.PLAYED_ONLY, 1, false, ordinary.pointRules(), ordinary.forfeitRules(),
+                List.of(new RankingCriterion(1, Metric.SCORE_RATIO, Direction.ASC)));
+        var ranking = calculator.calculate(
+                entries(A, B, C, D), List.of(match(A, B, 2, 0), match(C, B, 1, 1)), ascending);
+        assertThat(ranking.groups()).containsExactly(List.of(D), List.of(B), List.of(C), List.of(A));
+    }
+
     private static Configuration config(
             int win, int draw, int loss, MissingPolicy policy, boolean restart, Metric... metrics) {
         return new Configuration(
