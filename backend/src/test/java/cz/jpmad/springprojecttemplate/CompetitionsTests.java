@@ -202,7 +202,12 @@ class CompetitionsTests {
                 .isEqualTo("0");
         assertThat(json(a.get("/competitions?sportId=" + sport)).path("totalElements").asText())
                 .isEqualTo("1");
-        ok(a.put("/competitions/" + f.competition(), Map.of("name", "Renamed")), 200);
+        String competitionPath = "/competitions/" + f.competition();
+        var renamed = a.put(competitionPath, Map.of("name", "Renamed"));
+        ok(renamed, 200);
+        var competitionDetail = a.get(competitionPath);
+        ok(competitionDetail, 200);
+        assertThat(json(competitionDetail)).isEqualTo(json(renamed));
         assertThat(
                         json(a.get("/competition-seasons/" + first))
                                 .path("season")

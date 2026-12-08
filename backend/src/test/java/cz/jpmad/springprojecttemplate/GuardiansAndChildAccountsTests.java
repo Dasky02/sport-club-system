@@ -232,7 +232,16 @@ class GuardiansAndChildAccountsTests {
                                 String.class,
                                 UUID.fromString(id)))
                 .isEqualTo(hash);
-        assertThat(pending.loginCopy().person()).isEqualTo(person);
+        var linkedAccount = pending.loginCopy();
+        assertThat(linkedAccount.person()).isEqualTo(person);
+        String adminDetailPath = "/admin/users/" + id;
+        var adminDetail = a.get(adminDetailPath);
+        ok(adminDetail, 200);
+        assertThat(json(adminDetail).path("id").asText()).isEqualTo(id);
+        assertThat(json(adminDetail).path("personId").asText()).isEqualTo(person);
+        assertThat(json(adminDetail).path("profileState").asText()).isEqualTo("COMPLETE");
+        assertThat(adminDetail.body()).doesNotContain("password", "authRevision", "legacyRole", hash);
+        error(linkedAccount.get(adminDetailPath), 403, "FORBIDDEN");
         error(
                 a.post("/admin/users/" + id + "/person-link", with("personId", person)),
                 409,
