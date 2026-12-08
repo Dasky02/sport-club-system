@@ -160,6 +160,45 @@ class TeamsAndMembershipsTests {
     }
 
     @Test
+    void adminMembershipPagesKeepHistoryAndExcludeOtherTeamsFromItemsAndCounts() throws Exception {
+        var f = fixture();
+        var admin = f.admin();
+        var coach = account();
+        String player = createPlayer(admin, "Člen týmu");
+        String team = "/team-seasons/" + f.tsA();
+        String otherTeam = "/team-seasons/" + f.tsB();
+        String players = team + "/player-memberships";
+        String coaches = team + "/coach-memberships";
+
+        String activePlayer =
+                create(admin, players, member("playerId", player, "2026-10-01", null));
+        String previousPlayer =
+                create(admin, players, member("playerId", player, "2026-09-01", "2026-10-01"));
+        String activeCoach =
+                create(admin, coaches, member("coachUserId", coach.id, "2026-10-01", null));
+        String previousCoach =
+                create(admin, coaches, member("coachUserId", coach.id, "2026-09-01", "2026-10-01"));
+        create(
+                admin,
+                otherTeam + "/player-memberships",
+                member("playerId", player, "2026-09-01", null));
+        create(
+                admin,
+                otherTeam + "/coach-memberships",
+                member("coachUserId", coach.id, "2026-09-01", null));
+
+        var pastPlayer = membershipOnPage(admin, players, 0);
+        assertThat(pastPlayer.path("id").asText()).isEqualTo(previousPlayer);
+        assertThat(pastPlayer.path("validTo").asText()).isEqualTo("2026-10-01");
+        assertThat(membershipOnPage(admin, players, 1).path("id").asText()).isEqualTo(activePlayer);
+        var pastCoach = membershipOnPage(admin, coaches, 0);
+        assertThat(pastCoach.path("id").asText()).isEqualTo(previousCoach);
+        assertThat(pastCoach.path("validTo").asText()).isEqualTo("2026-10-01");
+        assertThat(membershipOnPage(admin, coaches, 1).path("id").asText()).isEqualTo(activeCoach);
+        error(coach.get(coaches), 403, "FORBIDDEN");
+    }
+
+    @Test
     void ownPlayerRetainsPersonalHistoryAfterMembershipEnds() throws Exception {
         var f = fixture();
         var own = account();
@@ -274,6 +313,44 @@ class TeamsAndMembershipsTests {
                         member("coachUserId", a.id, "2026-10-01", null)),
                 409,
                 "MEMBERSHIP_OVERLAP");
+    }
+
+    @Test
+    void seasonCatalogKeepsArchivedSeasonsAndSeasonalRenameDoesNotChangeBaseTeam()
+            throws Exception {
+        var f = fixture();
+        var admin = f.admin();
+        String oldSeason =
+                create(
+                        admin,
+                        "/seasons",
+                        Map.of(
+                                "name", "2025/26",
+                                "startsOn", "2025-09-01",
+                                "endsOn", "2026-07-01"));
+        ok(admin.post("/seasons/" + oldSeason + "/archive", Map.of()), 200);
+        var latest = admin.get("/seasons?size=1");
+        var earlier = admin.get("/seasons?page=1&size=1");
+        ok(latest, 200);
+        ok(earlier, 200);
+        assertThat(json(latest).path("totalElements").asText()).isEqualTo("2");
+        assertThat(json(latest).path("items").get(0).path("id").asText()).isEqualTo(f.season());
+        var archived = json(earlier).path("items").get(0);
+        assertThat(archived.path("id").asText()).isEqualTo(oldSeason);
+        assertThat(archived.path("archived").asBoolean()).isTrue();
+
+        String teamSeason = "/team-seasons/" + f.tsA();
+        ok(admin.patch(teamSeason, Map.of("displayName", "Fotbalový tým 2026/27")), 200);
+        var detail = admin.get(teamSeason);
+        ok(detail, 200);
+        assertThat(json(detail).path("displayName").asText()).isEqualTo("Fotbalový tým 2026/27");
+        assertThat(json(detail).path("teamId").asText()).isEqualTo(f.teamA());
+        var teams = admin.get("/teams?sportId=" + f.sportA());
+        ok(teams, 200);
+        assertThat(json(teams).path("totalElements").asText()).isEqualTo("1");
+        var baseTeam = json(teams).path("items").get(0);
+        assertThat(baseTeam.path("id").asText()).isEqualTo(f.teamA());
+        assertThat(baseTeam.path("name").asText()).isEqualTo("Football");
     }
 
     @Test
@@ -407,6 +484,28 @@ class TeamsAndMembershipsTests {
                 "VALIDATION_ERROR");
         String another = createPlayer(a, "Same");
         assertThat(another).isNotEqualTo(player);
+        var people = a.get("/persons");
+        var playerDirectory = a.get("/players");
+        ok(people, 200);
+        ok(playerDirectory, 200);
+        assertThat(json(people).path("totalElements").asText()).isEqualTo("3");
+        var directoryPage = json(playerDirectory);
+        assertThat(directoryPage.path("totalElements").asText()).isEqualTo("2");
+        var playerRows = directoryPage.path("items");
+        assertThat(playerRows.valueStream().map(row -> row.path("id").asText()))
+                .containsExactlyInAnyOrder(player, another);
+        String offlinePerson =
+                playerRows.valueStream()
+                        .filter(row -> another.equals(row.path("id").asText()))
+                        .findFirst()
+                        .orElseThrow()
+                        .path("personId")
+                        .asText();
+        var personDetail = a.get("/persons/" + offlinePerson);
+        ok(personDetail, 200);
+        assertThat(json(personDetail).path("email").asText()).isEqualTo("private@example.test");
+        assertThat(playerDirectory.body()).doesNotContain("private@example.test", "private-phone");
+        error(account().get("/persons/" + offlinePerson), 403, "FORBIDDEN");
         error(
                 a.post("/players", Map.of("personId", UUID.randomUUID().toString())),
                 404,
@@ -566,6 +665,15 @@ class TeamsAndMembershipsTests {
                                         "displayName",
                                         "Basketbal 2026"));
         return new Fixture(a, season, sa, sb, ta, tb, tsa, tsb);
+    }
+
+    private JsonNode membershipOnPage(Browser admin, String path, int page) throws Exception {
+        var response = admin.get(path + "?page=" + page + "&size=1");
+        ok(response, 200);
+        var result = json(response);
+        assertThat(result.path("totalElements").asText()).isEqualTo("2");
+        assertThat(result.path("items").size()).isEqualTo(1);
+        return result.path("items").get(0);
     }
 
     private String createPlayer(Browser a, String first) throws Exception {
