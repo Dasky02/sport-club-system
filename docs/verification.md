@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 8. 12. 2026 — Interní refaktor backendu
+
+- Na větvi `refactor/backend-readability` prošlo `mvnw.cmd -B -ntp clean verify` na Java 17 se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. HTTP testy ověřily sportovní i finanční schránku, týmová členství a přístupy účtů.
+- Dokument `/api/v3/api-docs` se proti revizi `d9c9afd` shodoval po sjednocení náhodně přiděleného portu testovacího serveru. Shodovalo se **103 cest, 132 operací a 159 schémat**, včetně všech `operationId`.
+
 ## 7. 12. 2026 — Čitelnost backendu
 
 - Na revizi `b0de29e` a ve větvi `refactor/backend-readability` se na Temurin Java 17.0.21 porovnaly výstupy čisté kompilace. Po odebrání ladicích tabulek se všech **265 produkčních a 45 testovacích tříd** shodovalo bajt po bajtu, včetně instrukcí, anotací a řetězců SQL.

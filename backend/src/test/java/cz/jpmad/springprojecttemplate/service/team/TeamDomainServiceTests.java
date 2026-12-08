@@ -1,9 +1,9 @@
 package cz.jpmad.springprojecttemplate.service.team;
 
-import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.repository.*;
+import cz.jpmad.springprojecttemplate.service.user.ClubAccessService;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +17,7 @@ import static org.mockito.Mockito.*;
 class TeamDomainServiceTests {
     private final ClubRepository clubs = mock(ClubRepository.class);
     private final CurrentAccountService accounts = mock(CurrentAccountService.class);
+    private final ClubAccessService access = new ClubAccessService(clubs, accounts);
     private final TeamDomainRepository data = mock(TeamDomainRepository.class);
     private final AuditRepository audit = mock(AuditRepository.class);
     private final UUID actor = UUID.randomUUID(),
@@ -29,8 +30,7 @@ class TeamDomainServiceTests {
     void setup() {
         service =
                 new TeamDomainService(
-                        clubs,
-                        accounts,
+                        access,
                         data,
                         audit,
                         Clock.fixed(Instant.parse("2026-10-26T23:30:00Z"), ZoneOffset.UTC));
@@ -38,22 +38,6 @@ class TeamDomainServiceTests {
         user.setId(actor);
         user.setPersonId(UUID.randomUUID());
         when(accounts.requireComplete(actor)).thenReturn(user);
-        when(accounts.requireAdmin(actor)).thenReturn(user);
-        when(data.teamSeason(ts))
-                .thenReturn(
-                        new TeamSeasonResponse(
-                                ts,
-                                UUID.randomUUID(),
-                                UUID.randomUUID(),
-                                UUID.randomUUID(),
-                                "Sport",
-                                "Team",
-                                "Season team",
-                                true,
-                                "Season",
-                                LocalDate.parse("2026-09-01"),
-                                LocalDate.parse("2027-07-01"),
-                                false));
     }
 
     @Test
@@ -76,7 +60,7 @@ class TeamDomainServiceTests {
                 .thenReturn(
                         Instant.parse("2026-10-26T22:59:59Z"),
                         Instant.parse("2026-10-26T23:00:01Z"));
-        service = new TeamDomainService(clubs, accounts, data, audit, midnight);
+        service = new TeamDomainService(access, data, audit, midnight);
         LocalDate allowedDay = LocalDate.parse("2026-10-26");
         when(data.canReadTeam(ts, actor, user.getPersonId(), allowedDay)).thenReturn(true);
         var row =
@@ -103,7 +87,7 @@ class TeamDomainServiceTests {
                 .thenReturn(
                         Instant.parse("2026-10-26T22:59:59Z"),
                         Instant.parse("2026-10-26T23:00:01Z"));
-        service = new TeamDomainService(clubs, accounts, data, audit, midnight);
+        service = new TeamDomainService(access, data, audit, midnight);
         LocalDate allowedDay = LocalDate.parse("2026-10-26");
         when(data.player(player))
                 .thenReturn(
@@ -127,73 +111,5 @@ class TeamDomainServiceTests {
                 .thenReturn(new Page<>(java.util.List.of(row), 0, 20, "1", 1));
         assertThat(service.playerHistory(actor, player, 0, 20).items()).containsExactly(row);
         verify(midnight, times(1)).instant();
-    }
-
-    @Test
-    void intervalCannotStartAtExclusiveEndOrBeforeSeason() {
-        assertThatThrownBy(
-                        () ->
-                                service.createPlayerMembership(
-                                        actor,
-                                        ts,
-                                        new PlayerMembershipRequest(
-                                                player, LocalDate.parse("2027-07-01"), null)))
-                .isInstanceOf(ApiException.class);
-        assertThatThrownBy(
-                        () ->
-                                service.createPlayerMembership(
-                                        actor,
-                                        ts,
-                                        new PlayerMembershipRequest(
-                                                player, LocalDate.parse("2026-08-31"), null)))
-                .isInstanceOf(ApiException.class);
-        verify(data, never()).insertPlayerMembership(any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void intervalMayEndExactlyAtExclusiveSeasonEnd() {
-        service.createPlayerMembership(
-                actor,
-                ts,
-                new PlayerMembershipRequest(
-                        player, LocalDate.parse("2026-09-01"), LocalDate.parse("2027-07-01")));
-        verify(data)
-                .insertPlayerMembership(
-                        any(),
-                        eq(ts),
-                        eq(player),
-                        eq(LocalDate.parse("2026-09-01")),
-                        eq(LocalDate.parse("2027-07-01")));
-    }
-
-    @Test
-    void archivedSeasonStopsMutationBeforeMembershipInsert() {
-        var old = data.teamSeason(ts);
-        when(data.teamSeason(ts))
-                .thenReturn(
-                        new TeamSeasonResponse(
-                                old.id(),
-                                old.teamId(),
-                                old.seasonId(),
-                                old.sportId(),
-                                old.sportName(),
-                                old.teamName(),
-                                old.displayName(),
-                                old.isClubTeam(),
-                                old.seasonName(),
-                                old.startsOn(),
-                                old.endsOn(),
-                                true));
-        assertThatThrownBy(
-                        () ->
-                                service.createPlayerMembership(
-                                        actor,
-                                        ts,
-                                        new PlayerMembershipRequest(
-                                                player, LocalDate.parse("2026-09-01"), null)))
-                .isInstanceOf(ApiException.class)
-                .extracting(e -> ((ApiException) e).code())
-                .isEqualTo("CONFIGURATION_LOCKED");
-        verify(data, never()).insertPlayerMembership(any(), any(), any(), any(), any());
     }
 }

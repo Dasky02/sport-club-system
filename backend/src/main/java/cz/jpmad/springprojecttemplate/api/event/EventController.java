@@ -3,6 +3,7 @@ package cz.jpmad.springprojecttemplate.api.event;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.service.event.EventService;
+import cz.jpmad.springprojecttemplate.service.notification.NotificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,6 +19,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventController {
     private final EventService service;
+    private final NotificationService inbox;
 
     @GetMapping("/events")
     public Page<Event> list(
@@ -164,22 +166,22 @@ public class EventController {
             @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.notifications(user.getId(), page, size);
+        return inbox.list(user.getId(), page, size);
     }
 
     @GetMapping("/notifications/unread-count")
     public UnreadCount unread(@AuthenticationPrincipal User user) {
-        return service.unread(user.getId());
+        return inbox.unread(user.getId());
     }
 
     @GetMapping("/notifications/{id}")
     public Notification notification(@AuthenticationPrincipal User user, @PathVariable UUID id) {
-        return service.notification(user.getId(), id);
+        return inbox.get(user.getId(), id);
     }
 
     @PostMapping("/notifications/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void read(@AuthenticationPrincipal User user, @PathVariable UUID id) {
-        service.read(user.getId(), id);
+        inbox.markRead(user.getId(), id);
     }
 }

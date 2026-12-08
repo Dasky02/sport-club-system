@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
 import java.util.*;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -85,15 +87,6 @@ public class EventService {
             throw ApiException.invalidField("reason", "Uveďte důvod opravy.");
         }
         return value.strip();
-    }
-
-    private static void page(int page, int size) {
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
     }
 
     private Season season(UUID id) {
@@ -269,7 +262,7 @@ public class EventService {
             int page,
             int size) {
         Access a = actor(user, false);
-        page(page, size);
+        validatePage(page, size);
         if (from != null && to != null && !to.isAfter(from)) {
             throw ApiException.invalidField("to", "Konec rozsahu musí následovat po začátku.");
         }
@@ -593,30 +586,5 @@ public class EventService {
                 false,
                 List.of(player));
         return details(a, id);
-    }
-
-    public Page<Notification> notifications(UUID user, int page, int size) {
-        Access a = actor(user, false);
-        page(page, size);
-        return data.notifications(a.user(), a.day(), page, size);
-    }
-
-    public UnreadCount unread(UUID user) {
-        Access a = actor(user, false);
-        return new UnreadCount(data.unread(a.user(), a.day()));
-    }
-
-    private Notification notification(Access a, UUID id) {
-        return data.notification(a.user(), a.day(), id).orElseThrow(NoSuchElementException::new);
-    }
-
-    public Notification notification(UUID user, UUID id) {
-        return notification(actor(user, false), id);
-    }
-
-    public void read(UUID user, UUID id) {
-        Access a = actor(user, true);
-        notification(a, id);
-        data.read(user, id, a.now());
     }
 }

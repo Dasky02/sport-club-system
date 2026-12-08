@@ -5,6 +5,7 @@ import cz.jpmad.springprojecttemplate.api.person.dto.PersonResponse;
 import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.service.team.TeamDomainService;
+import cz.jpmad.springprojecttemplate.service.team.TeamMembershipService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TeamDomainController {
     private final TeamDomainService service;
+    private final TeamMembershipService memberships;
 
     @GetMapping("/seasons")
     @PreAuthorize("hasRole('ADMIN')")
@@ -192,7 +194,7 @@ public class TeamDomainController {
             @PathVariable UUID id,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.playerMemberships(u.getId(), id, page, size);
+        return memberships.playerMemberships(u.getId(), id, page, size);
     }
 
     @PostMapping("/team-seasons/{id}/player-memberships")
@@ -202,7 +204,7 @@ public class TeamDomainController {
             @AuthenticationPrincipal User u,
             @PathVariable UUID id,
             @Valid @RequestBody PlayerMembershipRequest r) {
-        return service.createPlayerMembership(u.getId(), id, r);
+        return memberships.createPlayerMembership(u.getId(), id, r);
     }
 
     @GetMapping("/team-seasons/{id}/coach-memberships")
@@ -212,7 +214,7 @@ public class TeamDomainController {
             @PathVariable UUID id,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.coachMemberships(u.getId(), id, page, size);
+        return memberships.coachMemberships(u.getId(), id, page, size);
     }
 
     @PostMapping("/team-seasons/{id}/coach-memberships")
@@ -222,7 +224,7 @@ public class TeamDomainController {
             @AuthenticationPrincipal User u,
             @PathVariable UUID id,
             @Valid @RequestBody CoachMembershipRequest r) {
-        return service.createCoachMembership(u.getId(), id, r);
+        return memberships.createCoachMembership(u.getId(), id, r);
     }
 
     @PatchMapping("/player-memberships/{id}")
@@ -231,7 +233,7 @@ public class TeamDomainController {
             @AuthenticationPrincipal User u,
             @PathVariable UUID id,
             @Valid @RequestBody MembershipPatch r) {
-        return service.updatePlayerMembership(u.getId(), id, r);
+        return memberships.updatePlayerMembership(u.getId(), id, r);
     }
 
     @PatchMapping("/coach-memberships/{id}")
@@ -240,7 +242,7 @@ public class TeamDomainController {
             @AuthenticationPrincipal User u,
             @PathVariable UUID id,
             @Valid @RequestBody MembershipPatch r) {
-        return service.updateCoachMembership(u.getId(), id, r);
+        return memberships.updateCoachMembership(u.getId(), id, r);
     }
 
     @GetMapping("/admin/coach-candidates")
@@ -249,6 +251,6 @@ public class TeamDomainController {
             @AuthenticationPrincipal User u,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.coachCandidates(u.getId(), page, size);
+        return memberships.coachCandidates(u.getId(), page, size);
     }
 }

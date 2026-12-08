@@ -6,7 +6,7 @@ import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.Page;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.model.user.enums.*;
 import cz.jpmad.springprojecttemplate.repository.*;
-import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
+import cz.jpmad.springprojecttemplate.service.user.ClubAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -17,35 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.util.*;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class AccountDomainService {
-    private final ClubRepository clubs;
-    private final CurrentAccountService current;
+    private final ClubAccessService access;
     private final AccountDomainRepository data;
     private final TeamDomainRepository teams;
     private final AuditRepository audit;
     private final PasswordEncoder passwords;
     private final Clock clock;
-
-    private User actor(UUID id, boolean write, boolean admin) {
-        if (write) {
-            clubs.lockForWrite();
-        } else {
-            clubs.lockForRead();
-        }
-        return admin ? current.requireAdmin(id) : current.requireComplete(id);
-    }
-
-    private void page(int page, int size) {
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
-    }
 
     private void conflict(String code, String message) {
         throw new ApiException(HttpStatus.CONFLICT, code, message);
@@ -91,18 +74,18 @@ public class AccountDomainService {
     }
 
     public Page<AdminAccount> accounts(UUID actor, int page, int size) {
-        actor(actor, false, true);
-        page(page, size);
+        access.requireAdminForRead(actor);
+        validatePage(page, size);
         return data.accounts(page, size);
     }
 
     public AdminAccount account(UUID actor, UUID id) {
-        actor(actor, false, true);
+        access.requireAdminForRead(actor);
         return data.account(id);
     }
 
     public AdminAccount create(UUID actor, CreateAccountRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         teams.person(r.personId());
         if (data.personHasAccount(r.personId()) || data.usernameUsed(r.username())) {
             conflict("DUPLICATE_RESOURCE", "Osoba již má účet nebo přihlašovací jméno existuje.");
@@ -126,7 +109,7 @@ public class AccountDomainService {
     }
 
     public AdminAccount linkPerson(UUID actor, UUID id, PersonLinkRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var old = data.account(id);
         if (old.personId() != null) {
@@ -148,7 +131,7 @@ public class AccountDomainService {
     }
 
     public AdminAccount role(UUID actor, UUID id, RoleRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var old = data.account(id);
         if (old.accountType() == AccountType.CHILD && r.role() != Role.USER) {
@@ -163,7 +146,7 @@ public class AccountDomainService {
     }
 
     public AdminAccount type(UUID actor, UUID id, AccountTypeRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var old = data.account(id);
         if (old.accountType() == r.accountType()) {
@@ -189,7 +172,7 @@ public class AccountDomainService {
     }
 
     public AdminAccount enabled(UUID actor, UUID id, EnabledRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var old = data.account(id);
         if (old.accountType() == AccountType.CHILD && r.enabled()) {
@@ -206,7 +189,7 @@ public class AccountDomainService {
     }
 
     public AdminAccount activate(UUID actor, UUID id, ReasonRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var old = data.account(id);
         if (old.accountType() != AccountType.CHILD) {
@@ -230,14 +213,14 @@ public class AccountDomainService {
     }
 
     public Page<GuardianResponse> guardians(UUID actor, UUID player, int page, int size) {
-        actor(actor, false, true);
+        access.requireAdminForRead(actor);
         teams.player(player);
-        page(page, size);
+        validatePage(page, size);
         return data.guardians(player, page, size);
     }
 
     public GuardianResponse grant(UUID actor, UUID player, UUID person, ReasonRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         var child = teams.player(player);
         teams.person(person);
@@ -256,7 +239,7 @@ public class AccountDomainService {
     }
 
     public GuardianResponse revoke(UUID actor, UUID player, UUID person, ReasonRequest r) {
-        actor(actor, true, true);
+        access.requireAdminForWrite(actor);
         String why = reason(r.reason());
         teams.player(player);
         var old = data.guardian(player, person).orElseThrow();
@@ -271,7 +254,7 @@ public class AccountDomainService {
     }
 
     private User parent(UUID actor) {
-        var u = actor(actor, false, false);
+        var u = access.requireCompleteForRead(actor);
         if (u.getAccountType() != AccountType.STANDARD) {
             throw new AccessDeniedException("Access denied");
         }
@@ -280,7 +263,7 @@ public class AccountDomainService {
 
     public Page<ChildResponse> children(UUID actor, int page, int size) {
         parent(actor);
-        page(page, size);
+        validatePage(page, size);
         return data.children(actor, page, size);
     }
 

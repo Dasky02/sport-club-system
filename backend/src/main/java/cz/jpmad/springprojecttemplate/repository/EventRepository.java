@@ -46,7 +46,7 @@ public class EventRepository {
                 AND NOT EXISTS (SELECT 1 FROM event_teams et WHERE et.event_id=e.id AND NOT (%s))))
             """
                     .formatted(COACH);
-    private static final String CAN_READ =
+    static final String CAN_READ =
             """
             (:admin OR EXISTS (SELECT 1 FROM event_teams et WHERE et.event_id=e.id AND (%s))
                 OR (e.status<>'DRAFT' AND EXISTS (
@@ -62,19 +62,6 @@ public class EventRepository {
             SELECT ts.id,ts.season_id,t.sport_id,ts.display_name,t.is_club_team
             FROM team_seasons ts JOIN teams t ON t.id=ts.team_id
             """;
-    private static final String NOTIFICATIONS =
-            """
-            FROM notification_deliveries d JOIN notifications n ON n.id=d.notification_id
-            JOIN users u ON u.id=d.recipient_id
-            LEFT JOIN events e ON e.id=n.event_id
-            LEFT JOIN fee_assessments f ON f.id=n.fee_assessment_id
-            WHERE d.recipient_id=:actor AND (
-                (e.id IS NOT NULL AND (%s))
-                OR (f.id IS NOT NULL AND :standard AND
-                    (:admin OR (n.type IN ('FEE_DUE_SOON','FEE_OVERDUE') AND (%s))))
-            )
-            """
-                    .formatted(CAN_READ, FeeRepository.MEMBER_OR_GUARDIAN);
     private static final RowMapper<Event> EVENT =
             (r, i) ->
                     new Event(
@@ -130,18 +117,6 @@ public class EventRepository {
                             r.getObject("withdrawn_at") != null,
                             r.getBoolean("can_answer"),
                             r.getBoolean("can_manage"));
-    private static final RowMapper<Notification> NOTICE =
-            (r, i) ->
-                    new Notification(
-                            uuid(r, "id"),
-                            NotificationType.valueOf(r.getString("type")),
-                            uuid(r, "event_id"),
-                            uuid(r, "fee_assessment_id"),
-                            r.getString("title"),
-                            r.getString("body"),
-                            time(r, "delivered_at"),
-                            time(r, "read_at"));
-
     private static UUID uuid(ResultSet r, String field) throws SQLException {
         return r.getObject(field, UUID.class);
     }
@@ -156,7 +131,7 @@ public class EventRepository {
         return name == null ? null : Enum.valueOf(type, name);
     }
 
-    private MapSqlParameterSource args() {
+    private static MapSqlParameterSource args() {
         return new MapSqlParameterSource();
     }
 
@@ -164,7 +139,7 @@ public class EventRepository {
         return args().addValue("event", event);
     }
 
-    private MapSqlParameterSource scope(User user, LocalDate day) {
+    static MapSqlParameterSource scope(User user, LocalDate day) {
         return args().addValue("actor", user.getId())
                 .addValue("person", user.getPersonId())
                 .addValue("today", day)
@@ -712,44 +687,5 @@ public class EventRepository {
                 )
                 """,
                 p);
-    }
-
-    public Page<Notification> notifications(User user, LocalDate today, int page, int size) {
-        var p = scope(user, today).addValue("size", size).addValue("offset", (long) page * size);
-        long total = jdbc.queryForObject("SELECT count(*) " + NOTIFICATIONS, p, Long.class);
-        var rows =
-                jdbc.query(
-                        "SELECT n.*,d.delivered_at,d.read_at "
-                                + NOTIFICATIONS
-                                + " ORDER BY d.delivered_at DESC,n.id LIMIT :size OFFSET :offset",
-                        p,
-                        NOTICE);
-        return new Page<>(rows, page, size, total);
-    }
-
-    public long unread(User user, LocalDate today) {
-        return jdbc.queryForObject(
-                "SELECT count(*) " + NOTIFICATIONS + " AND d.read_at IS NULL",
-                scope(user, today),
-                Long.class);
-    }
-
-    public Optional<Notification> notification(User user, LocalDate today, UUID id) {
-        return jdbc
-                .query(
-                        "SELECT n.*,d.delivered_at,d.read_at " + NOTIFICATIONS + " AND n.id=:id",
-                        scope(user, today).addValue("id", id),
-                        NOTICE)
-                .stream()
-                .findFirst();
-    }
-
-    public void read(UUID user, UUID id, OffsetDateTime now) {
-        jdbc.update(
-                """
-                UPDATE notification_deliveries SET read_at=GREATEST(:now,delivered_at)
-                WHERE notification_id=:id AND recipient_id=:actor AND read_at IS NULL
-                """,
-                args().addValue("id", id).addValue("actor", user).addValue("now", now));
     }
 }
