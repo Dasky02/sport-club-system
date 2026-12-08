@@ -6,9 +6,13 @@ Tato mapa propojuje aktuálně implementované funkční celky s testy požadova
 
 Události P5 pokrývají [HTTP scénáře kalendáře, účasti a oznámení](../backend/src/test/java/cz/jpmad/springprojecttemplate/EventsTests.java). Ověřují smazání aktuálního konceptu, odmítnutí smazání zveřejněné akce, ruční doplnění způsobilého účastníka bez duplicitního oznámení a obnovení účasti pouze administrátorem se zachováním dostupnosti.
 
+Stejné scénáře ověřují hranice sezóny v pražském čase, složení klubových stran zápasu, výchozí uzávěrku dostupnosti a auditované opravy docházky po dokončení akce. Rozpis částí v návrhu výsledku lze nahradit a rozpracovaná oprava brání anulování platného výsledku.
+
 Výsledky P6 pokrývají [jednotkové testy výpočtu skóre](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculatorTests.java), [HTTP scénáře výsledků, souběhu a přístupu](../backend/src/test/java/cz/jpmad/springprojecttemplate/EventsTests.java), [upgrade V8 → V9](../backend/src/test/java/cz/jpmad/springprojecttemplate/CompetitionMigrationTests.java), [komponenta s REST klientem](../frontend/src/components/events/MatchResults.test.tsx) a [Playwright](../frontend/e2e/match-results.spec.ts).
 
 Pořadí P6 ověřují [jednotkové testy pořadí a minitabulek](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/competition/StandingCalculatorTests.java) a stejné HTTP a migrační testy nad V10. Statistiky přidávají upgrade V10 → V11 a HTTP testy sportu, typů, nastoupení, historie a přístupu k individuálním i týmovým souhrnům. Testy ověřují také stránkování verzí definice a zachování původní hodnoty deaktivované statistiky při opravě výsledku. Komponentový test ověřuje přesný přenos hodnot mimo rozsah bezpečných celých čísel JavaScriptu. Playwright přidává správu definice, zápis hodnoty s výsledkem a zobrazení souhrnů.
+
+Jednotkové testy ověřují [přesnost a význam hodnot statistik](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/statistic/StatisticValuesTests.java) a [výběr pravidel bodování pro obě strany](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/competition/CompetitionScoringTests.java), včetně nájezdů se shodným finálním skóre.
 
 P7 přidává [HTTP testy plateb, souběhu, oprávnění a výzev](../backend/src/test/java/cz/jpmad/springprojecttemplate/FeeTests.java), [upgrade V11 → V12][competition-migration], [test ověření zápisu po výpadku](../frontend/src/components/fees/PaymentForms.test.tsx) a [Playwright průchod správce, rodiče a CHILD](../frontend/e2e/fees.spec.ts). Test administrátorského přehledu ověřuje, že zrušené předpisy zůstávají ve stránkovaném přehledu a vynechávají se ze součtů podle měn.
 
