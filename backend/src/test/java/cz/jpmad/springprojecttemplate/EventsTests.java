@@ -788,6 +788,94 @@ class EventsTests {
         assertThat(child.get(playerStats, 200).path("played").asText()).isEqualTo("0");
     }
 
+    @Test
+    void statisticCatalogFiltersCountsAndKeepsEarlierSpecificationsOnSeparatePages()
+            throws Exception {
+        String catalog = "/statistic-definitions";
+        var goals = admin.post(catalog, definition(football, "Góly", "INTEGER", "SUM"), 201);
+        admin.post(catalog, definition(basketball, "Body", "INTEGER", "SUM"), 201);
+        String history = catalog + "/" + goals.path("id").asText() + "/versions";
+        var renamed =
+                admin.post(
+                        history,
+                        Map.of(
+                                "version", goals.path("version").asText(),
+                                "specification",
+                                Map.of(
+                                        "name", "Vstřelené góly",
+                                        "valueType", "INTEGER",
+                                        "aggregation", "SUM")),
+                        200);
+
+        assertThat(admin.get(catalog, 200).path("totalElements").asText()).isEqualTo("2");
+        var footballPage = admin.get(catalog + "?sportId=" + football + "&size=1", 200);
+        assertThat(footballPage.path("totalElements").asText()).isEqualTo("1");
+        assertThat(footballPage.path("items").get(0)).isEqualTo(renamed);
+        var newest = admin.get(history + "?page=0&size=1", 200);
+        var older = admin.get(history + "?page=1&size=1", 200);
+        assertThat(newest.path("totalElements").asText()).isEqualTo("2");
+        assertThat(newest.path("items").get(0)).isEqualTo(renamed.path("current"));
+        assertThat(older.path("items").get(0)).isEqualTo(goals.path("current"));
+        admin.get(history + "?page=-1", 400);
+        admin.get(catalog + "?size=101", 400);
+        admin.get(catalog + "/" + UUID.randomUUID() + "/versions", 404);
+        account(person("Člen"), "USER", "STANDARD").get(history, 403);
+    }
+
+    @Test
+    void inactiveStatisticCannotBeAddedToNewResultEvenWithItsCurrentVersion() throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        UUID away = team(football, "Externí tým", false);
+        UUID player = player(person("Sportovec"), home);
+        String event =
+                create(
+                        admin,
+                        "MATCH",
+                        List.of(home),
+                        Map.of(
+                                "matchFormatId", format(football),
+                                "homeTeamSeasonId", home,
+                                "awayTeamSeasonId", away));
+        admin.post(event + "/publish", version("0"), 200);
+        clock.at("2026-10-27T17:00:00Z");
+        admin.put(
+                event + "/participants/" + player + "/attendance",
+                Map.of("version", "0", "attendance", "PRESENT", "played", true),
+                200);
+
+        var goals =
+                admin.post(
+                        "/statistic-definitions",
+                        definition(football, "Góly", "INTEGER", "SUM"),
+                        201);
+        String activity = "/statistic-definitions/" + goals.path("id").asText() + "/active";
+        String initialVersion = goals.path("version").asText();
+        var disabled = admin.patch(activity, Map.of("version", initialVersion, "active", false), 200);
+        assertThat(disabled.path("active").asBoolean()).isFalse();
+        assertThat(disabled.path("current")).isEqualTo(goals.path("current"));
+        assertThat(admin.patch(activity, Map.of("version", initialVersion, "active", true), 409)
+                        .path("code").asText())
+                .isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
+        String disabledVersion = disabled.path("version").asText();
+        assertThat(admin.patch(activity, Map.of("version", disabledVersion, "active", false), 200))
+                .isEqualTo(disabled);
+
+        String result = resultPath(event);
+        var proposal = draft("0", null, null, 1, 0);
+        proposal.put("statistics", List.of(statValue(player, goals, "integerValue", "1")));
+        var available = admin.get(result, 200).path("statisticOptions").path("definitions");
+        assertThat(available.isArray()).isTrue();
+        assertThat(available.size()).isZero();
+        admin.put(result + "/draft", proposal, 400);
+        assertThat(admin.get(result, 200).path("draft").isNull()).isTrue();
+
+        var enabled = admin.patch(activity, Map.of("version", disabledVersion, "active", true), 200);
+        assertThat(enabled.path("active").asBoolean()).isTrue();
+        assertThat(admin.put(result + "/draft", proposal, 200)
+                        .path("draft").path("statistics").size())
+                .isEqualTo(1);
+    }
+
     private static Map<String, Object> definition(
             UUID sport, String name, String type, String aggregation) {
         return Map.of(
