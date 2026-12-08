@@ -210,6 +210,133 @@ class EventsTests {
     }
 
     @Test
+    void scheduleUsesPragueSeasonBoundariesAndRejectsAnInvalidDeadline() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        var training = body("TRAINING", List.of(home), null);
+        training.put("schedule", Map.of(
+                "title", "Trénink",
+                "startsAt", "2026-09-01T00:00:00+02:00",
+                "endsAt", "2026-09-01T01:00:00+02:00"));
+        var first = admin.post("/events", training, 201);
+        assertThat(OffsetDateTime.parse(first.path("event").path("schedule").path("startsAt").asText())
+                        .toInstant()).isEqualTo(Instant.parse("2026-08-31T22:00:00Z"));
+        training.put("schedule", Map.of(
+                "title", "Před sezónou",
+                "startsAt", "2026-08-31T21:59:59Z",
+                "endsAt", "2026-08-31T22:30:00Z"));
+        assertField(admin.post("/events", training, 400), "schedule.startsAt");
+        training.put("schedule", Map.of(
+                "title", "Přes konec sezóny",
+                "startsAt", "2027-06-30T21:00:00Z",
+                "endsAt", "2027-06-30T22:00:01Z"));
+        assertField(admin.post("/events", training, 400), "schedule.startsAt");
+        training.put("schedule", Map.of(
+                "title", "Konec sezóny",
+                "startsAt", "2027-06-30T21:00:00Z",
+                "endsAt", "2027-06-30T22:00:00Z"));
+        admin.post("/events", training, 201);
+        training.put("schedule", Map.of(
+                "title", "Nulová délka",
+                "startsAt", "2026-10-27T15:00:00Z",
+                "endsAt", "2026-10-27T15:00:00Z"));
+        assertField(admin.post("/events", training, 400), "schedule.endsAt");
+        training.put("schedule", Map.of(
+                "title", "Pozdní uzávěrka",
+                "startsAt", "2026-10-27T15:00:00Z",
+                "endsAt", "2026-10-27T16:00:00Z",
+                "availabilityDeadline", "2026-10-27T15:00:01Z"));
+        assertField(admin.post("/events", training, 400), "schedule.availabilityDeadline");
+        assertThat(admin.get("/events", 200).path("totalElements").asText()).isEqualTo("2");
+    }
+
+    @Test
+    void eventTeamsMustMatchTheSelectedSeasonAndExactClubSides() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID otherClub = team(football, "Hostující klubový tým", true);
+        UUID away = team(football, "Externí tým", false);
+        UUID format = format(football);
+        Map<String, Object> match = Map.of(
+                "matchFormatId", format, "homeTeamSeasonId", home, "awayTeamSeasonId", away);
+        assertField(admin.post("/events", body("TRAINING", List.of(home, home), null), 400),
+                "teamSeasonIds");
+        assertField(admin.post("/events", body("TRAINING", List.of(away), null), 400), "teamSeasonIds");
+        assertField(admin.post("/events", body("TRAINING", List.of(), null), 400), "teamSeasonIds");
+        assertField(admin.post("/events", body("TRAINING", List.of(home), match), 400), "match");
+        assertField(admin.post("/events", body("MATCH", List.of(home), null), 400), "match");
+        assertField(admin.post("/events", body("MATCH", List.of(home, otherClub), match), 400),
+                "teamSeasonIds");
+        var sameSide = new HashMap<>(match);
+        sameSide.put("awayTeamSeasonId", home);
+        assertField(admin.post("/events", body("MATCH", List.of(home), sameSide), 400),
+                "match.awayTeamSeasonId");
+
+        UUID previous = id("INSERT INTO seasons(id,name,starts_on,ends_on)"
+                + " VALUES (?,'Předchozí',DATE '2025-09-01',DATE '2026-07-01')");
+        var wrongSeason = body("TRAINING", List.of(home), null);
+        wrongSeason.put("seasonId", previous);
+        wrongSeason.put("schedule", Map.of(
+                "title", "Jiná sezóna",
+                "startsAt", "2025-10-27T15:00:00Z",
+                "endsAt", "2025-10-27T16:00:00Z"));
+        assertField(admin.post("/events", wrongSeason, 400), "teamSeasonIds");
+
+        var coach = coach(home);
+        coach.post("/events", body("TRAINING", List.of(), null), 403);
+        coach.post("/events", body("TRAINING", List.of(home, otherClub), null), 403);
+        assertThat(admin.get("/events", 200).path("totalElements").asText()).isEqualTo("0");
+        Map<String, Object> visitorMatch = Map.of(
+                "matchFormatId", format, "homeTeamSeasonId", away, "awayTeamSeasonId", home);
+        String visiting = create(coach, "MATCH", List.of(home), visitorMatch);
+        assertThat(coach.get(visiting, 200).path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo(home.toString());
+    }
+
+    @Test
+    void availabilityAtTheDefaultDeadlineAndCorrectionsAfterCompletionKeepAttendanceSeparate()
+            throws Exception {
+        UUID home = team(football, "Tým", true);
+        var coach = coach(home);
+        var member = account(person("Sportovec"), "USER", "STANDARD");
+        UUID player = player(member.person, home);
+        var request = body("TRAINING", List.of(home), null);
+        var withoutDeadline = new HashMap<>(schedule("Bez uzávěrky"));
+        withoutDeadline.remove("availabilityDeadline");
+        request.put("schedule", withoutDeadline);
+        String event = "/events/" + coach.post("/events", request, 201).path("event").path("id").asText();
+        coach.post(event + "/publish", version("0"), 200);
+        coach.post(event + "/publish", version("1"), 409);
+        coach.post(event + "/complete", version("1"), 409);
+        clock.at("2026-10-27T15:00:00Z");
+        String participant = event + "/participants/" + player;
+        var atStart = member.put(participant + "/availability",
+                Map.of("version", "0", "availability", "AVAILABLE"), 200);
+        assertThat(atStart.path("availability").asText()).isEqualTo("AVAILABLE");
+        coach.get(event + "/eligible-participants?teamSeasonId=" + home, 409);
+        coach.post(event + "/cancel", version("1"), 409);
+        assertField(coach.put(participant + "/attendance",
+                Map.of("version", "1", "attendance", "PRESENT", "played", true), 400), "played");
+        coach.put(participant + "/attendance", Map.of("version", "1", "attendance", "PRESENT"), 200);
+
+        clock.at("2026-10-27T16:00:00Z");
+        var completed = coach.post(event + "/complete", version("1"), 200);
+        assertThat(completed.path("event").path("status").asText()).isEqualTo("COMPLETED");
+        var correction = Map.of("version", "2", "attendance", "LATE");
+        coach.put(participant + "/attendance", correction, 403);
+        assertField(admin.put(participant + "/attendance", correction, 400), "reason");
+        admin.put(participant + "/attendance",
+                Map.of("version", "2", "attendance", "LATE", "reason", REASON), 200);
+        var corrected = admin.put(participant + "/availability", Map.of(
+                "version", "3", "availability", "UNAVAILABLE", "reason", REASON), 200);
+        assertThat(corrected.path("availability").asText()).isEqualTo("UNAVAILABLE");
+        assertThat(corrected.path("attendance").asText()).isEqualTo("LATE");
+        assertThat(jdbc.queryForList(
+                        "SELECT action FROM audit_log WHERE entity_key->>'id'=? AND action LIKE '%_CORRECTED'",
+                        String.class,
+                        event.substring("/events/".length())))
+                .containsExactlyInAnyOrder("EVENT_ATTENDANCE_CORRECTED", "EVENT_AVAILABILITY_CORRECTED");
+    }
+
+    @Test
     void matchEnforcesSportAndCompetitionThenRecordsAttendanceSeparately() throws Exception {
         UUID home = team(football, "Domácí", true);
         UUID away = team(football, "Hosté", false);
@@ -994,6 +1121,12 @@ class EventsTests {
         assertThat(admin.put(result + "/draft", proposal, 200)
                         .path("draft").path("statistics").size())
                 .isEqualTo(1);
+    }
+
+    private static void assertField(JsonNode error, String field) {
+        assertThat(error.path("code").asText()).isEqualTo("VALIDATION_ERROR");
+        assertThat(error.path("fieldErrors").valueStream().map(item -> item.path("field").asText()))
+                .containsExactly(field);
     }
 
     private static Map<String, Object> definition(
