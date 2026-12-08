@@ -375,6 +375,81 @@ class FeeTests {
     }
 
     @Test
+    void feeValidationRejectsInvalidAmountsCurrenciesTargetsAndPageBounds() throws Exception {
+        UUID member = person("Člen");
+        String due = "2026-12-05";
+        assertFeeField(admin.post("/fees", assessment(member, "0.00", "CZK", due), 400), "amount");
+        assertFeeField(admin.post("/fees", assessment(member, "10.10", "ZZZ", due), 400), "currency");
+        assertFeeField(admin.post("/fees", assessment(member, "10.10", "XXX", due), 400), "currency");
+        admin.post("/fees", assessment(UUID.randomUUID(), "10.10", "CZK", due), 404);
+        assertThat(admin.get("/fees?page=-1", 400).path("code").asText())
+                .isEqualTo("VALIDATION_ERROR");
+        assertThat(admin.get("/fees?size=0", 400).path("code").asText())
+                .isEqualTo("VALIDATION_ERROR");
+        assertThat(admin.get("/fees?size=101", 400).path("code").asText())
+                .isEqualTo("VALIDATION_ERROR");
+        assertThat(admin.get("/fees", 200).path("assessments").path("totalElements").asText())
+                .isEqualTo("0");
+
+        String fee = create(member, "10.10", "CZK", due);
+        var changed = admin.put(fee, edit(member, "20.20", "EUR", due, "0"), 200);
+        assertThat(changed.path("currency").asText()).isEqualTo("EUR");
+        assertThat(changed.path("balance").asText()).isEqualTo("20.20");
+        admin.post(fee + "/cancel", Map.of("assessmentVersion", "1"), 200);
+        assertThat(admin.put(fee, edit(member, "20.20", "EUR", due, "2"), 409).path("code").asText())
+                .isEqualTo("FEE_CANCELLED");
+        assertThat(admin.post(fee + "/payments", payment(UUID.randomUUID(), "1", "2"), 409)
+                        .path("code").asText()).isEqualTo("FEE_CANCELLED");
+        assertThat(admin.get(fee, 200).path("payments").size()).isZero();
+    }
+
+    @Test
+    void paymentRetriesPreserveReceiptIdentityAndRejectFutureOrZeroPayments() throws Exception {
+        UUID member = person("Člen");
+        UUID other = person("Jiný člen");
+        String due = "2026-12-05";
+        String fee = create(member, "100", "CZK", due);
+        String otherFee = create(other, "100", "CZK", due);
+        String payments = fee + "/payments";
+        UUID payment = UUID.randomUUID();
+        var receipt = new java.util.HashMap<>(payment(payment, "40", "0"));
+        receipt.put("paidOn", "2026-12-01");
+        assertFeeField(admin.post(payments, receipt, 400), "paidOn");
+        assertFeeField(admin.post(payments, payment(payment, "0", "0"), 400), "amount");
+        receipt.put("paidOn", "2026-11-29");
+        receipt.put("reference", "   ");
+        var recorded = admin.post(payments, receipt, 201);
+        assertThat(recorded.path("reference").isNull()).isTrue();
+        receipt.remove("reference");
+        assertThat(admin.post(payments, receipt, 200)).isEqualTo(recorded);
+        assertThat(admin.post(otherFee + "/payments", receipt, 409).path("code").asText())
+                .isEqualTo("PAYMENT_ID_CONFLICT");
+        receipt.put("paidOn", "2026-11-28");
+        assertThat(admin.post(payments, receipt, 409).path("code").asText())
+                .isEqualTo("PAYMENT_ID_CONFLICT");
+        receipt.put("paidOn", "2026-11-29");
+        receipt.put("reference", "Jiný doklad");
+        assertThat(admin.post(payments, receipt, 409).path("code").asText())
+                .isEqualTo("PAYMENT_ID_CONFLICT");
+        assertThat(admin.put(fee, edit(other, "100", "CZK", due, "1"), 409).path("code").asText())
+                .isEqualTo("FEE_IDENTITY_LOCKED");
+
+        String cancellation = "/payments/" + payment + "/cancel";
+        admin.post(cancellation, Map.of("assessmentVersion", "1", "cancellationReason", "Omyl"), 200);
+        assertThat(admin.post(cancellation, Map.of("assessmentVersion", "2", "cancellationReason", "Omyl"), 409)
+                        .path("code").asText()).isEqualTo("PAYMENT_CANCELLED");
+        var detail = admin.get(fee, 200);
+        assertThat(detail.path("payments").size()).isEqualTo(1);
+        assertThat(detail.path("assessment").path("balance").asText()).isEqualTo("100.00");
+    }
+
+    private static void assertFeeField(JsonNode error, String field) {
+        assertThat(error.path("code").asText()).isEqualTo("VALIDATION_ERROR");
+        assertThat(error.path("fieldErrors").valueStream().map(item -> item.path("field").asText()))
+                .containsExactly(field);
+    }
+
+    @Test
     void remindsAtPragueDateDeduplicatesAndCatchesUpAfterDowntime() throws Exception {
         Browser parent = account(person("Příjemce"), "USER", "STANDARD");
         Browser otherParent = account(person("Druhý zástupce"), "USER", "STANDARD");
