@@ -1,6 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.result;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
+import cz.jpmad.springprojecttemplate.api.FieldErrorResponse;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.Ending;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.Configuration;
@@ -72,6 +73,33 @@ class MatchScoreCalculatorTests {
                                         shootouts,
                                         null))
                 .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void directShootoutScoreMustApplyTheConfiguredBonusToTheDeclaredWinner() {
+        var format =
+                new Configuration(
+                        ScoreMode.SUM_SCORE, false, false, "Část", null, null, false, true, 1, 0, 3);
+        var awayWins = new ResultInput(Decision.REGULAR, Ending.SHOOTOUT, 2, 3, false, List.of());
+        assertThat(calculator.calculate(awayWins, format, null))
+                .isEqualTo(new Score(Decision.REGULAR, Ending.SHOOTOUT, 2, 3, false));
+
+        var wrongWinner =
+                new ResultInput(Decision.REGULAR, Ending.SHOOTOUT, 2, 3, true, List.of());
+        assertThatThrownBy(() -> calculator.calculate(wrongWinner, format, null))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        error -> assertThat(error.fieldErrors())
+                                .extracting(FieldErrorResponse::field)
+                                .containsExactly("result.homeScore"));
+        var missingWinner =
+                new ResultInput(Decision.REGULAR, Ending.SHOOTOUT, 2, 3, null, List.of());
+        assertThatThrownBy(() -> calculator.calculate(missingWinner, format, null))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        error -> assertThat(error.fieldErrors())
+                                .extracting(FieldErrorResponse::field)
+                                .containsExactly("result.shootoutWinnerHome"));
     }
 
     @Test

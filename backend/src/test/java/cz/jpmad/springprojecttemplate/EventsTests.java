@@ -820,7 +820,7 @@ class EventsTests {
                                 "minValue",
                                 "0")),
                 409);
-        admin.post(definitions + "/" + goalsId + "/versions", rename, 200);
+        var renamedGoals = admin.post(definitions + "/" + goalsId + "/versions", rename, 200);
         coach.put(
                 participant, Map.of("version", "1", "attendance", "PRESENT", "played", false), 200);
         assertThat(
@@ -881,13 +881,27 @@ class EventsTests {
                                         UUID.fromString(revision),
                                         UUID.fromString(goalsId)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+        admin.patch(
+                definitions + "/" + goalsId + "/active",
+                Map.of("version", renamedGoals.path("version").asText(), "active", false),
+                200);
+        var correctedDraft = admin.put(result + "/draft", draft("2", revision, REASON, 2, 0), 200);
+        String correction = correctedDraft.path("draft").path("id").asText();
+        assertThat(correction).isNotEqualTo(revision);
+        var corrected = admin.post(result + "/" + correction + "/confirm", matchVersion("3"), 200);
+        assertThat(corrected.path("active").path("statistics").valueStream()
+                        .filter(stat -> "Góly".equals(stat.path("name").asText()))
+                        .map(stat -> stat.path("value").path("integerValue").asText()))
+                .containsExactly("1");
+        assertThat(child.get(playerStats, 200).path("played").asText()).isEqualTo("1");
+
         admin.post(
                 result + "/annul",
                 Map.of(
                         "matchVersion",
-                        "2",
+                        "4",
                         "supersedesRevisionId",
-                        revision,
+                        correction,
                         "correctionReason",
                         REASON),
                 200);
