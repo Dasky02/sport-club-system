@@ -1,15 +1,20 @@
 package cz.jpmad.springprojecttemplate.service.competition;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
+import cz.jpmad.springprojecttemplate.api.FieldErrorResponse;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.*;
 import cz.jpmad.springprojecttemplate.repository.*;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -119,6 +124,47 @@ class MatchFormatServiceTests {
                         e -> assertThat(e.code()).isEqualTo("CONFIGURATION_LOCKED"));
         verify(formats, never()).update(any(), anyLong(), any(), any());
         verifyNoInteractions(audit);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("inconsistentConfigurations")
+    void inconsistentFormatIsRejectedBeforeMutation(
+            String scenario, Configuration candidate, String field) {
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> service.update(actor, id, new UpdateRequest("4", "Name", candidate)))
+                .satisfies(error -> assertThat(error.fieldErrors())
+                        .extracting(FieldErrorResponse::field)
+                        .containsExactly("configuration." + field));
+        verify(formats, never()).update(any(), anyLong(), any(), any());
+        verifyNoInteractions(audit);
+    }
+
+    static Stream<Arguments> inconsistentConfigurations() {
+        return Stream.of(
+                Arguments.of("set score requires a breakdown",
+                        new Configuration(ScoreMode.WON_PARTS, false, false, "Set", null, 2,
+                                false, false, 0, 0, 2), "scoreMode"),
+                Arguments.of("set score requires a win target",
+                        new Configuration(ScoreMode.WON_PARTS, false, true, "Set", null, null,
+                                false, false, 0, 0, 2), "scoreMode"),
+                Arguments.of("set score cannot end in a draw",
+                        new Configuration(ScoreMode.WON_PARTS, true, true, "Set", null, 2,
+                                false, false, 0, 0, 2), "scoreMode"),
+                Arguments.of("set score cannot add an overtime",
+                        new Configuration(ScoreMode.WON_PARTS, false, true, "Set", null, 2,
+                                true, false, 0, 0, 2), "scoreMode"),
+                Arguments.of("set score cannot have a shootout",
+                        new Configuration(ScoreMode.WON_PARTS, false, true, "Set", null, 2,
+                                false, true, 0, 0, 2), "scoreMode"),
+                Arguments.of("set score cannot have a fixed number of parts",
+                        new Configuration(ScoreMode.WON_PARTS, false, true, "Set", 3, 2,
+                                false, false, 0, 0, 2), "scoreMode"),
+                Arguments.of("sum of scores does not use a set win target",
+                        new Configuration(ScoreMode.SUM_SCORE, true, false, "Poločas", 2, 2,
+                                false, false, 0, 0, 3), "winsRequired"),
+                Arguments.of("shootout bonus requires shootouts",
+                        new Configuration(ScoreMode.SUM_SCORE, true, false, "Poločas", 2, null,
+                                false, false, 1, 0, 3), "shootoutWinnerBonus"));
     }
 
     @Test

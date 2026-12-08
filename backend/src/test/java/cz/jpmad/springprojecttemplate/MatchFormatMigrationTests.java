@@ -98,6 +98,11 @@ class MatchFormatMigrationTests {
             assertConstraint(
                     c, "UPDATE match_formats SET shootout_winner_bonus=1 WHERE id=?", format);
             assertConstraint(
+                    c,
+                    "UPDATE match_formats SET score_mode='WON_PARTS',wins_required=2,"
+                            + "allow_draw=FALSE,regulation_period_count=NULL WHERE id=?",
+                    format);
+            assertConstraint(
                     c, "UPDATE match_formats SET sport_id=? WHERE id=?", UUID.randomUUID(), format);
             execute(c, "UPDATE match_formats SET locked_at=CURRENT_TIMESTAMP WHERE id=?", format);
             execute(
