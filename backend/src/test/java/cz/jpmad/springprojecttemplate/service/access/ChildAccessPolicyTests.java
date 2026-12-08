@@ -66,6 +66,43 @@ class ChildAccessPolicyTests {
     }
 
     @Test
+    void childCanUseExactConversationRoutesWithoutGainingAdministrativeWrites() {
+        String context = UUID.randomUUID().toString();
+        String participant = UUID.randomUUID().toString();
+        for (String path : List.of(
+                "/conversations",
+                "/conversations/teams",
+                "/conversations/teams/" + context + "/candidates",
+                "/conversations/" + context,
+                "/conversations/" + context + "/messages",
+                "/conversations/" + context + "/candidates")) {
+            assertThat(ChildAccessPolicy.allowedRequest("GET", path)).as("GET %s", path).isTrue();
+        }
+        for (String path : List.of(
+                "/conversations",
+                "/conversations/" + context + "/messages",
+                "/conversations/" + context + "/participants")) {
+            assertThat(ChildAccessPolicy.allowedRequest("POST", path)).as("POST %s", path).isTrue();
+        }
+        String removeParticipant = "/conversations/" + context + "/participants/" + participant;
+        assertThat(ChildAccessPolicy.allowedRequest("DELETE", removeParticipant)).isTrue();
+        assertThat(ChildAccessPolicy.allowedRequest("DELETE", "/conversations/" + context)).isFalse();
+        assertThat(ChildAccessPolicy.allowedRequest("PATCH", removeParticipant)).isFalse();
+        assertThat(ChildAccessPolicy.allowedRequest("GET", "/conversations/" + context + "/audit"))
+                .isFalse();
+    }
+
+    @Test
+    void publicDocumentationAndAuthenticationHaveOnlyTheirExpectedMethods() {
+        assertThat(ChildAccessPolicy.allowedRequest("GET", "/v3/api-docs")).isTrue();
+        assertThat(ChildAccessPolicy.allowedRequest("GET", "/swagger-ui/index.html")).isTrue();
+        assertThat(ChildAccessPolicy.allowedRequest("POST", "/auth/login")).isTrue();
+        assertThat(ChildAccessPolicy.allowedRequest("POST", "/auth/register")).isTrue();
+        assertThat(ChildAccessPolicy.allowedRequest("POST", "/v3/api-docs")).isFalse();
+        assertThat(ChildAccessPolicy.allowedRequest("DELETE", "/auth/login")).isFalse();
+    }
+
+    @Test
     void financialRuleIsIndependentOfOwnershipAndRole() {
         var child = new User();
         child.setAccountType(AccountType.CHILD);
@@ -76,6 +113,7 @@ class ChildAccessPolicyTests {
                 .doesNotThrowAnyException();
         assertThat(ChildAccessPolicy.isFinancialNotification("FEE_DUE_SOON")).isTrue();
         assertThat(ChildAccessPolicy.isFinancialNotification("FEE_OVERDUE")).isTrue();
+        assertThat(ChildAccessPolicy.isFinancialNotification("FEE_UNDELIVERABLE")).isTrue();
         assertThat(ChildAccessPolicy.isFinancialNotification("EVENT_CREATED")).isFalse();
         assertThat(
                         ChildAccessPolicy.isFinancialPath(
