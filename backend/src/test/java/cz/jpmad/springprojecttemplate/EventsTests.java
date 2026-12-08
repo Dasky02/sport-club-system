@@ -827,6 +827,59 @@ class EventsTests {
     }
 
     @Test
+    void matchPartsReplaceEarlierDraftPartsAndOpenCorrectionProtectsOfficialResult()
+            throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        String event = create(
+                admin,
+                "MATCH",
+                List.of(home),
+                Map.of("matchFormatId", format(football), "homeTeamSeasonId", home,
+                        "awayTeamSeasonId", away));
+        String result = resultPath(event);
+        var firstPart = Map.of("phase", "REGULATION", "homeScore", 1, "awayScore", 0);
+        var secondPart = Map.of("phase", "REGULATION", "homeScore", 2, "awayScore", 1);
+        var input = new HashMap<>(Map.<String, Object>of(
+                "matchVersion", "0",
+                "result", Map.of("decision", "REGULAR", "ending", "REGULATION",
+                        "parts", List.of(firstPart, secondPart))));
+        admin.put(result + "/draft", input, 409);
+        admin.post(event + "/publish", version("0"), 200);
+        admin.put(result + "/draft", input, 409);
+        clock.at("2026-10-27T16:00:00Z");
+        assertField(admin.get(result + "?page=-1", 400), "page");
+        assertField(admin.get(result + "?size=0", 400), "size");
+
+        var draft = admin.put(result + "/draft", input, 200).path("draft");
+        String revision = draft.path("id").asText();
+        assertThat(draft.path("score").path("homeScore").asInt()).isEqualTo(3);
+        input.put("matchVersion", "1");
+        input.put("result", Map.of("decision", "REGULAR", "ending", "REGULATION",
+                "parts", List.of(secondPart)));
+        var edited = admin.put(result + "/draft", input, 200).path("draft");
+        assertThat(edited.path("id").asText()).isEqualTo(revision);
+        assertThat(edited.path("parts").size()).isEqualTo(1);
+        assertThat(edited.path("score").path("homeScore").asInt()).isEqualTo(2);
+        admin.post(result + "/" + UUID.randomUUID() + "/confirm", matchVersion("2"), 404);
+        var official =
+                admin.post(result + "/" + revision + "/confirm", matchVersion("2"), 200).path("active");
+        assertThat(official.path("id").asText()).isEqualTo(revision);
+        assertThat(official.path("parts").get(0).path("awayScore").asInt()).isEqualTo(1);
+        assertThat(official.path("score").path("homeScore").asInt()).isEqualTo(2);
+
+        var correction = admin.put(result + "/draft", draft("3", revision, REASON, 3, 1), 200);
+        assertThat(admin.post(result + "/annul", Map.of(
+                        "matchVersion", "4", "supersedesRevisionId", revision,
+                        "correctionReason", REASON), 409).path("code").asText())
+                .isEqualTo("STATE_CONFLICT");
+        String correctionId = correction.path("draft").path("id").asText();
+        var afterDiscard = admin.send("DELETE", result + "/" + correctionId, matchVersion("4"), 200);
+        assertThat(afterDiscard.path("active")).isEqualTo(official);
+        assertThat(afterDiscard.path("draft").isNull()).isTrue();
+    }
+
+    @Test
     void statisticsHonorParticipationTypeScopeAndTheHistoricalDefinitionVersion() throws Exception {
         UUID home = team(football, "Klubový tým", true);
         UUID away = team(football, "Externí tým", false);
