@@ -382,6 +382,57 @@ class GuardiansAndChildAccountsTests {
     }
 
     @Test
+    void convertingStandardPlayerToChildRequiresActivationAndRepeatsKeepTheNewSession()
+            throws Exception {
+        var admin = admin();
+        var parent = account(true);
+        String player = player(admin, "Converted");
+        var athlete = createAccount(admin, personOf(player), "STANDARD");
+        var oldSession = athlete.loginCopy();
+        String path = "/admin/users/" + athlete.id;
+        error(admin.post(path + "/activate", WHY), 409, "STATE_CONFLICT");
+        grant(admin, player, parent.person());
+        var converted = admin.patch(path + "/account-type", with("accountType", "CHILD"));
+        ok(converted, 200);
+        assertThat(json(converted).path("accountType").asText()).isEqualTo("CHILD");
+        assertThat(json(converted).path("enabled").asBoolean()).isFalse();
+        error(oldSession.get("/auth/me"), 401, "UNAUTHORIZED");
+        activate(admin, athlete);
+        var activeSession = athlete.loginCopy();
+        ok(admin.patch(path + "/account-type", with("accountType", "CHILD")), 200);
+        ok(admin.patch(path + "/role", with("role", "USER")), 200);
+        activate(admin, athlete);
+        ok(activeSession.get("/auth/me"), 200);
+        error(oldSession.get("/auth/me"), 401, "UNAUTHORIZED");
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM audit_log WHERE entity_key->>'id'=?"
+                                + " AND action='CHILD_ACCOUNT_ACTIVATED'",
+                        Long.class,
+                        athlete.id))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void duplicateUsernameOrPersonCannotCreateAnotherAccount() throws Exception {
+        var admin = admin();
+        String person = personOf(player(admin, "Existing"));
+        var existing = createAccount(admin, person, "STANDARD");
+        String otherPerson = personOf(player(admin, "Candidate"));
+        error(admin.post("/admin/users", Map.of(
+                "personId", otherPerson,
+                "username", existing.username,
+                "password", "test-password",
+                "accountType", "STANDARD")), 409, "DUPLICATE_RESOURCE");
+        error(admin.post("/admin/users", Map.of(
+                "personId", person,
+                "username", "different-" + UUID.randomUUID(),
+                "password", "test-password",
+                "accountType", "STANDARD")), 409, "DUPLICATE_RESOURCE");
+        assertThat(json(admin.get("/admin/users")).path("totalElements").asText()).isEqualTo("2");
+        assertThat(existing.loginCopy().person()).isEqualTo(person);
+    }
+
+    @Test
     void guardianCyclesReasonValidationCsrfAndFailedAuditWritesAreControlled() throws Exception {
         var a = admin();
         String one = player(a, "AdultOne"), two = player(a, "AdultTwo");
