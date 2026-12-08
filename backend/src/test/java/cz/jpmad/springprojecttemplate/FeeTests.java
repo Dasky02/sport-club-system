@@ -343,6 +343,38 @@ class FeeTests {
     }
 
     @Test
+    void administrativeFeePagesPreserveCancelledHistoryWithoutCountingItInCurrencyTotals()
+            throws Exception {
+        UUID member = person("Člen");
+        String partlyPaid = create(member, "10.10", "CZK", "2026-12-05");
+        String euro = create(person("Druhý člen"), "2.20", "EUR", "2026-12-01");
+        String cancelled = create(member, "50", "CZK", "2026-12-10");
+        admin.post(partlyPaid + "/payments", payment(UUID.randomUUID(), "1.15", "0"), 201);
+        admin.post(cancelled + "/cancel", Map.of("assessmentVersion", "0"), 200);
+
+        var first = admin.get("/fees?size=1", 200);
+        var second = admin.get("/fees?page=1&size=1", 200);
+        var third = admin.get("/fees?page=2&size=1", 200);
+        assertThat(first.path("assessments").path("totalElements").asText()).isEqualTo("3");
+        assertThat(first.path("assessments").path("items").size()).isEqualTo(1);
+        var cancelledRow = first.path("assessments").path("items").get(0);
+        assertThat("/fees/" + cancelledRow.path("id").asText()).isEqualTo(cancelled);
+        assertThat(cancelledRow.path("status").asText()).isEqualTo("CANCELLED");
+        assertThat("/fees/" + second.path("assessments").path("items").get(0).path("id").asText())
+                .isEqualTo(partlyPaid);
+        assertThat("/fees/" + third.path("assessments").path("items").get(0).path("id").asText())
+                .isEqualTo(euro);
+
+        var totals = first.path("totals");
+        assertThat(totals.size()).isEqualTo(2);
+        assertThat(totals.get(0).path("currency").asText()).isEqualTo("CZK");
+        assertThat(totals.get(0).path("balance").asText()).isEqualTo("8.95");
+        assertThat(totals.get(1).path("currency").asText()).isEqualTo("EUR");
+        assertThat(totals.get(1).path("balance").asText()).isEqualTo("2.20");
+        assertThat(third.path("totals")).isEqualTo(totals);
+    }
+
+    @Test
     void remindsAtPragueDateDeduplicatesAndCatchesUpAfterDowntime() throws Exception {
         Browser parent = account(person("Příjemce"), "USER", "STANDARD");
         Browser otherParent = account(person("Druhý zástupce"), "USER", "STANDARD");
