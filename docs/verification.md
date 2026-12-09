@@ -1,5 +1,27 @@
 # Ověření projektu
 
+## 8. 12. 2026 — Hraniční větve backendu
+
+- Úplné Maven `verify` na `c58fefb` prošlo se **187 testy**, včetně sestavení JAR. Žádný test neselhal ani se nepřeskočil. Běh použil Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. Změny od `9a1342a` rozšiřují testy.
+- Pokrytí řádků Java vzrostlo z **94,69 % (4 122 / 4 353)** na **96,37 % (4 195 / 4 353)** a pokrytí větví z **78,14 % (1 362 / 1 743)** na **86,63 % (1 510 / 1 743)**. Validace hodnot statistik a pravidla přístupu CHILD dosáhly **100 % větví**. Měření používá stejný rozsah tříd jako předchozí běh.
+- Mezi **233 nevykonanými větvemi** jsou i obrany proti stavům, které databáze nedovolí. [Databázové pravidlo formátu](../backend/src/main/resources/db/migration/V5__match_formats.sql) vynucuje povinné části pro `WON_PARTS`, takže [kalkulačka skóre](../backend/src/main/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculator.java) s uloženým formátem nemůže vyhodnotit `WON_PARTS` zároveň s `periodsRequired=false`. [Migrační test](../backend/src/test/java/cz/jpmad/springprojecttemplate/MatchFormatMigrationTests.java) ověřil odmítnutí tohoto stavu. [Databázový trigger V3](../backend/src/main/resources/db/migration/V3__teams_seasons_and_memberships.sql) také brání vzniku hráčského profilu bez data narození i jeho pozdějšímu smazání z osoby hráče.
+
+## 8. 12. 2026 — Rozšíření backendových regresních testů
+
+- Na větvi `refactor/backend-readability` prošlo úplné Maven `verify` se **107 testy** na `67e94d1` a se **116 testy** na `9a1342a`. Oba běhy použily Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. V obou bězích se sestavil JAR a žádný test neselhal ani se nepřeskočil.
+- Mezi změřenými revizemi se změnily pouze testy. Pokrytí řádků Java vzrostlo z **90,99 % (3 961 / 4 353)** na **94,69 % (4 122 / 4 353)** a pokrytí větví ze **75,62 % (1 318 / 1 743)** na **78,14 % (1 362 / 1 743)**. Report nově zaznamenal pokrytí u 18 dříve nepokrytých metod REST controllerů. Na konci běhu měl pokrytí každý obslužný handler v reportu.
+- Scénáře pokrývají členství a správní výpisy, přístup k detailu účtu a soutěže, životní cyklus události a účasti, historii a aktivaci statistické definice, opravu zápisu s historickou statistikou, bonus za nájezdy a finanční součty bez zrušených předpisů. Rozsah scénářů vychází z T11 a navazuje na R01–R03, R06–R07, R10, R12–R14 a R16. [Mapa testů](test-coverage.md)
+
+## 8. 12. 2026 — Interní refaktor backendu
+
+- Na větvi `refactor/backend-readability` prošlo `mvnw.cmd -B -ntp clean verify` na Java 17 se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. HTTP testy ověřily sportovní i finanční schránku, týmová členství a přístupy účtů.
+- Dokument `/api/v3/api-docs` se proti revizi `d9c9afd` shodoval po sjednocení náhodně přiděleného portu testovacího serveru. Shodovalo se **103 cest, 132 operací a 159 schémat**, včetně všech `operationId`.
+
+## 7. 12. 2026 — Čitelnost backendu
+
+- Na revizi `b0de29e` a ve větvi `refactor/backend-readability` se na Temurin Java 17.0.21 porovnaly výstupy čisté kompilace. Po odebrání ladicích tabulek se všech **265 produkčních a 45 testovacích tříd** shodovalo bajt po bajtu, včetně instrukcí, anotací a řetězců SQL.
+- Před úpravou i po ní prošlo `mvnw.cmd -B -ntp clean verify -Dmaven.compiler.debug=false` se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. Prošla kontrola veřejného obsahu i `git diff --check`.
+
 ## 3. 12. 2026 — Integrace P7 do main
 
 - Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.

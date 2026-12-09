@@ -20,40 +20,62 @@ public class MatchResultController {
     private final MatchResultService results;
 
     @GetMapping
-    @Operation(summary = "Vrátí aktivní výsledek a stránku historie viditelného zápasu",
+    @Operation(
+            summary = "Vrátí aktivní výsledek a stránku historie viditelného zápasu",
             description = "V rozsahu kalendáře. Editační stav a návrh vidí jen správce akce.")
-    public ResultHistory history(@AuthenticationPrincipal User user, @PathVariable UUID eventId,
-                                 @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    public ResultHistory history(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID eventId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         return results.history(user.getId(), eventId, page, size);
     }
 
     @PutMapping("/draft")
-    @Operation(summary = "Uloží návrh výsledku s očekávanou verzí zápasu",
-            description = "Vyžaduje oprávnění ke správě zápasu a CSRF. Oprava navazuje na poslední konečnou revizi.")
-    public ResultHistory save(@AuthenticationPrincipal User user, @PathVariable UUID eventId, @Valid @RequestBody SaveDraft request) {
+    @Operation(
+            summary = "Uloží návrh výsledku s očekávanou verzí zápasu",
+            description =
+                    "Vyžaduje oprávnění ke správě zápasu a CSRF. Oprava navazuje na poslední"
+                        + " konečnou revizi.")
+    public ResultHistory save(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID eventId,
+            @Valid @RequestBody SaveDraft request) {
         return results.save(user.getId(), eventId, request);
     }
 
     @PostMapping("/{revisionId}/confirm")
-    @Operation(summary = "Potvrdí návrh a uloží neměnný snímek účasti",
+    @Operation(
+            summary = "Potvrdí návrh a uloží neměnný snímek účasti",
             description = "Vyžaduje oprávnění ke správě zápasu, aktuální verzi a CSRF.")
-    public ResultHistory confirm(@AuthenticationPrincipal User user, @PathVariable UUID eventId, @PathVariable UUID revisionId,
-                                 @Valid @RequestBody MatchVersion request) {
+    public ResultHistory confirm(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID eventId,
+            @PathVariable UUID revisionId,
+            @Valid @RequestBody MatchVersion request) {
         return results.confirm(user.getId(), eventId, revisionId, request);
     }
 
     @DeleteMapping("/{revisionId}")
-    @Operation(summary = "Zahodí návrh výsledku",
+    @Operation(
+            summary = "Zahodí návrh výsledku",
             description = "Vyžaduje oprávnění ke správě zápasu, aktuální verzi v JSON těle a CSRF.")
-    public ResultHistory discard(@AuthenticationPrincipal User user, @PathVariable UUID eventId, @PathVariable UUID revisionId,
-                                 @Valid @RequestBody MatchVersion request) {
+    public ResultHistory discard(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID eventId,
+            @PathVariable UUID revisionId,
+            @Valid @RequestBody MatchVersion request) {
         return results.discard(user.getId(), eventId, revisionId, request);
     }
 
     @PostMapping("/annul")
-    @Operation(summary = "Anuluje aktivní výsledek novou revizí",
+    @Operation(
+            summary = "Anuluje aktivní výsledek novou revizí",
             description = "Vyžaduje oprávnění ke správě zápasu, důvod, aktuální verzi a CSRF.")
-    public ResultHistory annul(@AuthenticationPrincipal User user, @PathVariable UUID eventId, @Valid @RequestBody Annul request) {
+    public ResultHistory annul(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID eventId,
+            @Valid @RequestBody Annul request) {
         return results.annul(user.getId(), eventId, request);
     }
 }

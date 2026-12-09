@@ -56,14 +56,18 @@ public class FeeService {
 
     private Overview overviewFor(UUID person, int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Zkontrolujte parametry stránkování.");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "VALIDATION_ERROR",
+                    "Zkontrolujte parametry stránkování.");
         }
         return fees.overview(person, page, size);
     }
 
     public Detail detail(UUID actor, UUID id) {
         User user = reader(actor);
-        return new Detail(fees.assessment(id, user), fees.payments(id, user.getRole() == Role.ADMIN));
+        return new Detail(
+                fees.assessment(id, user), fees.payments(id, user.getRole() == Role.ADMIN));
     }
 
     public Payment payment(UUID actor, UUID id) {
@@ -101,9 +105,12 @@ public class FeeService {
         requireOpen(prior);
         AssessmentRequest request = edit.assessment();
         BigDecimal amount = validateAssessment(request);
-        if (prior.hasPayments() && (!prior.personId().equals(request.personId()) || !prior.seasonId().equals(request.seasonId())
-                || !prior.currency().equals(request.currency()))) {
-            throw conflict("FEE_IDENTITY_LOCKED", "Osoba, sezóna a měna se po první úhradě nemění.");
+        if (prior.hasPayments()
+                && (!prior.personId().equals(request.personId())
+                        || !prior.seasonId().equals(request.seasonId())
+                        || !prior.currency().equals(request.currency()))) {
+            throw conflict(
+                    "FEE_IDENTITY_LOCKED", "Osoba, sezóna a měna se po první úhradě nemění.");
         }
         if (amount.compareTo(new BigDecimal(prior.paidAmount())) < 0) {
             throw conflict("FEE_BELOW_PAID_AMOUNT", "Předpis nemůže být nižší než platné úhrady.");
@@ -130,12 +137,17 @@ public class FeeService {
         User admin = writer(actor);
         Assessment assessment = fees.assessment(id, admin);
         BigDecimal amount = new BigDecimal(request.amount());
-        String reference = request.reference() == null || request.reference().isBlank() ? null : request.reference().strip();
+        String reference =
+                request.reference() == null || request.reference().isBlank()
+                        ? null
+                        : request.reference().strip();
         var existingPayment = fees.payment(request.id(), true);
         if (existingPayment.isPresent()) {
             Payment existing = existingPayment.get();
-            if (!id.equals(existing.assessmentId()) || amount.compareTo(new BigDecimal(existing.amount())) != 0
-                    || !request.paidOn().equals(existing.paidOn()) || !Objects.equals(reference, existing.reference())) {
+            if (!id.equals(existing.assessmentId())
+                    || amount.compareTo(new BigDecimal(existing.amount())) != 0
+                    || !request.paidOn().equals(existing.paidOn())
+                    || !Objects.equals(reference, existing.reference())) {
                 throw conflict("PAYMENT_ID_CONFLICT", "Stejné ID úhrady už patří jinému zápisu.");
             }
             return new PaymentResult(existing, false);
@@ -145,7 +157,8 @@ public class FeeService {
         requireOpen(assessment);
         requirePositive(amount);
         if (request.paidOn().isAfter(LocalDate.now(clock.withZone(CLUB_ZONE)))) {
-            throw ApiException.invalidField("paidOn", "Datum přijetí platby nesmí být v budoucnosti.");
+            throw ApiException.invalidField(
+                    "paidOn", "Datum přijetí platby nesmí být v budoucnosti.");
         }
         if (amount.compareTo(new BigDecimal(assessment.balance())) > 0) {
             throw conflict("FEE_OVERPAYMENT", "Úhrada přesahuje zbývající zůstatek.");
@@ -189,19 +202,26 @@ public class FeeService {
         return fees.payment(id, admin).orElseThrow(NoSuchElementException::new);
     }
 
-    private OffsetDateTime now() { return clock.instant().atOffset(ZoneOffset.UTC); }
+    private OffsetDateTime now() {
+        return clock.instant().atOffset(ZoneOffset.UTC);
+    }
 
     private static void requirePositive(BigDecimal amount) {
-        if (amount.signum() <= 0) throw ApiException.invalidField("amount", "Částka musí být větší než nula.");
+        if (amount.signum() <= 0) {
+            throw ApiException.invalidField("amount", "Částka musí být větší než nula.");
+        }
     }
 
     private static void requireOpen(Assessment assessment) {
-        if (assessment.status() == Status.CANCELLED) throw conflict("FEE_CANCELLED", "Předpis byl zrušen.");
+        if (assessment.status() == Status.CANCELLED) {
+            throw conflict("FEE_CANCELLED", "Předpis byl zrušen.");
+        }
     }
 
     private static void checkVersion(Assessment assessment, String version) {
         if (!assessment.version().equals(version)) {
-            throw conflict("STALE_VERSION", "Předpis se mezitím změnil. Načtěte jeho aktuální stav.");
+            throw conflict(
+                    "STALE_VERSION", "Předpis se mezitím změnil. Načtěte jeho aktuální stav.");
         }
     }
 

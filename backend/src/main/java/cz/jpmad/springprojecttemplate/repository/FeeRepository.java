@@ -24,13 +24,15 @@ import java.util.UUID;
 public class FeeRepository {
     private final NamedParameterJdbcTemplate jdbc;
 
-    static final String MEMBER_OR_GUARDIAN = """
+    static final String MEMBER_OR_GUARDIAN =
+            """
             (u.person_id=f.person_id OR EXISTS (
                 SELECT 1 FROM player_profiles pp JOIN guardian_links g ON g.player_id=pp.id
                 WHERE pp.person_id=f.person_id AND g.guardian_person_id=u.person_id AND g.revoked_at IS NULL
             ))
             """;
-    private static final String ASSESSMENTS = """
+    private static final String ASSESSMENTS =
+            """
             FROM fee_assessments f JOIN persons p ON p.id=f.person_id JOIN seasons s ON s.id=f.season_id
             CROSS JOIN LATERAL (
                 SELECT coalesce(sum(amount) FILTER (WHERE cancelled_at IS NULL), 0.00) AS paid,
@@ -38,117 +40,229 @@ public class FeeRepository {
                 FROM fee_payments WHERE fee_assessment_id=f.id
             ) pay
             """;
-    private static final String SELECT_ASSESSMENT = """
+    private static final String SELECT_ASSESSMENT =
+            """
             SELECT f.*, p.first_name || ' ' || p.last_name AS person_name, s.name AS season_name, pay.*,
                    CASE WHEN f.cancelled THEN 0.00 ELSE f.amount-pay.paid END AS balance,
                    CASE WHEN f.cancelled THEN 'CANCELLED' WHEN pay.paid=f.amount THEN 'PAID'
                         WHEN pay.paid>0 THEN 'PARTIALLY_PAID' ELSE 'UNPAID' END AS status
             """;
-    private static final RowMapper<Assessment> ASSESSMENT = (r, i) -> new Assessment(
-            id(r,"id"), r.getString("version"), id(r,"person_id"), r.getString("person_name"),
-            id(r,"season_id"), r.getString("season_name"), r.getString("title"), money(r,"amount"),
-            r.getString("currency"), day(r,"due_on"), money(r,"paid"), money(r,"balance"),
-            Status.valueOf(r.getString("status")), r.getBoolean("has_history"));
+    private static final RowMapper<Assessment> ASSESSMENT =
+            (r, i) ->
+                    new Assessment(
+                            id(r, "id"),
+                            r.getString("version"),
+                            id(r, "person_id"),
+                            r.getString("person_name"),
+                            id(r, "season_id"),
+                            r.getString("season_name"),
+                            r.getString("title"),
+                            money(r, "amount"),
+                            r.getString("currency"),
+                            day(r, "due_on"),
+                            money(r, "paid"),
+                            money(r, "balance"),
+                            Status.valueOf(r.getString("status")),
+                            r.getBoolean("has_history"));
 
-    private static UUID id(ResultSet row, String column) throws SQLException { return row.getObject(column, UUID.class); }
-    private static String money(ResultSet row, String column) throws SQLException { return row.getBigDecimal(column).toPlainString(); }
-    private static LocalDate day(ResultSet row, String column) throws SQLException { return row.getObject(column, LocalDate.class); }
-    private static OffsetDateTime time(ResultSet row, String column) throws SQLException { return row.getObject(column, OffsetDateTime.class); }
-    private static MapSqlParameterSource fee(UUID id) { return new MapSqlParameterSource("fee", id); }
+    private static UUID id(ResultSet row, String column) throws SQLException {
+        return row.getObject(column, UUID.class);
+    }
+
+    private static String money(ResultSet row, String column) throws SQLException {
+        return row.getBigDecimal(column).toPlainString();
+    }
+
+    private static LocalDate day(ResultSet row, String column) throws SQLException {
+        return row.getObject(column, LocalDate.class);
+    }
+
+    private static OffsetDateTime time(ResultSet row, String column) throws SQLException {
+        return row.getObject(column, OffsetDateTime.class);
+    }
+
+    private static MapSqlParameterSource fee(UUID id) {
+        return new MapSqlParameterSource("fee", id);
+    }
 
     public Overview overview(UUID person, int page, int size) {
         String scope = person == null ? "" : " WHERE f.person_id=:person";
-        var params = new MapSqlParameterSource("person", person).addValue("limit", size).addValue("offset", (long) page * size);
-        long count = jdbc.queryForObject("SELECT count(*) FROM fee_assessments f" + scope, params, Long.class);
-        var items = jdbc.query(SELECT_ASSESSMENT + ASSESSMENTS + scope + " ORDER BY f.due_on DESC, f.id LIMIT :limit OFFSET :offset",
-                params, ASSESSMENT);
-        var totals = jdbc.query("""
-                SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(f.amount-pay.paid) AS balance
-                """ + ASSESSMENTS + " WHERE NOT f.cancelled" + (person == null ? "" : " AND f.person_id=:person")
-                + " GROUP BY f.currency ORDER BY f.currency", params,
-                (r, i) -> new CurrencyTotal(r.getString("currency"), money(r,"amount"), money(r,"paid"), money(r,"balance")));
+        var params =
+                new MapSqlParameterSource("person", person)
+                        .addValue("limit", size)
+                        .addValue("offset", (long) page * size);
+        long count =
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM fee_assessments f" + scope, params, Long.class);
+        var items =
+                jdbc.query(
+                        SELECT_ASSESSMENT
+                                + ASSESSMENTS
+                                + scope
+                                + " ORDER BY f.due_on DESC, f.id LIMIT :limit OFFSET :offset",
+                        params,
+                        ASSESSMENT);
+        var totals =
+                jdbc.query(
+                        """
+                        SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(f.amount-pay.paid) AS balance
+                        """
+                                + ASSESSMENTS
+                                + " WHERE NOT f.cancelled"
+                                + (person == null ? "" : " AND f.person_id=:person")
+                                + " GROUP BY f.currency ORDER BY f.currency",
+                        params,
+                        (r, i) ->
+                                new CurrencyTotal(
+                                        r.getString("currency"),
+                                        money(r, "amount"),
+                                        money(r, "paid"),
+                                        money(r, "balance")));
         return new Overview(new Page<>(items, page, size, count), totals);
     }
 
     public UUID childPerson(UUID guardian, UUID player) {
-        return jdbc.query("""
-                SELECT pp.person_id FROM player_profiles pp JOIN guardian_links g ON g.player_id=pp.id
-                WHERE pp.id=:player AND g.guardian_person_id=:guardian AND g.revoked_at IS NULL
-                """, new MapSqlParameterSource("guardian", guardian).addValue("player", player),
-                (r, i) -> id(r,"person_id")).stream().findFirst().orElseThrow(NoSuchElementException::new);
+        return jdbc
+                .query(
+                        """
+                        SELECT pp.person_id FROM player_profiles pp JOIN guardian_links g ON g.player_id=pp.id
+                        WHERE pp.id=:player AND g.guardian_person_id=:guardian AND g.revoked_at IS NULL
+                        """,
+                        new MapSqlParameterSource("guardian", guardian).addValue("player", player),
+                        (r, i) -> id(r, "person_id"))
+                .stream()
+                .findFirst()
+                .orElseThrow(NoSuchElementException::new);
     }
 
     public Assessment assessment(UUID feeId, User user) {
-        return jdbc.query(SELECT_ASSESSMENT + ASSESSMENTS + """
-                JOIN users u ON u.id=:actor WHERE f.id=:fee AND (u.role='ADMIN' OR
-                """ + MEMBER_OR_GUARDIAN + ")",
-                fee(feeId).addValue("actor", user.getId()), ASSESSMENT)
-                .stream().findFirst().orElseThrow(NoSuchElementException::new);
+        return jdbc
+                .query(
+                        SELECT_ASSESSMENT
+                                + ASSESSMENTS
+                                + """
+                                        JOIN users u ON u.id=:actor WHERE f.id=:fee AND (u.role='ADMIN' OR
+                                        """
+                                + MEMBER_OR_GUARDIAN
+                                + ")",
+                        fee(feeId).addValue("actor", user.getId()),
+                        ASSESSMENT)
+                .stream()
+                .findFirst()
+                .orElseThrow(NoSuchElementException::new);
     }
 
     public boolean validTarget(UUID person, UUID season) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS(SELECT 1 FROM persons WHERE id=:person)
-                    AND EXISTS(SELECT 1 FROM seasons WHERE id=:season)
-                """, new MapSqlParameterSource("person", person).addValue("season", season), Boolean.class));
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        SELECT EXISTS(SELECT 1 FROM persons WHERE id=:person)
+                            AND EXISTS(SELECT 1 FROM seasons WHERE id=:season)
+                        """,
+                        new MapSqlParameterSource("person", person).addValue("season", season),
+                        Boolean.class));
     }
 
     public void create(UUID feeId, UUID actor, AssessmentRequest request, BigDecimal amount) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO fee_assessments(id, person_id, season_id, title, amount, currency, due_on, created_by)
                 VALUES (:fee, :person, :season, :title, :amount, :currency, :due, :actor)
-                """, assessmentArgs(feeId, request, amount).addValue("actor", actor));
+                """,
+                assessmentArgs(feeId, request, amount).addValue("actor", actor));
     }
 
     public void edit(UUID feeId, AssessmentRequest request, BigDecimal amount) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 UPDATE fee_assessments SET person_id=:person, season_id=:season, title=:title, amount=:amount,
                     currency=:currency, due_on=:due, version=version+1 WHERE id=:fee
-                """, assessmentArgs(feeId, request, amount));
+                """,
+                assessmentArgs(feeId, request, amount));
     }
 
-    private MapSqlParameterSource assessmentArgs(UUID feeId, AssessmentRequest r, BigDecimal amount) {
-        return fee(feeId).addValue("person", r.personId()).addValue("season", r.seasonId())
-                .addValue("title", r.title().strip()).addValue("amount", amount)
-                .addValue("currency", r.currency()).addValue("due", r.dueOn());
+    private MapSqlParameterSource assessmentArgs(
+            UUID feeId, AssessmentRequest r, BigDecimal amount) {
+        return fee(feeId)
+                .addValue("person", r.personId())
+                .addValue("season", r.seasonId())
+                .addValue("title", r.title().strip())
+                .addValue("amount", amount)
+                .addValue("currency", r.currency())
+                .addValue("due", r.dueOn());
     }
 
     public void cancel(UUID feeId) {
-        jdbc.update("UPDATE fee_assessments SET cancelled=true, version=version+1 WHERE id=:fee", fee(feeId));
+        jdbc.update(
+                "UPDATE fee_assessments SET cancelled=true, version=version+1 WHERE id=:fee",
+                fee(feeId));
     }
 
     private static RowMapper<Payment> paymentMapper(boolean admin) {
-        return (r, i) -> new Payment(id(r,"id"), id(r,"fee_assessment_id"), money(r,"amount"), day(r,"paid_on"),
-                admin ? r.getString("reference") : null, time(r,"recorded_at"), admin ? id(r,"recorded_by") : null,
-                time(r,"cancelled_at"), admin ? id(r,"cancelled_by") : null,
-                admin ? r.getString("cancellation_reason") : null);
+        return (r, i) ->
+                new Payment(
+                        id(r, "id"),
+                        id(r, "fee_assessment_id"),
+                        money(r, "amount"),
+                        day(r, "paid_on"),
+                        admin ? r.getString("reference") : null,
+                        time(r, "recorded_at"),
+                        admin ? id(r, "recorded_by") : null,
+                        time(r, "cancelled_at"),
+                        admin ? id(r, "cancelled_by") : null,
+                        admin ? r.getString("cancellation_reason") : null);
     }
 
     public List<Payment> payments(UUID feeId, boolean admin) {
-        return jdbc.query("SELECT * FROM fee_payments WHERE fee_assessment_id=:fee ORDER BY paid_on DESC, recorded_at DESC, id",
-                fee(feeId), paymentMapper(admin));
+        return jdbc.query(
+                "SELECT * FROM fee_payments WHERE fee_assessment_id=:fee ORDER BY paid_on DESC,"
+                    + " recorded_at DESC, id",
+                fee(feeId),
+                paymentMapper(admin));
     }
 
     public Optional<Payment> payment(UUID id, boolean admin) {
-        return jdbc.query("SELECT * FROM fee_payments WHERE id=:id", new MapSqlParameterSource("id", id),
-                paymentMapper(admin)).stream().findFirst();
+        return jdbc
+                .query(
+                        "SELECT * FROM fee_payments WHERE id=:id",
+                        new MapSqlParameterSource("id", id),
+                        paymentMapper(admin))
+                .stream()
+                .findFirst();
     }
 
-    public void record(UUID feeId, UUID actor, PaymentRequest request, BigDecimal amount, String reference, OffsetDateTime now) {
-        jdbc.update("""
+    public void record(
+            UUID feeId,
+            UUID actor,
+            PaymentRequest request,
+            BigDecimal amount,
+            String reference,
+            OffsetDateTime now) {
+        jdbc.update(
+                """
                 INSERT INTO fee_payments(id, fee_assessment_id, amount, paid_on, reference, recorded_at, recorded_by)
                 VALUES (:id, :fee, :amount, :paidOn, :reference, :now, :actor)
-                """, fee(feeId).addValue("id", request.id()).addValue("amount", amount).addValue("paidOn", request.paidOn())
-                .addValue("reference", reference).addValue("now", now).addValue("actor", actor));
+                """,
+                fee(feeId)
+                        .addValue("id", request.id())
+                        .addValue("amount", amount)
+                        .addValue("paidOn", request.paidOn())
+                        .addValue("reference", reference)
+                        .addValue("now", now)
+                        .addValue("actor", actor));
         bump(feeId);
     }
 
     public void cancelPayment(Payment payment, UUID actor, String reason, OffsetDateTime now) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 UPDATE fee_payments SET cancelled_at=greatest(recorded_at,:now), cancelled_by=:actor, cancellation_reason=:reason
                 WHERE id=:id
-                """, new MapSqlParameterSource("id", payment.id()).addValue("actor", actor)
-                .addValue("reason", reason).addValue("now", now));
+                """,
+                new MapSqlParameterSource("id", payment.id())
+                        .addValue("actor", actor)
+                        .addValue("reason", reason)
+                        .addValue("now", now));
         bump(payment.assessmentId());
     }
 
@@ -157,7 +271,8 @@ public class FeeRepository {
     }
 
     public void deliverReminders(LocalDate today, LocalDate deadline, OffsetDateTime now) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 WITH outstanding AS (
                     SELECT f.id, f.person_id, f.due_on,
                            CASE WHEN f.due_on < :today THEN 'FEE_OVERDUE' ELSE 'FEE_DUE_SOON' END AS type
@@ -200,7 +315,10 @@ public class FeeRepository {
                 JOIN recipients r ON r.fee=n.fee
                 WHERE n.type <> 'FEE_UNDELIVERABLE' OR r.role='ADMIN'
                 ON CONFLICT (notification_id, recipient_id) DO NOTHING
-                """.formatted(MEMBER_OR_GUARDIAN),
-                new MapSqlParameterSource("today", today).addValue("deadline", deadline).addValue("now", now));
+                """
+                        .formatted(MEMBER_OR_GUARDIAN),
+                new MapSqlParameterSource("today", today)
+                        .addValue("deadline", deadline)
+                        .addValue("now", now));
     }
 }

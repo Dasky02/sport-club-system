@@ -16,13 +16,19 @@ import java.util.UUID;
 public final class ConversationDtos {
     private ConversationDtos() {}
 
-    public record Create(@NotNull UUID teamSeasonId, @NotBlank @Size(max = 160) String title,
-                         @NotNull @Size(min = 1) List<@NotNull UUID> participantIds) {}
+    public record Create(
+            @NotNull UUID teamSeasonId,
+            @NotBlank @Size(max = 160) String title,
+            @NotNull @Size(min = 1) List<@NotNull UUID> participantIds) {}
+
     public record AddParticipant(@NotNull UUID userId) {}
-    public record Send(@NotBlank @Size(max = 5000) @JsonDeserialize(using = MessageText.class) String body) {}
+
+    public record Send(
+            @NotBlank @Size(max = 5000) @JsonDeserialize(using = MessageText.class) String body) {}
 
     public static final class MessageText extends ValueDeserializer<String> {
-        @Override public String deserialize(JsonParser parser, DeserializationContext context) {
+        @Override
+        public String deserialize(JsonParser parser, DeserializationContext context) {
             if (!parser.hasToken(JsonToken.VALUE_STRING)) {
                 return context.reportInputMismatch(this, "Message body must be text.");
             }
@@ -31,9 +37,24 @@ public final class ConversationDtos {
     }
 
     public record Team(UUID teamSeasonId, String name, String seasonName) {}
+
     public record Candidate(UUID userId, String displayName) {}
+
     public record Participant(UUID userId, String displayName, OffsetDateTime joinedAt) {}
-    public record Conversation(UUID id, String title, Team team, UUID createdBy, OffsetDateTime createdAt, boolean readOnly) {}
-    public record Detail(Conversation conversation, List<Participant> participants, boolean canManageParticipants) {}
-    public record Message(UUID id, UUID authorId, String authorName, OffsetDateTime sentAt, String body) {}
+
+    public record Conversation(
+            UUID id,
+            String title,
+            Team team,
+            UUID createdBy,
+            OffsetDateTime createdAt,
+            boolean readOnly) {}
+
+    public record Detail(
+            Conversation conversation,
+            List<Participant> participants,
+            boolean canManageParticipants) {}
+
+    public record Message(
+            UUID id, UUID authorId, String authorName, OffsetDateTime sentAt, String body) {}
 }

@@ -5,6 +5,8 @@ import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
@@ -81,6 +83,52 @@ class FreshAccountFilterTests {
         assertThat(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
                 .isSameAs(sharedSessionContext);
         verify(accounts, times(2)).requireUsable(accountId);
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({
+            "GET, /info/version, true",
+            "GET, /actuator/health, true",
+            "GET, /v3/api-docs, true",
+            "GET, /swagger-ui/index.html, true",
+            "GET, /auth/csrf, true",
+            "POST, /auth/login, true",
+            "POST, /auth/register, true",
+            "GET, /auth/me, false",
+            "GET, /auth/login, false",
+            "POST, /info/version, false"
+    })
+    void staleIdentityAllowsOnlyPublicRecoveryAsAnonymous(
+            String method, String path, boolean publicRoute) throws Exception {
+        UUID accountId = UUID.randomUUID();
+        UUID personId = UUID.randomUUID();
+        User previous = account(accountId, personId, Role.ADMIN);
+        User revoked = account(accountId, personId, Role.USER);
+        revoked.setAuthRevision(1);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(previous, null, previous.getAuthorities()));
+        var accounts = mock(CurrentAccountService.class);
+        when(accounts.requireUsable(accountId)).thenReturn(revoked);
+        var mapper = JsonMapper.builder().build();
+        var filter = new FreshAccountFilter(accounts, mapper);
+        var session = new MockHttpSession();
+        var request = new MockHttpServletRequest(method, "/api" + path);
+        request.setContextPath("/api");
+        request.setServletPath(path);
+        request.setSession(session);
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (downstreamRequest, downstreamResponse) -> {
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            ((MockHttpServletResponse) downstreamResponse).setStatus(204);
+        });
+
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(response.getStatus()).isEqualTo(publicRoute ? 204 : 401);
+        if (!publicRoute) {
+            assertThat(mapper.readTree(response.getContentAsString()).path("code").asText())
+                    .isEqualTo("UNAUTHORIZED");
+        }
     }
 
     private MockHttpServletRequest request(MockHttpSession session) {
