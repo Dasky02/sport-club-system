@@ -79,6 +79,8 @@ public final class EventDtos {
 
     public record Version(@NotBlank String version) {}
 
+    public record Cancel(@NotBlank String version, @Size(max = 500) String reason) {}
+
     public record AvailabilityRequest(
             @NotBlank String version,
             @NotNull Availability availability,

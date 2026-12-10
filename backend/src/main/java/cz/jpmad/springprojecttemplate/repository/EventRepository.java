@@ -460,6 +460,16 @@ public class EventRepository {
                 eventArgs(event).addValue("status", status.name()));
     }
 
+    public boolean hasRecordedProgress(UUID event) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+                SELECT EXISTS (SELECT 1 FROM event_participants
+                    WHERE event_id=:event AND (attendance IN ('PRESENT','LATE') OR played))
+                    OR EXISTS (SELECT 1 FROM match_result_revisions WHERE event_id=:event)
+                """,
+                eventArgs(event), Boolean.class));
+    }
+
     public void bump(UUID event) {
         jdbc.update("UPDATE events SET version=version+1 WHERE id=:event", eventArgs(event));
     }

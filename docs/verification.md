@@ -86,6 +86,10 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 - V běžící lokální ukázce prošlo přihlášení a načtení přehledu, kalendáře a administrace při 1280 a 320 px. Kalendář a administrace se na obou šířkách vešly bez vodorovného přetečení.
 - Prošla kontrola veřejného obsahu a `git diff --check`.
 
+## 10. 12. 2026 — Uzavření neodehraných akcí a archivace sezóny
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. Nový HTTP scénář ověřil seznam blokujících akcí, zamítnutí předčasné archivace, důvod a oznámení při pozdním zrušení, ochranu evidované účasti a výsledku i archivaci po uzavření akcí.
+
 ## 19. 11. 2026 — P5 kalendář, účast a sportovní schránka
 
 - Frontend na Node 24.14.0: lint, TypeScript, produkční Next build a 107 testů prošly. Nové testy ověřují pražské časové hranice včetně změny času a aktualizaci schránky po označení oznámení.

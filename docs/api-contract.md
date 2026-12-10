@@ -126,6 +126,7 @@ STANDARD children obsahuje jen vlastní neodvolané vazby `{playerId,displayName
 | --- | --- |
 | ADMIN GET/POST `/seasons`; PATCH `/seasons/{id}` | POST `{name,startsOn,endsOn}`, PATCH změněná pole; response `{id,name,startsOn,endsOn,archived}`. Název 1–100 unikátní, interval platný. Použité hranice se nemění. |
 | ADMIN POST `/seasons/{id}/archive` | `{}` → 200 SeasonResponse, opakování bezpečně zachová archivaci. Archivovaná sezóna nepovoluje běžné změny. |
+| ADMIN GET `/seasons/{id}/archive-blockers` | Stránka `{id,title,type,status,startsAt}` s koncepty a zveřejněnými akcemi sezóny. Pokud některá zůstává otevřená, archivace vrátí `409 SEASON_HAS_OPEN_EVENTS`. |
 | ADMIN GET/POST `/teams`; PATCH `/teams/{id}` | GET filtr sportId; POST `{sportId,name,isClubTeam}`, PATCH změněná pole. Response navíc id/sportName. Nový sport musí být aktivní, název 1–120; po prvním TeamSeason sport/typ neměnné. Základní rename nemění sezónní displayName. |
 | GET `/team-seasons?seasonId&sportId`; GET `/team-seasons/{id}` | ADMIN všechny, ostatní pouze dnešní vlastní/trenérské vztahy nebo členství schválených dětí k přesnému team_season. Bez vztahu seznam 403; cizí detail 404. |
 | ADMIN POST `/team-seasons`; PATCH `/team-seasons/{id}` | POST `{teamId,seasonId,displayName}` → 201, PATCH `{displayName}` → 200. Jedinečná dvojice, otevřená sezóna a aktivní sport; identity neměnné. |
@@ -185,6 +186,7 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | `/calendar`, `/events/[eventId]` | `GET /events?teamSeasonId&from&to&type&page&size`, `GET /events/{id}`. Interval se překrývá s dobou akce, horní mez je exkluzivní. Časy jsou ISO 8601 s offsetem. |
 | `/calendar/new` | `GET /events/options` pro STANDARD. `POST /events` přijímá `{seasonId,type,teamSeasonIds,schedule,match}` a vrací 201 s detailem. |
 | Úprava a životní cyklus | `PATCH /events/{id} {version,schedule}`, `POST .../publish`, `.../cancel`, `.../complete` s `{version}`. `DELETE /events/{id} {version}` zahodí výhradně koncept a vrací 204. |
+| Neodehraná akce | `POST /events/{id}/cancel {version,reason?}`. Od plánovaného začátku vyžaduje důvod (`409 EVENT_CANCELLATION_REASON_REQUIRED`) a odmítne akci s přítomností, nastoupením nebo uloženou výsledkovou revizí (`409 EVENT_HAS_RECORDED_PROGRESS`). Zrušení zachová historii, zapíše audit a rozešle oznámení. |
 | Dostupnost | `PUT /events/{id}/participants/{playerId}/availability {version,availability,availabilityComment,reason?}`. Hodnoty UNKNOWN/AVAILABLE/UNAVAILABLE. |
 | Nominace | `PUT /events/{id}/nomination {version,entries:[{playerId,version,nomination}]}`, `POST .../nomination/publish {version}`. NOT_SELECTED/SELECTED/RESERVE. |
 | Docházka | `PUT /events/{id}/participants/{playerId}/attendance {version,attendance,attendanceComment,played,reason?}`. PRESENT/ABSENT/EXCUSED/LATE, played jen MATCH. |

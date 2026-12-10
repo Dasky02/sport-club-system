@@ -400,7 +400,7 @@ class EventsTests {
                 .isEqualTo(4);
         coach.post("/events", body("MATCH", List.of(home), match(round, format, home, wrong)), 400);
         String event = create(coach, "MATCH", List.of(home), match(round, format, home, away));
-        create(coach, "MATCH", List.of(home), match(round, format, home, away));
+        String pendingEvent = create(coach, "MATCH", List.of(home), match(round, format, home, away));
         String table = "/competition-seasons/" + round + "/standings";
         String decisions = table + "/tie-decisions";
         String roundMatches = "/competition-seasons/" + round + "/matches";
@@ -554,6 +554,7 @@ class EventsTests {
                         .path("draft")
                         .path("id")
                         .asText();
+        coach.send("DELETE", pendingEvent, version("0"), 204);
         admin.post("/seasons/" + season + "/archive", Map.of(), 200);
         coach.post(result + "/" + correction + "/confirm", matchVersion("3"), 403);
         admin.post(result + "/" + correction + "/confirm", matchVersion("3"), 200);
@@ -647,6 +648,64 @@ class EventsTests {
                 .isEqualTo("CANCELLED");
         assertThat(parent.get("/notifications/unread-count", 200).path("count").asInt())
                 .isEqualTo(2);
+    }
+
+    @Test
+    void closesUnplayedMatchBeforeArchivingAndPreservesEventsWithRecordedPlay() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID player = player(person("Hráč"), home);
+        Browser parent = account(person("Rodič"), "USER", "STANDARD");
+        grant(parent, player);
+        Browser coach = coach(home);
+        String match = create(coach, "MATCH", List.of(home), Map.of(
+                "matchFormatId", format(football), "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        String practice = create(coach, "TRAINING", List.of(home), null);
+        String draftEvent = create(coach, "OTHER", List.of(home), null);
+        coach.post(match + "/publish", version("0"), 200);
+        coach.post(practice + "/publish", version("0"), 200);
+
+        String seasonPath = "/seasons/" + season;
+        coach.get(seasonPath + "/archive-blockers", 403);
+        assertThat(admin.get(seasonPath + "/archive-blockers?size=1", 200)
+                        .path("totalElements").asText()).isEqualTo("3");
+        var blockers = admin.get(seasonPath + "/archive-blockers", 200).path("items");
+        var states = new HashMap<String, String>();
+        blockers.forEach(item -> states.put(item.path("id").asText(), item.path("status").asText()));
+        assertThat(states).containsExactlyInAnyOrderEntriesOf(Map.of(
+                match.substring(8), "PUBLISHED", practice.substring(8), "PUBLISHED",
+                draftEvent.substring(8), "DRAFT"));
+        assertThat(admin.post(seasonPath + "/archive", Map.of(), 409).path("code").asText())
+                .isEqualTo("SEASON_HAS_OPEN_EVENTS");
+
+        clock.at("2026-10-27T17:00:00Z");
+        assertThat(coach.post(match + "/cancel", version("1"), 409).path("code").asText())
+                .isEqualTo("EVENT_CANCELLATION_REASON_REQUIRED");
+        String result = resultPath(match);
+        String revision = coach.put(result + "/draft", draft("0", null, null, 2, 1), 200)
+                .path("draft").path("id").asText();
+        var cancellation = Map.of("version", "1", "reason", REASON);
+        assertThat(coach.post(match + "/cancel", cancellation, 409).path("code").asText())
+                .isEqualTo("EVENT_HAS_RECORDED_PROGRESS");
+        coach.send("DELETE", result + "/" + revision, matchVersion("1"), 200);
+
+        coach.put(practice + "/participants/" + player + "/attendance",
+                Map.of("version", "0", "attendance", "PRESENT"), 200);
+        assertThat(coach.post(practice + "/cancel", cancellation, 409).path("code").asText())
+                .isEqualTo("EVENT_HAS_RECORDED_PROGRESS");
+        parent.post(match + "/cancel", cancellation, 403);
+        assertThat(coach.post(match + "/cancel", cancellation, 200)
+                        .path("event").path("status").asText()).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("SELECT reason FROM audit_log WHERE action='EVENT_CANCELLED'",
+                        String.class)).isEqualTo(REASON);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM match_result_revisions", Long.class)).isZero();
+        assertThat(parent.get("/notifications/unread-count", 200).path("count").asInt()).isEqualTo(3);
+
+        coach.post(practice + "/complete", version("1"), 200);
+        coach.send("DELETE", draftEvent, version("0"), 204);
+        assertThat(admin.get(seasonPath + "/archive-blockers", 200)
+                        .path("totalElements").asText()).isEqualTo("0");
+        assertThat(admin.post(seasonPath + "/archive", Map.of(), 200).path("archived").asBoolean()).isTrue();
     }
 
     @Test

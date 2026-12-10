@@ -126,6 +126,8 @@ Stačí jeden STANDARD ADMIN, který si přiřadí trenérství, založí souča
 
 ## Kalendář a sportovní oznámení
 
+Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné koncepty. Správce může přes API získat seznam otevřených akcí. Neodehranou akci lze přes API zrušit i po plánovaném začátku s uvedením důvodu. Pokud má akce zapsanou přítomnost, nastoupení nebo výsledek, nejdřív zkontrolujte evidovaný průběh.
+
 ### Administrátor a trenér
 
 1. Založte sport a klubový tým. V **Týmy a členství** zařaďte tým do otevřené sezóny. Poté použijte **Naplánovat akci pro tým** nebo otevřete **Kalendář → Vytvořit akci**. U zápasu potřebujete dva týmy stejného sportu a formát. Pro soutěžní zápas vyberte ročník, ve kterém jsou přihlášené obě strany.

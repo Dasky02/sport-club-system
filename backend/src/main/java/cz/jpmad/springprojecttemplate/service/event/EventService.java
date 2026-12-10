@@ -356,14 +356,29 @@ public class EventService {
         return details(a, id);
     }
 
-    public EventDetails cancel(UUID user, UUID id, Version request) {
+    public EventDetails cancel(UUID user, UUID id, Cancel request) {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
-        if (e.status() != Status.PUBLISHED || !a.now().isBefore(e.schedule().startsAt())) {
-            throw conflict("Zrušit lze zveřejněnou akci před začátkem.");
+        if (e.status() != Status.PUBLISHED) {
+            throw conflict("Zrušit lze pouze zveřejněnou akci.");
+        }
+        String cancellationReason = clean(request.reason());
+        if (!a.now().isBefore(e.schedule().startsAt())) {
+            if (cancellationReason == null) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "EVENT_CANCELLATION_REASON_REQUIRED",
+                        "Uveďte důvod, proč se akce neodehrála.");
+            }
+            if (data.hasRecordedProgress(id)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "EVENT_HAS_RECORDED_PROGRESS",
+                        "Akce již má evidovanou účast nebo výsledek. Zkontrolujte její zápis.");
+            }
         }
         data.setStatus(id, Status.CANCELLED);
-        audit(a, "EVENT_CANCELLED", id);
+        audit.record(user, "EVENT_CANCELLED", "events", id, cancellationReason);
         notify(a, id, NotificationType.EVENT_CANCELLED, "Klub akci zrušil.", true, List.of());
         return details(a, id);
     }

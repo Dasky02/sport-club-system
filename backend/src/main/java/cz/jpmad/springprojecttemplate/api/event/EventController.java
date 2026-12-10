@@ -81,7 +81,7 @@ public class EventController {
     public EventDetails cancel(
             @AuthenticationPrincipal User user,
             @PathVariable UUID id,
-            @Valid @RequestBody Version request) {
+            @Valid @RequestBody Cancel request) {
         return service.cancel(user.getId(), id, request);
     }
 

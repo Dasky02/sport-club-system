@@ -2,12 +2,15 @@ package cz.jpmad.springprojecttemplate.api.team.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.Status;
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.Type;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +44,8 @@ public final class TeamDtos {
 
     public record SeasonResponse(
             UUID id, String name, LocalDate startsOn, LocalDate endsOn, boolean archived) {}
+
+    public record ArchiveBlocker(UUID id, String title, Type type, Status status, OffsetDateTime startsAt) {}
 
     public record TeamRequest(
             @NotNull UUID sportId,
