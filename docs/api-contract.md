@@ -189,6 +189,7 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | Nominace | `PUT /events/{id}/nomination {version,entries:[{playerId,version,nomination}]}`, `POST .../nomination/publish {version}`. NOT_SELECTED/SELECTED/RESERVE. |
 | Docházka | `PUT /events/{id}/participants/{playerId}/attendance {version,attendance,attendanceComment,played,reason?}`. PRESENT/ABSENT/EXCUSED/LATE, played jen MATCH. |
 | Účastníci | `GET /events/{id}/eligible-participants?teamSeasonId`, `POST .../participants {version,teamSeasonId,playerId}`, `POST .../participants/{playerId}/withdraw` a `.../restore {version,reason}`. |
+| Hráč na obou soupiskách | Správce zápasu před zveřejněním načte `GET /events/{id}/participant-side-choices`. Položky mají `{playerId,name,teamSeasonIds}`. Při zveřejnění doplní do těla `participantSides:[{playerId,teamSeasonId}]` pro všechny nabídnuté hráče. Chybějící volba vrací `409 MATCH_PARTICIPANT_SIDE_REQUIRED`. |
 | `/notifications` | `GET /notifications?page&size`, `GET /notifications/unread-count`, `GET /notifications/{id}`, `POST /notifications/{id}/read` → 204. |
 
 `schedule` obsahuje `title,description,startsAt,endsAt,location,availabilityDeadline`. `match` je pro MATCH povinný a obsahuje `homeTeamSeasonId,awayTeamSeasonId,matchFormatId,competitionSeasonId`. Pro přátelský zápas je ročník null. Sezóna, typ a strany jsou po vytvoření pevné. Detaily vracejí `{event,teams,match,participants}` a pro zápas odvozené názvy stran, formátu a soutěže. Pro trénink a klubovou akci je třeba alespoň jeden klubový tým.
@@ -196,6 +197,8 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 Kalendář vrací ADMIN všechny akce, trenérovi akce aktuálně svěřených týmů a hráči nebo STANDARD rodiči zveřejněné akce s vlastní nebo schválenou účastí. Editaci akce a publikaci nominace provádí ADMIN nebo trenér všech jejích klubových týmů. Trenér vidí a zapisuje docházku v rámci svého svěřeného týmu. Dostupnost do uzávěrky zapisuje hráč nebo oprávněný rodič. Výjimka po uzávěrce a oprava docházky dokončené akce vyžadují ADMIN, důvod a audit.
 
 Data dostupnosti, návrhu nominace, zveřejněné nominace a docházky jsou samostatná. Hráč a rodič až do dalšího zveřejnění vidí poslední zveřejněnou hodnotu. Nezapsaná hodnota je null. Nastoupení vyžaduje u hodnoty true přítomnost nebo pozdní příchod. Účast se při publikaci založí podle soupisky platné v den akce. Všechny dny a hranice sezóny používají Europe/Prague.
+
+Při běžném výsledku se zveřejněnou nominací je docházka povinná pro aktivní hráče `SELECTED`. Náhradník a ostatní hráči se zapisují podle skutečnosti. Jakmile trenér zapíše `PRESENT` nebo `LATE`, musí vyplnit i `played`. Bez zveřejněné nominace zůstává povinná docházka všech aktivních účastníků. K publikovanému zápasu lze do potvrzení výsledku doplnit chybějícího hráče s členstvím platným v den akce a jeho skutečnou účast zapsat standardním způsobem.
 
 Příjemce schránky se bere ze session. Oznámení, doručení a změna jsou v jedné transakci. Oznámení obsahuje typ, název a odkaz na akci. Deduplikační klíč je odvozen od verze události a typu. Počty, detaily i přečtení filtrují příjemce a přístup k akci. Opakované přečtení zachová první `readAt`. Finanční typy jsou vyhrazené pro P7.
 

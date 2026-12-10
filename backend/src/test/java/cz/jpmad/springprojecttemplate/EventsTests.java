@@ -756,6 +756,75 @@ class EventsTests {
     }
 
     @Test
+    void requiresSelectedAttendanceAndRecordsActualPlayOutsidePublishedNomination() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID selected = player(person("Nominovaný"), home);
+        UUID reserve = player(person("Náhradník"), home);
+        Browser unused = account(person("Nenominovaný"), "USER", "STANDARD");
+        UUID unusedPlayer = player(unused.person, home);
+        Browser coach = coach(home);
+        String event = create(coach, "MATCH", List.of(home), Map.of(
+                "matchFormatId", format(football), "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        coach.post(event + "/publish", version("0"), 200);
+        String participants = event + "/participants/";
+        unused.put(participants + unusedPlayer + "/availability", Map.of("version", "0", "availability", "AVAILABLE"), 200);
+        coach.put(event + "/nomination", Map.of("version", "1", "entries", List.of(
+                Map.of("playerId", selected, "version", "0", "nomination", "SELECTED"),
+                Map.of("playerId", reserve, "version", "0", "nomination", "RESERVE"))), 200);
+        coach.post(event + "/nomination/publish", version("2"), 200);
+
+        clock.at("2026-10-27T17:00:00Z");
+        UUID replacement = player(person("Doplněný hráč"), home);
+        assertThat(coach.get(event + "/eligible-participants?teamSeasonId=" + home, 200)
+                        .get(0).path("id").asText()).isEqualTo(replacement.toString());
+        coach.post(event + "/participants", Map.of("version", "3", "teamSeasonId", home, "playerId", replacement), 200);
+        coach.put(participants + replacement + "/attendance", Map.of("version", "0", "attendance", "PRESENT", "played", true), 200);
+        String result = resultPath(event);
+        String revision = coach.put(result + "/draft", draft("0", null, null, 2, 1), 200)
+                .path("draft").path("id").asText();
+        String confirmation = result + "/" + revision + "/confirm";
+        assertThat(coach.post(confirmation, matchVersion("1"), 409).path("code").asText())
+                .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        coach.put(participants + selected + "/attendance", Map.of("version", "2", "attendance", "PRESENT", "played", true), 200);
+        coach.put(participants + reserve + "/attendance", Map.of("version", "2", "attendance", "PRESENT"), 200);
+        assertThat(coach.post(confirmation, matchVersion("1"), 409).path("code").asText())
+                .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        coach.put(participants + reserve + "/attendance", Map.of("version", "3", "attendance", "PRESENT", "played", false), 200);
+        coach.post(confirmation, matchVersion("1"), 200);
+        assertThat(jdbc.queryForList("SELECT player_id FROM match_result_players WHERE result_revision_id=? AND played",
+                        UUID.class, UUID.fromString(revision))).containsExactlyInAnyOrder(selected, replacement);
+        assertThat(unused.get(event, 200).path("participants").get(0).path("availability").asText()).isEqualTo("AVAILABLE");
+        coach.get(event + "/eligible-participants?teamSeasonId=" + home, 409);
+    }
+
+    @Test
+    void requiresExplicitSideForDualMembersBeforePublishingMatch() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hostující klubový tým", true);
+        UUID player = player(person("Hráč obou týmů"), home);
+        id("INSERT INTO player_team_memberships(id,team_season_id,player_id,valid_from) VALUES (?,?,?,DATE '2026-09-01')",
+                away, player);
+        String event = create(admin, "MATCH", List.of(home, away), Map.of(
+                "matchFormatId", format(football), "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        String choices = event + "/participant-side-choices";
+        var candidates = admin.get(choices, 200);
+        assertThat(candidates.size()).isEqualTo(1);
+        assertThat(candidates.get(0).path("playerId").asText()).isEqualTo(player.toString());
+        assertThat(candidates.get(0).path("teamSeasonIds").size()).isEqualTo(2);
+        coach(home).send("GET", choices, null, 403, 404);
+        assertThat(admin.post(event + "/publish", version("0"), 409).path("code").asText())
+                .isEqualTo("MATCH_PARTICIPANT_SIDE_REQUIRED");
+        assertField(admin.post(event + "/publish", Map.of("version", "0", "participantSides", List.of(
+                Map.of("playerId", player, "teamSeasonId", UUID.randomUUID()))), 400), "participantSides");
+        UUID chosen = home.toString().compareTo(away.toString()) > 0 ? home : away;
+        var published = admin.post(event + "/publish", Map.of("version", "0", "participantSides", List.of(
+                Map.of("playerId", player, "teamSeasonId", chosen))), 200);
+        assertThat(published.path("participants").size()).isEqualTo(1);
+        assertThat(published.path("participants").get(0).path("teamSeasonId").asText()).isEqualTo(chosen.toString());
+    }
+
+    @Test
     void concurrentDraftWritesUseOneVersionAndDiscardAllowsAReplacement() throws Exception {
         UUID home = team(basketball, "Klubový tým", true);
         UUID away = team(basketball, "Externí tým", false);

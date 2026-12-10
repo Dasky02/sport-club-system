@@ -73,8 +73,14 @@ public class EventController {
     public EventDetails publish(
             @AuthenticationPrincipal User user,
             @PathVariable UUID id,
-            @Valid @RequestBody Version request) {
+            @Valid @RequestBody Publish request) {
         return service.publish(user.getId(), id, request);
+    }
+
+    @GetMapping("/events/{id}/participant-side-choices")
+    public List<ParticipantSideChoice> participantSideChoices(
+            @AuthenticationPrincipal User user, @PathVariable UUID id) {
+        return service.participantSideChoices(user.getId(), id);
     }
 
     @PostMapping("/events/{id}/cancel")

@@ -337,13 +337,53 @@ public class EventService {
         return details(a, id);
     }
 
-    public EventDetails publish(UUID user, UUID id, Version request) {
+    public List<ParticipantSideChoice> participantSideChoices(UUID user, UUID id) {
+        Access a = actor(user, false);
+        Event e = event(a, id);
+        allowed(e.canManage());
+        if (e.type() != Type.MATCH || e.status() != Status.DRAFT || !a.now().isBefore(e.schedule().startsAt())) {
+            throw conflict("Stranu hráče vyberte v konceptu zápasu před jeho začátkem.");
+        }
+        return data.participantSideChoices(id, date(e.schedule().startsAt()));
+    }
+
+    private List<ParticipantSide> validatedSides(Event event, List<ParticipantSide> requested) {
+        List<ParticipantSide> selections = requested == null ? List.of() : requested;
+        if (event.type() != Type.MATCH) {
+            if (!selections.isEmpty()) {
+                throw ApiException.invalidField("participantSides", "Strany hráčů lze vybrat jen u zápasu.");
+            }
+            return selections;
+        }
+        var choices = new HashMap<UUID, List<UUID>>();
+        for (var candidate : data.participantSideChoices(event.id(), date(event.schedule().startsAt()))) {
+            choices.put(candidate.playerId(), candidate.teamSeasonIds());
+        }
+        var seen = new HashSet<UUID>();
+        for (var selection : selections) {
+            if (!seen.add(selection.playerId()) || !choices.getOrDefault(selection.playerId(), List.of())
+                    .contains(selection.teamSeasonId())) {
+                throw ApiException.invalidField("participantSides", "Vyberte jednu platnou stranu pro každého hráče.");
+            }
+        }
+        if (seen.size() != choices.size()) {
+            throw new ApiException(HttpStatus.CONFLICT, "MATCH_PARTICIPANT_SIDE_REQUIRED",
+                    "Vyberte stranu pro všechny hráče na obou soupiskách.");
+        }
+        return selections;
+    }
+
+    public EventDetails publish(UUID user, UUID id, Publish request) {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         if (e.status() != Status.DRAFT || !a.now().isBefore(e.schedule().startsAt())) {
             throw conflict("Zveřejnit lze koncept před začátkem.");
         }
+        var sides = validatedSides(e, request.participantSides());
         data.snapshot(id, date(e.schedule().startsAt()));
+        for (var selection : sides) {
+            data.assignSnapshotSide(id, selection);
+        }
         data.setStatus(id, Status.PUBLISHED);
         audit(a, "EVENT_PUBLISHED", id);
         notify(
@@ -522,18 +562,28 @@ public class EventService {
         }
     }
 
+    private void requireParticipantAddition(Event event, Access access) {
+        if (event.type() == Type.MATCH && event.status() == Status.PUBLISHED) {
+            if (results.latestFinal(event.id()) != null) {
+                throw conflict("Po potvrzení výsledku nelze přidávat účastníky zápasu.");
+            }
+            return;
+        }
+        upcoming(event, access);
+    }
+
     public List<EligiblePlayer> eligibleParticipants(UUID user, UUID id, UUID team) {
         Access a = actor(user, false);
         Event e = event(a, id);
         allowed(e.canManage());
-        upcoming(e, a);
+        requireParticipantAddition(e, a);
         return data.eligiblePlayers(id, team, date(e.schedule().startsAt()));
     }
 
     public EventDetails addParticipant(UUID user, UUID id, AddParticipant request) {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
-        upcoming(e, a);
+        requireParticipantAddition(e, a);
         if (!data.eligible(
                 id, request.teamSeasonId(), request.playerId(), date(e.schedule().startsAt()))) {
             throw conflict("Hráč nemá platné členství v tomto týmu akce.");

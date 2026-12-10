@@ -476,6 +476,29 @@ public class EventRepository {
                 eventArgs(event).addValue("day", date));
     }
 
+    public List<ParticipantSideChoice> participantSideChoices(UUID event, LocalDate date) {
+        return jdbc.query(
+                """
+                SELECT m.player_id, concat(p.first_name,' ',p.last_name) AS name,
+                       array_agg(DISTINCT m.team_season_id ORDER BY m.team_season_id) AS teams
+                FROM event_teams et JOIN player_team_memberships m ON m.team_season_id=et.team_season_id
+                JOIN player_profiles pp ON pp.id=m.player_id JOIN persons p ON p.id=pp.person_id
+                WHERE et.event_id=:event AND m.valid_from<=:day AND (m.valid_to IS NULL OR m.valid_to>:day)
+                GROUP BY m.player_id,p.id HAVING count(DISTINCT m.team_season_id)>1
+                ORDER BY name,m.player_id
+                """,
+                eventArgs(event).addValue("day", date),
+                (r, i) -> new ParticipantSideChoice(uuid(r, "player_id"), r.getString("name"),
+                        List.of((UUID[]) r.getArray("teams").getArray())));
+    }
+
+    public void assignSnapshotSide(UUID event, ParticipantSide selection) {
+        jdbc.update(
+                "UPDATE event_participants SET team_season_id=:team WHERE event_id=:event AND player_id=:player",
+                eventArgs(event).addValue("team", selection.teamSeasonId())
+                        .addValue("player", selection.playerId()));
+    }
+
     public boolean allParticipantsEligible(UUID event, LocalDate date) {
         return Boolean.TRUE.equals(
                 jdbc.queryForObject(

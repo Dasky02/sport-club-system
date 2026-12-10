@@ -71,6 +71,10 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 
 Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní backendový `CLUB_SETUP_TOKEN` a shodný `E2E_SETUP_TOKEN`. Z `frontend/` nastavte testovací `E2E_BASE_URL` a `E2E_API_URL`, zvolte `E2E_SETUP_PROJECT=desktop` a spusťte `npm run test:e2e -- match-results.spec.ts --project=desktop --workers=1`. Pro mobil použijte novou databázi a `mobile` v obou volbách.
 
+## 10. 12. 2026 — Nominace, docházka a strana hráče v zápase
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. Nové HTTP scénáře ověřily výběr strany hráče z obou soupisek, povinnou docházku nominovaného, náhradníka se zapsanou přítomností, nenominovaného hráče a dodatečné doplnění hráče před potvrzením výsledku.
+
 ## 19. 11. 2026 — formuláře administrace, členství a plánování akcí
 
 - Na větvi `feat/frontend-redesign` prošel produkční Next build, ESLint, TypeScript a **107/107 testů Vitest**. Diff backendu, migrací a konfigurace nasazení je prázdný.

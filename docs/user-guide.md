@@ -142,7 +142,7 @@ V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jak
 
 ## Výsledky zápasů
 
-1. Otevřete ukončený zápas v kalendáři. U běžného výsledku nejdřív zaznamenejte docházku všech aktivních účastníků. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
+1. Otevřete skončený zápas v kalendáři. U běžného výsledku bez zveřejněné nominace zapište docházku všech aktivních účastníků. Se zveřejněnou nominací ji vyplňte u nominovaných a zaznamenejte skutečnou účast náhradníků a ostatních hráčů, pokud se zapojili. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
 2. V sekci **Výsledek zápasu** vyplňte konečné skóre nebo části podle formátu. Z částí vypočítá součet aplikace. Při kontumaci vyberte stranu a uveďte důvod. Skóre se převezme z nakonfigurovaného pravidla.
 3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup. Následně můžete akci označit jako dokončenou.
 4. U hotového výsledku použijte **Připravit opravu výsledku** nebo **Anulovat výsledek** a uveďte důvod. Dosavadní skóre a části zůstanou v **Historii výsledku**.

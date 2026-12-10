@@ -79,6 +79,12 @@ public final class EventDtos {
 
     public record Version(@NotBlank String version) {}
 
+    public record ParticipantSide(@NotNull UUID playerId, @NotNull UUID teamSeasonId) {}
+
+    public record Publish(@NotBlank String version, List<@NotNull @Valid ParticipantSide> participantSides) {}
+
+    public record ParticipantSideChoice(UUID playerId, String name, List<UUID> teamSeasonIds) {}
+
     public record AvailabilityRequest(
             @NotBlank String version,
             @NotNull Availability availability,

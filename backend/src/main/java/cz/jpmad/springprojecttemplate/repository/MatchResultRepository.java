@@ -256,8 +256,10 @@ public class MatchResultRepository {
                 jdbc.queryForObject(
                         """
                         SELECT EXISTS (
-                            SELECT 1 FROM event_participants p WHERE p.event_id=:event AND p.withdrawn_at IS NULL AND (
-                                (:regular AND p.attendance IS NULL)
+                            SELECT 1 FROM event_participants p JOIN events e ON e.id=p.event_id
+                            WHERE p.event_id=:event AND p.withdrawn_at IS NULL AND (
+                                (:regular AND p.attendance IS NULL
+                                    AND (e.nomination_published_at IS NULL OR p.published_nomination='SELECTED'))
                                 OR (p.attendance IN ('PRESENT','LATE') AND p.played IS NULL)
                                 OR (p.attendance IS NOT NULL AND NOT EXISTS (
                                     SELECT 1 FROM player_team_memberships m WHERE m.player_id=p.player_id
