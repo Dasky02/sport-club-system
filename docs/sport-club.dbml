@@ -491,6 +491,7 @@ Table matches {
 }
 
 Table match_result_revisions {
+  draft_rules jsonb [note: 'Interní snímek pravidel při uložení návrhu. Potvrzení jej porovná s konfigurací a odstraní.']
   id uuid [pk]
   event_id uuid [not null, ref: > matches.event_id]
   revision integer [not null]

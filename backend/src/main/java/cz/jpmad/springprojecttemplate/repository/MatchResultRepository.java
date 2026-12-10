@@ -186,7 +186,8 @@ public class MatchResultRepository {
             OffsetDateTime now,
             String reason,
             Score score,
-            List<Part> parts) {
+            List<Part> parts,
+            String rules) {
         var params =
                 event(eventId)
                         .addValue("id", id)
@@ -195,13 +196,14 @@ public class MatchResultRepository {
                         .addValue("ending", score.ending() == null ? null : score.ending().name())
                         .addValue("home", score.homeScore())
                         .addValue("away", score.awayScore())
-                        .addValue("winner", score.shootoutWinnerHome());
+                        .addValue("winner", score.shootoutWinnerHome())
+                        .addValue("rules", rules);
         if (draft == null) {
             jdbc.update(
                     """
                     INSERT INTO match_result_revisions(id,event_id,revision,supersedes_revision_id,created_by,created_at,
-                        correction_reason,decision,ending,home_score,away_score,shootout_winner_home)
-                    VALUES(:id,:event,:number,:base,:actor,:now,:reason,:decision,:ending,:home,:away,:winner)
+                        correction_reason,decision,ending,home_score,away_score,shootout_winner_home,draft_rules)
+                    VALUES(:id,:event,:number,:base,:actor,:now,:reason,:decision,:ending,:home,:away,:winner,CAST(:rules AS jsonb))
                     """,
                     params.addValue("number", nextNumber(base))
                             .addValue("base", base == null ? null : base.id())
@@ -212,7 +214,8 @@ public class MatchResultRepository {
             jdbc.update(
                     """
                     UPDATE match_result_revisions SET correction_reason=:reason,decision=:decision,ending=:ending,
-                        home_score=:home,away_score=:away,shootout_winner_home=:winner WHERE id=:id
+                        home_score=:home,away_score=:away,shootout_winner_home=:winner,
+                        draft_rules=CAST(:rules AS jsonb) WHERE id=:id
                     """,
                     params);
         }
@@ -232,6 +235,12 @@ public class MatchResultRepository {
                                                     .addValue("away", parts.get(i).awayScore()))
                             .toArray(MapSqlParameterSource[]::new));
         }
+    }
+
+    public boolean draftMatchesRules(UUID id, String rules) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT draft_rules=CAST(:rules AS jsonb) FROM match_result_revisions WHERE id=:id",
+                new MapSqlParameterSource("id", id).addValue("rules", rules), Boolean.class));
     }
 
     public void discardDraft(UUID id) {
@@ -297,7 +306,8 @@ public class MatchResultRepository {
     public void confirm(UUID id, UUID actor, OffsetDateTime now) {
         jdbc.update(
                 """
-                UPDATE match_result_revisions SET status='CONFIRMED',confirmed_by=:actor,confirmed_at=:now WHERE id=:id
+                UPDATE match_result_revisions SET status='CONFIRMED',confirmed_by=:actor,confirmed_at=:now,
+                    draft_rules=NULL WHERE id=:id
                 """,
                 new MapSqlParameterSource("id", id).addValue("actor", actor).addValue("now", now));
     }

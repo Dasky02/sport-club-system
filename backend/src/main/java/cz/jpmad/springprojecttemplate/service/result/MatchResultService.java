@@ -1,6 +1,8 @@
 package cz.jpmad.springprojecttemplate.service.result;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
+import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos;
+import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos;
 import cz.jpmad.springprojecttemplate.api.result.MatchResultDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.enums.Role;
@@ -18,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -43,6 +46,9 @@ public class MatchResultService {
     private final MatchScoreCalculator calculator;
     private final MatchStatistics statistics;
     private final AuditRepository audit;
+    private final JsonMapper json;
+
+    private record Rules(MatchFormatDtos.Configuration format, CompetitionDtos.Configuration competition) {}
 
     private record Access(
             EventDtos.Event event,
@@ -79,7 +85,9 @@ public class MatchResultService {
                         access.archived()
                                 || base != null
                                 || request.result().decision() != Decision.REGULAR);
-        Score score = score(access.match(), request.result());
+        var format = formats.get(access.match().formatId());
+        Rules rules = rules(access.match(), format.configuration());
+        Score score = calculator.calculate(request.result(), rules.format(), rules.competition());
         Revision draft = results.draft(eventId);
         UUID id = draft == null ? UUID.randomUUID() : draft.id();
         results.saveDraft(
@@ -91,9 +99,10 @@ public class MatchResultService {
                 access.now(),
                 reason,
                 score,
-                request.result().parts());
+                request.result().parts(),
+                json.writeValueAsString(rules));
         statistics.stage(
-                formats.get(access.match().formatId()).sportId(),
+                format.sportId(),
                 eventId,
                 id,
                 date(access.event().schedule().startsAt()),
@@ -102,7 +111,6 @@ public class MatchResultService {
                 request.statistics(),
                 actor,
                 access.now());
-        results.lockConfiguration(access.match(), access.now());
         results.bump(access.match());
         audit.record(actor, "MATCH_RESULT_DRAFT_SAVED", "match_result_revisions", id, reason);
         return viewAfterWrite(access);
@@ -114,6 +122,10 @@ public class MatchResultService {
         requireEditable(access, base);
         Revision draft = results.complete(requireDraft(eventId, revisionId), true);
         requireBase(base, draft.supersedesRevisionId());
+        Rules rules = rules(access.match(), formats.get(access.match().formatId()).configuration());
+        if (!results.draftMatchesRules(draft.id(), json.writeValueAsString(rules))) {
+            throw conflict("RESULT_RULES_CHANGED", "Zkontrolujte aktuální pravidla a uložte návrh znovu.");
+        }
         reason(
                 draft.correctionReason(),
                 access.archived() || base != null || draft.score().decision() != Decision.REGULAR);
@@ -127,7 +139,7 @@ public class MatchResultService {
                         direct ? planned.awayScore() : null,
                         direct ? planned.shootoutWinnerHome() : null,
                         draft.parts());
-        if (!planned.equals(score(access.match(), input))) {
+        if (!planned.equals(calculator.calculate(input, rules.format(), rules.competition()))) {
             throw conflict("STATE_CONFLICT", "Návrh již neodpovídá pravidlům zápasu.");
         }
         if (results.hasIncompleteAttendance(
@@ -139,6 +151,7 @@ public class MatchResultService {
                     "Ověřte docházku, nastoupení a členství účastníků akce.");
         }
         statistics.prepareConfirmation(eventId, draft, date(access.event().schedule().startsAt()));
+        results.lockConfiguration(access.match(), access.now());
         results.confirm(draft.id(), actor, access.now());
         results.setActive(access.match(), draft.id());
         audit.record(
@@ -237,13 +250,12 @@ public class MatchResultService {
         }
     }
 
-    private Score score(Match match, ResultInput input) {
+    private Rules rules(Match match, MatchFormatDtos.Configuration format) {
         var competition =
                 match.competitionId() == null
                         ? null
                         : competitions.configuration(match.competitionId());
-        return calculator.calculate(
-                input, formats.get(match.formatId()).configuration(), competition);
+        return new Rules(format, competition);
     }
 
     private ResultHistory viewAfterWrite(Access access) {

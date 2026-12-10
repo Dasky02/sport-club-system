@@ -32,7 +32,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 
 Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
-Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První uložený návrh výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
+Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První potvrzení výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 
 ## Přihlášení a vlastní osoba
 
@@ -147,7 +147,7 @@ V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jak
 3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup. Následně můžete akci označit jako dokončenou.
 4. U hotového výsledku použijte **Připravit opravu výsledku** nebo **Anulovat výsledek** a uveďte důvod. Dosavadní skóre a části zůstanou v **Historii výsledku**.
 
-Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. První uložený návrh uzamkne pravidla formátu a případného soutěžního ročníku i při pozdějším zahození návrhu.
+Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. Pokud se po uložení návrhu změnila pravidla, zkontrolujte je a návrh uložte znovu. Potvrzením se formát a případný soutěžní ročník uzamknou.
 
 ## Soutěžní pořadí
 

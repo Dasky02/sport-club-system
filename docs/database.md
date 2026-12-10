@@ -183,7 +183,9 @@ Formát určuje povolení remízy, případnou povinnost evidovat části, jejic
 
 Bodování a řazení tabulky patří konkrétnímu `competition_seasons`, nikoli formátu. Soutěžní zápas musí použít stejný formát jako jeho ročník. Přátelský zápas si formát určuje přímo a nepotřebuje bodovací pravidla soutěže.
 
-První část nebo úplný výsledek nastaví `match_formats.locked_at` a u soutěžního zápasu také `competition_seasons.locked_at`. Formát, bodování, kontumační pravidla a kritéria pořadí včetně politiky minitabulek pak nelze změnit ani po opravě či anulování výsledku. Jiná pravidla vyžadují nový formát nebo ročník. Přejmenování je povolené, výpočty nemění. Auditované rozhodnutí úplné shody je samostatný záznam pro konkrétní sadu výsledků, nikoli změna zamčených pravidel.
+První potvrzení výsledku nastaví `match_formats.locked_at` a u soutěžního zápasu také `competition_seasons.locked_at`. Formát, bodování, kontumační pravidla a kritéria pořadí včetně politiky minitabulek pak nelze změnit ani po opravě či anulování výsledku. Jiná pravidla vyžadují nový formát nebo ročník. Přejmenování je povolené, výpočty nemění. Auditované rozhodnutí úplné shody patří konkrétní sadě výsledků.
+
+V15 přidává interní `match_result_revisions.draft_rules`. Návrh ukládá kopii pravidel a potvrzení ji porovná s aktuální konfigurací. Po potvrzení se kopie odstraní, protože konfiguraci zachovává trvalý zámek. Migrace uvolní staré zámky mimo archiv u konfigurací bez historie potvrzených či anulovaných výsledků. Staré návrhy bez kopie pravidel zůstanou uložené a před potvrzením se musí uložit znovu.
 
 ### Výsledek a části zápasu
 

@@ -18,6 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.*;
 import java.net.http.*;
@@ -441,13 +442,17 @@ class EventsTests {
                                 "SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
                                 Boolean.class,
                                 format))
-                .isTrue();
+                .isFalse();
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT locked_at IS NOT NULL FROM competition_seasons WHERE id=?",
                                 Boolean.class,
                                 round))
-                .isTrue();
+                .isFalse();
+        jdbc.update("UPDATE competition_point_rules SET points=4 WHERE competition_season_id=? AND outcome='WIN'", round);
+        assertThat(coach.post(result + "/" + revision + "/confirm", matchVersion("1"), 409)
+                        .path("code").asText()).isEqualTo("RESULT_RULES_CHANGED");
+        jdbc.update("UPDATE competition_point_rules SET points=3 WHERE competition_season_id=? AND outcome='WIN'", round);
         coach.put(
                 row + "/attendance",
                 Map.of("version", "0", "attendance", "ABSENT", "played", true),
@@ -536,6 +541,10 @@ class EventsTests {
                 .isEqualTo("LATE");
         assertThat(admin.get(event, 200).path("match").path("awayTeamName").asText())
                 .isEqualTo("Hosté");
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
+                        Boolean.class, format)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NOT NULL FROM competition_seasons WHERE id=?",
+                        Boolean.class, round)).isTrue();
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT count(*) FROM audit_log WHERE"
@@ -816,7 +825,7 @@ class EventsTests {
                                 "SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
                                 Boolean.class,
                                 format))
-                .isTrue();
+                .isFalse();
         String replacement =
                 admin.put(result + "/draft", draft("2", null, null, 80, 70), 200)
                         .path("draft")
@@ -824,6 +833,39 @@ class EventsTests {
                         .asText();
         assertThat(replacement).isNotEqualTo(revision);
         admin.post(result + "/" + replacement + "/confirm", matchVersion("3"), 200);
+    }
+
+    @Test
+    void changedFormatRequiresResavingDraftButRenamingDoesNot() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID format = format(football);
+        String formatPath = "/match-formats/" + format;
+        String event = create(admin, "MATCH", List.of(home), Map.of(
+                "matchFormatId", format, "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        admin.post(event + "/publish", version("0"), 200);
+        clock.at("2026-10-27T17:00:00Z");
+        String result = resultPath(event);
+        String revision = admin.put(result + "/draft", draft("0", null, null, 2, 1), 200)
+                .path("draft").path("id").asText();
+        String confirmation = result + "/" + revision + "/confirm";
+
+        var config = (ObjectNode) admin.get(formatPath, 200).path("configuration");
+        config.put("allowDraw", false);
+        admin.put(formatPath, Map.of("version", "0", "name", "Standard", "configuration", config), 200);
+        assertThat(admin.post(confirmation, matchVersion("1"), 409).path("code").asText())
+                .isEqualTo("RESULT_RULES_CHANGED");
+        assertThat(admin.get(result, 200).path("active").isNull()).isTrue();
+        assertThat(admin.put(result + "/draft", draft("1", null, null, 2, 1), 200)
+                        .path("draft").path("id").asText()).isEqualTo(revision);
+        admin.put(formatPath, Map.of("version", "1", "name", "Nový název", "configuration", config), 200);
+        admin.post(confirmation, matchVersion("2"), 200);
+
+        admin.post(result + "/annul", Map.of("matchVersion", "3", "supersedesRevisionId", revision,
+                "correctionReason", REASON), 200);
+        config.put("allowDraw", true);
+        assertThat(admin.put(formatPath, Map.of("version", "3", "name", "Nový název", "configuration", config), 409)
+                        .path("code").asText()).isEqualTo("CONFIGURATION_LOCKED");
     }
 
     @Test
