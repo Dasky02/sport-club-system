@@ -1,5 +1,9 @@
 # Ověření projektu
 
+## 10. 12. 2026 — Pořadí týmových konverzací
+
+- Nový HTTP regresní test na původním řazení selhal, protože zpráva neposunula starší vlákno na první stránku. Po opravě prošlo `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Prošlo všech 189 testů a sestavení JAR. Dva nové případy ověřují omezení viditelnosti podle času připojení a stabilní pořadí při shodě času.
+
 ## 8. 12. 2026 — Hraniční větve backendu
 
 - Úplné Maven `verify` na `c58fefb` prošlo se **187 testy**, včetně sestavení JAR. Žádný test neselhal ani se nepřeskočil. Běh použil Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. Změny od `9a1342a` rozšiřují testy.

@@ -303,6 +303,57 @@ class ConversationTests {
     }
 
     @Test
+    void ordersPagedConversationsByEachParticipantsVisibleActivity() throws Exception {
+        Browser original = account(person("Původní účastník"), "USER", "STANDARD");
+        player(original.person, today, null);
+        Browser newcomer = account(person("Nový účastník"), "USER", "STANDARD");
+        player(newcomer.person, today, null);
+        Instant start = today.atTime(12, 0).atZone(PRAGUE).toInstant();
+        clock.at(start);
+        String old = create(coach, List.of(original.id));
+        clock.at(start.plusSeconds(10));
+        String newer = create(coach, List.of(original.id, newcomer.id));
+        clock.at(start.plusSeconds(20));
+        coach.post(old + "/messages", Map.of("body", "Před připojením"), 201);
+        clock.at(start.plusSeconds(30));
+        coach.post(old + "/participants", Map.of("userId", newcomer.id), 201);
+        String newcomerOnly = create(coach, List.of(newcomer.id));
+
+        assertConversationPage(original, 0, old, "2");
+        assertConversationPage(original, 1, newer, "2");
+        assertConversationPage(newcomer, 0, newcomerOnly, "3");
+        assertConversationPage(newcomer, 1, newer, "3");
+        assertConversationPage(newcomer, 2, old, "3");
+
+        clock.at(start.plusSeconds(40));
+        coach.post(old + "/messages", Map.of("body", "Po připojení"), 201);
+        assertConversationPage(newcomer, 0, old, "3");
+        assertConversationPage(newcomer, 1, newcomerOnly, "3");
+        assertConversationPage(newcomer, 2, newer, "3");
+    }
+
+    @Test
+    void ordersConversationsWithEqualActivityByIdAcrossPages() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today, null);
+        List<String> paths =
+                List.of(create(coach, List.of(player.id)), create(coach, List.of(player.id)));
+        List<String> sorted = paths.stream().sorted().toList();
+
+        assertConversationPage(player, 0, sorted.get(0), "2");
+        assertConversationPage(player, 1, sorted.get(1), "2");
+    }
+
+    private void assertConversationPage(Browser actor, int page, String path, String count)
+            throws Exception {
+        var response = actor.get("/conversations?size=1&page=" + page, 200);
+        assertThat(response.path("totalElements").asText()).isEqualTo(count);
+        assertThat(response.path("items").size()).isEqualTo(1);
+        assertThat("/conversations/" + response.path("items").get(0).path("id").asText())
+                .isEqualTo(path);
+    }
+
+    @Test
     void ordersConcurrentSendsWithTheSameClockByUniqueStablePositions() throws Exception {
         Browser player = account(person("Hráč"), "USER", "STANDARD");
         player(player.person, today, null);

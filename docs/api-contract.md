@@ -311,7 +311,7 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 
 | Operace | Smlouva |
 | --- | --- |
-| `GET /conversations` | Stránkovaný seznam, nejnovější založené konverzace první. |
+| `GET /conversations` | Stránkovaný seznam podle času poslední zprávy viditelné účastníkovi, od nejnovější. Bez viditelné zprávy se použije čas založení konverzace. Shodné časy rozhodne vzestupné ID konverzace. |
 | `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
 | `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
 | `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |

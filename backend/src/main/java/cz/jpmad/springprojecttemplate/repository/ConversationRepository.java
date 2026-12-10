@@ -54,6 +54,12 @@ public class ConversationRepository {
             JOIN conversation_participants p ON p.conversation_id=m.conversation_id AND p.user_id=:actor
             WHERE m.conversation_id=:conversation AND m.sent_at>=p.joined_at
             """;
+    private static final String CONVERSATION_ACTIVITY_ORDER =
+            """
+            COALESCE((SELECT m.sent_at FROM messages m
+                WHERE m.conversation_id=c.id AND m.sent_at>=p.joined_at
+                ORDER BY m.sent_at DESC LIMIT 1), c.created_at) DESC, c.id
+            """;
     private static final RowMapper<Team> TEAM = (r, i) -> team(r);
     private static final RowMapper<Conversation> CONVERSATION =
             (r, i) ->
@@ -113,7 +119,7 @@ public class ConversationRepository {
         return page(
                 CONVERSATION_SELECT,
                 ALLOWED_CONVERSATIONS,
-                "c.created_at DESC,c.id",
+                CONVERSATION_ACTIVITY_ORDER,
                 scope(actor, today),
                 CONVERSATION,
                 page,
