@@ -202,7 +202,8 @@ class ConversationTests {
                                 Boolean.class,
                                 child.id))
                 .isTrue();
-        coach.post(path + "/participants", Map.of("userId", child.id), 409);
+        coach.post(path + "/participants", Map.of("userId", child.id), 201);
+        assertThat(child.get(path + "/messages", 200).path("totalElements").asText()).isEqualTo("0");
         coach.delete(path + "/participants/" + other.id, 204);
         other.get(path + "/messages", 404);
         assertMessagePage(parent, path, 1, "3", "Píše hráč");
@@ -211,6 +212,46 @@ class ConversationTests {
                                 jdbc.update(
                                         "UPDATE messages SET body='Změna' WHERE id=?",
                                         UUID.fromString(old.path("id").asText())))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void invitedReturningMemberStartsNewHistoryAfterMembershipGapAndVoluntaryLeave() throws Exception {
+        Browser returning = account(person("Navrátilec"), "USER", "STANDARD");
+        UUID player = player(returning.person, today, today.plusDays(1));
+        member(player, today.plusDays(2), null);
+        Instant start = today.atTime(12, 0).atZone(PRAGUE).toInstant();
+        clock.at(start);
+        String path = create(coach, List.of(returning.id));
+        String messages = path + "/messages";
+        String participants = path + "/participants";
+        var old = returning.post(messages, Map.of("body", "Původní zpráva"), 201);
+        var invitation = Map.of("userId", returning.id);
+
+        clock.at(start.plus(Duration.ofDays(1)));
+        returning.get(messages, 404);
+        coach.post(participants, invitation, 404);
+        coach.post(messages, Map.of("body", "Zpráva během přerušení"), 201);
+        clock.at(start.plus(Duration.ofDays(2)));
+        returning.get(messages, 404);
+        assertThat(coach.get(path + "/candidates", 200).path("items").get(0)
+                        .path("userId").asText()).isEqualTo(returning.id.toString());
+        coach.post(participants, invitation, 201);
+        coach.post(participants, invitation, 409);
+        assertThat(returning.get(messages, 200).path("totalElements").asText()).isEqualTo("0");
+        var resumed = returning.post(messages, Map.of("body", "Zpráva po návratu"), 201);
+        assertMessagePage(returning, path, 0, "1", "Zpráva po návratu");
+
+        returning.delete(participants + "/" + returning.id, 204);
+        coach.post(participants, invitation, 201);
+        assertThat(returning.get(messages, 200).path("totalElements").asText()).isEqualTo("0");
+        assertThat(coach.get(messages, 200).path("items").get(0).path("id").asText()).isEqualTo(resumed.path("id").asText());
+        var originalMessage = coach.get(messages + "?page=2&size=1", 200).path("items").get(0);
+        assertThat(originalMessage.path("id").asText()).isEqualTo(old.path("id").asText());
+        assertThat(originalMessage.path("authorId").asText()).isEqualTo(returning.id.toString());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM conversation_participation_periods WHERE user_id=?",
+                        Long.class, returning.id)).isEqualTo(2);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM conversation_participation_periods WHERE user_id=?", returning.id))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

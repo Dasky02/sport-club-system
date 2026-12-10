@@ -96,9 +96,10 @@ public class ConversationService {
         if (!conversations.eligibleInvitees(actor,conversation.team().teamSeasonId(),List.of(request.userId()),scope.today())) {
             throw new NoSuchElementException();
         }
+        conversations.reconcileParticipant(scope.now(), conversation.team().teamSeasonId(), request.userId());
         if (!conversations.join(id,request.userId(),scope.now(),scope.today())) {
             throw new ApiException(HttpStatus.CONFLICT,"CONVERSATION_PARTICIPATION_EXISTS",
-                    "Tento účet již má v konverzaci záznam účasti.");
+                    "Tento účet je již účastníkem konverzace.");
         }
         return detail(scope,id);
     }

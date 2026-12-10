@@ -181,6 +181,8 @@ Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po 
 3. Zakladatel může v části **Účastníci** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
 4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
 
+Zakladatel může v otevřené sezóně znovu přidat bývalého účastníka, pokud má aktuální vazbu na tým. Po návratu se mu zobrazí zprávy od nového připojení. Ostatním účastníkům jejich dosavadní historie zůstává.
+
 ## Upgrade a obvyklé situace
 
 V2 zachovává UUID, BCrypt a časy, převádí staré COACH/PLAYER/PARENT na USER bez domýšlení vazeb. Neúplný účet má vlastní onboarding nebo ověřený admin person-link. V4 při upgradu zakáže všechny dřívější CHILD účty; osoba a vztahy se nevyrábějí odhadem. Správce je po ověření připraví a samostatně aktivuje.

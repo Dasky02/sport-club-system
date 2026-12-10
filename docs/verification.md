@@ -29,6 +29,10 @@
 - Playwright `fees.spec.ts` prošel na desktopu i mobilu, s čistou PostgreSQL 16 pro každý průchod. Server uložil první platbu, klient nedostal výsledek zápisu ani ověření a poté zopakoval původní požadavek se stejným UUID. Historie obsahovala jediný záznam této platby.
 - Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola diffu.
 
+## 10. 12. 2026 — Návrat do týmové konverzace
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. HTTP průchod ověřil zamítnutí návratu bez týmového kontextu, opětovné pozvání, skrytí starších zpráv po návratu a zachování autorství i neměnné historie účasti.
+
 ## 2. 12. 2026 — P8 týmové konverzace ve vývojové větvi
 
 - Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **106 testy** a sestavením JAR. Čistý start aplikoval tehdejší V1–V13 s pracovní migrací P8. Upgrade V12 → V13 zachoval předchozí data, včetně sportovního oznámení, jeho doručení, předpisu a platby. Kontrolní součty V1–V12 zůstaly stejné.

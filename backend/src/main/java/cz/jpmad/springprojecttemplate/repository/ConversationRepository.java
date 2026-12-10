@@ -152,7 +152,11 @@ public class ConversationRepository {
                         ? CANDIDATES
                         : CANDIDATES
                                 + """
-                                         AND NOT EXISTS (SELECT 1 FROM conversation_participants p WHERE p.conversation_id=:conversation AND p.user_id=u.id)
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM conversation_participants p
+                                             WHERE p.conversation_id=:conversation AND p.user_id=u.id AND p.left_at IS NULL
+                                               AND p8_team_access(p.user_id,:team,:today,p.context_checked_on)
+                                         )
                                         """;
         return page(
                 CANDIDATE_SELECT,
@@ -193,10 +197,13 @@ public class ConversationRepository {
     public boolean join(UUID id, UUID participant, OffsetDateTime now, LocalDate today) {
         return jdbc.update(
                         """
-                        INSERT INTO conversation_participants(conversation_id,user_id,joined_at,context_checked_on)
+                        INSERT INTO conversation_participants AS participant(conversation_id,user_id,joined_at,context_checked_on)
                         VALUES (:conversation,:participant,greatest(:now,(SELECT max(sent_at) + interval '1 microsecond'
                             FROM messages WHERE conversation_id=:conversation)),:today)
-                        ON CONFLICT (conversation_id,user_id) DO NOTHING
+                        ON CONFLICT (conversation_id,user_id) DO UPDATE
+                        SET joined_at=greatest(excluded.joined_at, participant.left_at + interval '1 microsecond'),
+                            left_at=NULL, context_checked_on=excluded.context_checked_on
+                        WHERE participant.left_at IS NOT NULL
                         """,
                         conversation(id)
                                 .addValue("participant", participant)
@@ -256,9 +263,13 @@ public class ConversationRepository {
     }
 
     public void reconcile(OffsetDateTime now) {
+        reconcileParticipant(now, null, null);
+    }
+
+    public void reconcileParticipant(OffsetDateTime now, UUID team, UUID user) {
         jdbc.query(
-                "SELECT p8_reconcile_participants(:now,NULL,NULL,false)",
-                new MapSqlParameterSource("now", now),
+                "SELECT p8_reconcile_participants(:now,:team,:user,false)",
+                new MapSqlParameterSource("now", now).addValue("team", team).addValue("user", user),
                 rows -> {});
     }
 

@@ -686,6 +686,22 @@ Table conversation_participants {
   Note: 'Aktivní účast vyžaduje left_at IS NULL a aktuální oprávnění k týmu. Odchod je konečný; řádek zůstává kvůli autorství. Další komunikace vyžaduje novou konverzaci. Účastník čte zprávy až od joined_at.'
 }
 
+Table conversation_participation_periods {
+  conversation_id uuid [not null]
+  user_id uuid [not null]
+  joined_at timestamptz [not null]
+  left_at timestamptz [not null]
+  context_checked_on date [not null]
+  indexes {
+    (conversation_id, user_id, joined_at) [pk]
+  }
+  checks {
+    `left_at >= joined_at`
+  }
+}
+
+Ref: conversation_participation_periods.(conversation_id, user_id) > conversation_participants.(conversation_id, user_id)
+
 Table messages {
   id uuid [pk]
   conversation_id uuid [not null]

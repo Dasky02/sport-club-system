@@ -315,8 +315,8 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 | `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
 | `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
 | `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |
-| `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Účty s dřívější účastí vynechá. |
-| `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Dřívější nebo stávající účast vrací 409. |
+| `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Zahrnuje bývalé účastníky s aktuálním týmovým kontextem. |
+| `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Stávající aktivní účast vrací 409. Opětovné přidání začne nové období účasti, ze kterého účastník vidí zprávy až od nového připojení. |
 | `DELETE /conversations/{id}/participants/{userId}` | Zakladatel odebere účastníka v otevřené sezóně. Účastník může ukončit vlastní účast i v archivu. Vrací 204. |
 | `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
 | `POST /conversations/{id}/messages` | Pouze `{body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Vrací zprávu s 201. |
