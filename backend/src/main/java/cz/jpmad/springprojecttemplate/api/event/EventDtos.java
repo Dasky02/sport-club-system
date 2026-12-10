@@ -79,12 +79,6 @@ public final class EventDtos {
 
     public record Version(@NotBlank String version) {}
 
-    public record ParticipantSide(@NotNull UUID playerId, @NotNull UUID teamSeasonId) {}
-
-    public record Publish(@NotBlank String version, List<@NotNull @Valid ParticipantSide> participantSides) {}
-
-    public record ParticipantSideChoice(UUID playerId, String name, List<UUID> teamSeasonIds) {}
-
     public record AvailabilityRequest(
             @NotBlank String version,
             @NotNull Availability availability,
@@ -165,6 +159,12 @@ public final class EventDtos {
             boolean hasConfirmedResult) {}
 
     public record EligiblePlayer(UUID id, String name) {}
+
+    public record ParticipantSide(@NotNull UUID playerId, @NotNull UUID teamSeasonId) {}
+
+    public record Publish(@NotBlank String version, List<@NotNull @Valid ParticipantSide> participantSides) {}
+
+    public record ParticipantSideChoice(UUID playerId, String name, List<UUID> teamSeasonIds) {}
 
     public record EventDetails(
             Event event, List<Team> teams, MatchDetails match, List<Participant> participants) {}
