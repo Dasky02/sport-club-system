@@ -249,7 +249,7 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 | --- | --- |
 | GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
 | PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
-| POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
+| POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. Zveřejněný zápas v nearchivované sezóně zároveň dokončí. |
 | DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
 | POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
 
@@ -259,7 +259,9 @@ Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie
 
 Čtení přebírá rozsah detailu akce. Návrh, editor, verzi zápasu a důvod historie vidí správce akce. API výsledku nevrací osobní údaje ze snímku účasti. Zápis provede ADMIN nebo trenér všech klubových týmů akce, po konci zveřejněného zápasu. Archivovanou historii může opravit jen ADMIN. Mutace vyžadují session a CSRF. Přístup vrací 401/403 nebo obecnou 404 pro zápas mimo rozsah. Neplatné skóre a důvod vracejí 400. Zastaralá verze vrací 409 `OPTIMISTIC_LOCK_CONFLICT`, nesprávný základ `RESULT_BASE_CONFLICT` a nezaznamenaná nebo neúplná účast `RESULT_ATTENDANCE_INCOMPLETE`.
 
-Před přechodem zápasu na COMPLETED musí existovat potvrzený výsledek. Existující dokončené zápasy z P5 si zachovají stav a výsledek lze doplnit dodatečně podle evidované účasti. Pozdější anulování stav dokončené akce zachová. Každé potvrzení nebo anulování zvýší `resultsRevision` dotčeného soutěžního ročníku. Zvýší ji i přechod na COMPLETED, protože tím potvrzený výsledek vstupuje do oficiální sady pro pořadí.
+Jakmile potvrzení uspěje, zápas v nearchivované sezóně má stav `COMPLETED` a platný výsledek je ihned v tabulce a souhrnných statistikách. Potvrzení i anulování zvýší `resultsRevision` soutěžního ročníku jednou. Doplnění výsledku do starší již dokončené akce ani pozdější anulování její stav nemění.
+
+Starší klient může po potvrzení dál volat `POST /events/{id}/complete`. U už dokončeného zápasu v otevřené sezóně dostane oprávněný uživatel `200` s aktuálním detailem bez dalšího zápisu. Dříve potvrzený zápas, který zůstal `PUBLISHED` v otevřené sezóně, lze stejným endpointem dokončit s aktuální verzí akce, pokud se docházka a nastoupení stále shodují s potvrzeným snímkem. Při rozporu API vrátí `409 RESULT_ATTENDANCE_CHANGED`. Potvrzení opravné revize pak uzavře zápas s aktuálním snímkem. Přechod do `COMPLETED` touto původní cestou zvýší `resultsRevision` právě jednou.
 
 ## P6 — soutěžní pořadí
 

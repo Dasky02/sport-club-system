@@ -436,6 +436,9 @@ class EventsTests {
                                 .path("code")
                                 .asText())
                 .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(child.get(result, 200).path("active").isNull()).isTrue();
+        assertThat(child.get(table, 200).path("resultsRevision").asText()).isEqualTo("0");
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
@@ -460,32 +463,41 @@ class EventsTests {
         assertThat(saved.path("played").asBoolean()).isTrue();
         assertThat(saved.path("availability").isNull()).isTrue();
         assertThat(saved.path("nomination").isNull()).isTrue();
-        coach.post(result + "/" + revision + "/confirm", matchVersion("1"), 200);
+        String confirmation = result + "/" + revision + "/confirm";
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> coach.send("POST", confirmation, matchVersion("1"), 200, 409));
+            var second = pool.submit(() -> coach.send("POST", confirmation, matchVersion("1"), 200, 409));
+            assertThat(List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS)))
+                    .extracting(response -> response.path("code").asText())
+                    .containsExactlyInAnyOrder("", "OPTIMISTIC_LOCK_CONFLICT");
+        } finally {
+            pool.shutdownNow();
+        }
         assertThat(child.get(result, 200).path("active").path("score").path("homeScore").asInt())
                 .isEqualTo(2);
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT results_revision FROM competition_seasons WHERE id=?",
-                                Long.class,
-                                round))
-                .isEqualTo(1);
-        assertThat(child.get(table, 200).path("rows").get(0).path("played").asInt()).isZero();
-        coach.post(event + "/complete", version("1"), 200);
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT results_revision FROM competition_seasons WHERE id=?",
-                                Long.class,
-                                round))
-                .isEqualTo(2);
-        var rows = child.get(table, 200).path("rows");
+        var closed = coach.get(event, 200).path("event");
+        assertThat(closed.path("status").asText()).isEqualTo("COMPLETED");
+        assertThat(closed.path("version").asText()).isEqualTo("2");
+        var standings = child.get(table, 200);
+        assertThat(standings.path("resultsRevision").asText()).isEqualTo("1");
+        var rows = standings.path("rows");
         assertThat(rows.get(0).path("teamSeasonId").asText()).isEqualTo(home.toString());
         assertThat(rows.get(0).path("points").asText()).isEqualTo("3");
         assertThat(rows.get(1).path("rank").asInt()).isEqualTo(2);
         assertThat(rows.get(2).path("rank").asInt()).isEqualTo(2);
+        child.post(event + "/complete", version("1"), 403);
+        assertThat(coach.post(event + "/complete", version("1"), 200).path("event"))
+                .isEqualTo(closed);
+        assertThat(child.get(table, 200).path("resultsRevision").asText()).isEqualTo("1");
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM audit_log WHERE action='EVENT_COMPLETED' AND entity_key->>'id'=?",
+                        Long.class, event.substring("/events/".length())))
+                .isEqualTo(1);
         var decide =
                 Map.of(
                         "resultsRevision",
-                        "2",
+                        "1",
                         "reason",
                         REASON,
                         "teamSeasonIds",
@@ -495,7 +507,7 @@ class EventsTests {
                 decisions,
                 Map.of(
                         "resultsRevision",
-                        "2",
+                        "1",
                         "reason",
                         REASON,
                         "teamSeasonIds",
@@ -510,7 +522,7 @@ class EventsTests {
                 decisions,
                 Map.of(
                         "resultsRevision",
-                        "2",
+                        "1",
                         "reason",
                         REASON,
                         "supersedesDecisionId",
@@ -606,11 +618,43 @@ class EventsTests {
                                 "SELECT results_revision FROM competition_seasons WHERE id=?",
                                 Long.class,
                                 round))
-                .isEqualTo(4);
+                .isEqualTo(3);
         assertThat(child.get(table, 200).path("ties").get(0).path("decisionId").isNull()).isTrue();
         assertThat(admin.post(decisions, decide, 409).path("code").asText())
                 .isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
         assertThat(admin.get(event, 200).path("event").path("status").asText())
+                .isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void legacyPublishedResultRequiresMatchingAttendanceBeforeCompletion() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID player = player(person("Hráč"), home);
+        Browser coach = coach(home);
+        String event = create(coach, "MATCH", List.of(home), Map.of(
+                "matchFormatId", format(football), "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        coach.post(event + "/publish", version("0"), 200);
+        clock.at("2026-10-27T17:00:00Z");
+        String attendance = event + "/participants/" + player + "/attendance";
+        coach.put(attendance, Map.of("version", "0", "attendance", "PRESENT", "played", true), 200);
+        String result = resultPath(event);
+        String revision = coach.put(result + "/draft", draft("0", null, null, 2, 1), 200)
+                .path("draft").path("id").asText();
+        coach.post(result + "/" + revision + "/confirm", matchVersion("1"), 200);
+
+        // Simulate a result confirmed by an older backend, before confirmation also completed the event.
+        jdbc.update("UPDATE events SET status='PUBLISHED',version=1 WHERE id=?",
+                UUID.fromString(event.substring("/events/".length())));
+        coach.put(attendance, Map.of("version", "1", "attendance", "LATE", "played", true), 200);
+        assertThat(coach.post(event + "/complete", version("1"), 409).path("code").asText())
+                .isEqualTo("RESULT_ATTENDANCE_CHANGED");
+        assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(coach.get(result, 200).path("active").path("id").asText()).isEqualTo(revision);
+
+        coach.put(attendance, Map.of("version", "2", "attendance", "PRESENT", "played", true), 200);
+        assertThat(coach.post(event + "/complete", version("1"), 200)
+                        .path("event").path("status").asText())
                 .isEqualTo("COMPLETED");
     }
 
@@ -1028,8 +1072,6 @@ class EventsTests {
                 .isEqualTo("Góly");
         assertThat(child.get(result, 200).path("active").path("statistics").size()).isZero();
         String playerStats = "/players/" + player + "/statistics";
-        assertThat(child.get(playerStats, 200).path("played").asText()).isEqualTo("0");
-        coach.post(event + "/complete", version("1"), 200);
         var values = child.get(playerStats + "?seasonId=" + season, 200);
         assertThat(values.path("played").asText()).isEqualTo("1");
         Map<String, String> aggregate = new HashMap<>();

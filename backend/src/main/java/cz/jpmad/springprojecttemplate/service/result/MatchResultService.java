@@ -141,6 +141,10 @@ public class MatchResultService {
         statistics.prepareConfirmation(eventId, draft, date(access.event().schedule().startsAt()));
         results.confirm(draft.id(), actor, access.now());
         results.setActive(access.match(), draft.id());
+        if (access.event().status() == EventDtos.Status.PUBLISHED && !access.archived()) {
+            events.setStatus(eventId, EventDtos.Status.COMPLETED);
+            audit.record(actor, "EVENT_COMPLETED", "events", eventId);
+        }
         audit.record(
                 actor,
                 "MATCH_RESULT_CONFIRMED",

@@ -370,18 +370,31 @@ public class EventService {
 
     public EventDetails complete(UUID user, UUID id, Version request) {
         Access a = actor(user, true);
-        Event e = manage(a, id, request.version());
+        Event e = event(a, id);
+        allowed(e.canManage());
+        open(e.seasonId());
+        if (e.type() == Type.MATCH && e.status() == Status.COMPLETED) {
+            return details(a, id);
+        }
+        version(request.version(), e.version());
         if (e.status() != Status.PUBLISHED || a.now().isBefore(e.schedule().endsAt())) {
             throw conflict("Dokončit lze zveřejněnou akci po skončení.");
         }
-        MatchDetails match = e.type() == Type.MATCH ? data.match(id).orElseThrow() : null;
-        if (match != null && !match.hasConfirmedResult()) {
-            throw conflict("Před dokončením zápasu potvrďte jeho výsledek.");
+        var match = e.type() == Type.MATCH ? results.match(id) : null;
+        if (match != null) {
+            if (match.activeRevisionId() == null) {
+                throw conflict("Před dokončením zápasu potvrďte jeho výsledek.");
+            }
+            if (!results.attendanceMatchesSnapshot(id, match.activeRevisionId())) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "RESULT_ATTENDANCE_CHANGED",
+                        "Docházka se liší od potvrzeného výsledku. Potvrďte jeho opravu.");
+            }
         }
         data.setStatus(id, Status.COMPLETED);
-        // Only completed matches contribute to the official competition result set.
         if (match != null) {
-            results.advanceCompetitionResults(match.competitionSeasonId());
+            results.advanceCompetitionResults(match.competitionId());
         }
         audit(a, "EVENT_COMPLETED", id);
         return details(a, id);

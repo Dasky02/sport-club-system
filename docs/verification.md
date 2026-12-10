@@ -22,6 +22,10 @@
 - Na revizi `b0de29e` a ve větvi `refactor/backend-readability` se na Temurin Java 17.0.21 porovnaly výstupy čisté kompilace. Po odebrání ladicích tabulek se všech **265 produkčních a 45 testovacích tříd** shodovalo bajt po bajtu, včetně instrukcí, anotací a řetězců SQL.
 - Před úpravou i po ní prošlo `mvnw.cmd -B -ntp clean verify -Dmaven.compiler.debug=false` se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. Prošla kontrola veřejného obsahu i `git diff --check`.
 
+## 10. 12. 2026 — Dokončení zápasu při potvrzení výsledku
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb a přeskočení. HTTP kontroly pokrývají neúplnou docházku, souběžné potvrzení, okamžité započtení do tabulky a souhrnných statistik, kompatibilní opakované dokončení a rozpor docházky u starších výsledků. Změněný scénář Playwright prošel syntaktickou kontrolou `node --check`. Browserový běh neproběhl.
+
 ## 3. 12. 2026 — Integrace P7 do main
 
 - Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.

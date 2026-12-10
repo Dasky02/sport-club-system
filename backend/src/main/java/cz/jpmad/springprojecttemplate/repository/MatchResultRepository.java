@@ -271,6 +271,30 @@ public class MatchResultRepository {
                         Boolean.class));
     }
 
+    public boolean attendanceMatchesSnapshot(UUID eventId, UUID revisionId) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        WITH current_attendance AS (
+                            SELECT player_id, team_season_id, attendance, COALESCE(played, false) AS played
+                            FROM event_participants
+                            WHERE event_id=:event AND withdrawn_at IS NULL AND attendance IS NOT NULL
+                        ), confirmed_attendance AS (
+                            SELECT player_id, team_season_id, attendance, played
+                            FROM match_result_players
+                            WHERE result_revision_id=:revision
+                        )
+                        SELECT NOT EXISTS (
+                            SELECT 1 FROM current_attendance c
+                            FULL JOIN confirmed_attendance r USING (player_id)
+                            WHERE (c.team_season_id, c.attendance, c.played)
+                                IS DISTINCT FROM (r.team_season_id, r.attendance, r.played)
+                        )
+                        """,
+                        event(eventId).addValue("revision", revisionId),
+                        Boolean.class));
+    }
+
     public void replaceSnapshot(UUID eventId, UUID id) {
         var params = event(eventId).addValue("id", id);
         jdbc.update(

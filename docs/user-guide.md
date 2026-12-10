@@ -144,7 +144,7 @@ V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jak
 
 1. Otevřete ukončený zápas v kalendáři. U běžného výsledku nejdřív zaznamenejte docházku všech aktivních účastníků. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
 2. V sekci **Výsledek zápasu** vyplňte konečné skóre nebo části podle formátu. Z částí vypočítá součet aplikace. Při kontumaci vyberte stranu a uveďte důvod. Skóre se převezme z nakonfigurovaného pravidla.
-3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup. Následně můžete akci označit jako dokončenou.
+3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Tím se zveřejněný zápas v otevřené sezóně rovnou dokončí a výsledek se promítne do tabulky a souhrnných statistik. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup.
 4. U hotového výsledku použijte **Připravit opravu výsledku** nebo **Anulovat výsledek** a uveďte důvod. Dosavadní skóre a části zůstanou v **Historii výsledku**.
 
 Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. První uložený návrh uzamkne pravidla formátu a případného soutěžního ročníku i při pozdějším zahození návrhu.
