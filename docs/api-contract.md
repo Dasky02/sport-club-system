@@ -249,7 +249,7 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 | --- | --- |
 | GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
 | PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
-| POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. Zveřejněný zápas v nearchivované sezóně zároveň dokončí. |
+| POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
 | DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
 | POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
 
