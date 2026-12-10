@@ -212,6 +212,17 @@ public class AccountDomainService {
         return data.account(id);
     }
 
+    public void resetPassword(UUID actor, UUID id, ResetPasswordRequest request) {
+        access.requireAdminForWrite(actor);
+        String why = reason(request.reason());
+        if (why.contains(request.newPassword())) {
+            throw ApiException.invalidField("reason", "Důvod nesmí obsahovat nové heslo.");
+        }
+        data.account(id);
+        data.replacePassword(id, passwords.encode(request.newPassword()), clock.instant());
+        audit.record(actor, "USER_PASSWORD_RESET", "users", id, why);
+    }
+
     public Page<GuardianResponse> guardians(UUID actor, UUID player, int page, int size) {
         access.requireAdminForRead(actor);
         teams.player(player);

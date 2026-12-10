@@ -174,6 +174,19 @@ public class AccountDomainRepository {
                         .addValue("id", id));
     }
 
+    public Optional<UUID> activeAdminId(String username) {
+        return jdbc.query(
+                        "SELECT id FROM users WHERE username=:username AND role='ADMIN'"
+                            + " AND account_type='STANDARD' AND enabled AND person_id IS NOT NULL",
+                        p().addValue("username", username), (row, index) -> row.getObject("id", UUID.class))
+                .stream().findFirst();
+    }
+
+    public void replacePassword(UUID id, String hash, Instant now) {
+        jdbc.update("UPDATE users SET password_hash=:hash,updated_at=:now WHERE id=:id",
+                p().addValue("id", id).addValue("hash", hash).addValue("now", Timestamp.from(now)));
+    }
+
     public long usableAdmins() {
         return Objects.requireNonNull(
                 jdbc.queryForObject(

@@ -1,5 +1,6 @@
 package cz.jpmad.springprojecttemplate;
 
+import cz.jpmad.springprojecttemplate.service.account.AdminPasswordRecovery;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -98,6 +99,66 @@ class GuardiansAndChildAccountsTests {
         revoke(a, two, p.person());
         error(p.get("/team-seasons/" + team), 404, "NOT_FOUND");
         error(p.get("/team-seasons"), 403, "FORBIDDEN");
+    }
+
+    @Test
+    void authorizedPasswordResetRevokesLiveSessionAndLeavesIdentityAndChildRulesIntact() throws Exception {
+        var a = admin();
+        var member = account(true);
+        String person = member.person();
+        var reset = Map.of("newPassword", "replacement-password", "reason", "Ověřený člen");
+        String path = "/admin/users/" + member.id + "/password-reset";
+        error(member.post(path, reset), 403, "FORBIDDEN");
+        error(a.send("POST", path, mapper.writeValueAsString(reset), null), 403, "FORBIDDEN");
+        error(a.post(path, Map.of("newPassword", "é".repeat(37), "reason", "Ověřený člen")), 400, "VALIDATION_ERROR");
+        error(a.post(path, Map.of("newPassword", "replacement-password", "reason", "replacement-password")), 400, "VALIDATION_ERROR");
+        ok(member.get("/auth/me"), 200);
+        ok(a.post(path, reset), 204);
+        error(member.get("/auth/me"), 401, "UNAUTHORIZED");
+        ok(new Browser(member.username).post("/auth/login", credentials(member)), 401);
+        var renewed = new Browser(member.username);
+        ok(renewed.post("/auth/login", Map.of("username", member.username, "password", "replacement-password")), 200);
+        assertThat(renewed.person()).isEqualTo(person);
+        assertThat(json(renewed.get("/auth/me")).path("id").asText()).isEqualTo(member.id);
+        assertThat(jdbc.queryForObject("SELECT reason FROM audit_log WHERE action='USER_PASSWORD_RESET'",
+                String.class)).isEqualTo("Ověřený člen");
+
+        String player = player(a, "Child");
+        var child = createAccount(a, personOf(player), "CHILD");
+        ok(a.post("/admin/users/" + child.id + "/password-reset", reset), 204);
+        assertThat(enabled(child.id)).isFalse();
+        ok(new Browser(child.username).post("/auth/login",
+                Map.of("username", child.username, "password", "replacement-password")), 401);
+        grant(a, player, renewed.person());
+        activate(a, child);
+        var childSession = new Browser(child.username);
+        ok(childSession.post("/auth/login",
+                Map.of("username", child.username, "password", "replacement-password")), 200);
+        assertThat(json(childSession.get("/auth/me")).path("accountType").asText()).isEqualTo("CHILD");
+    }
+
+    @Test
+    void deploymentOperatorCanRecoverOnlyTheSoleActiveAdmin() throws Exception {
+        var a = admin();
+        var member = account(true);
+        String person = a.person();
+        var clock = java.time.Clock.systemUTC();
+        char[] replacement = "maintenance-replacement".toCharArray();
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), member.username, replacement, clock)).isFalse();
+        ok(a.patch("/admin/users/" + member.id + "/role", with("role", "ADMIN")), 200);
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isFalse();
+        ok(a.patch("/admin/users/" + member.id + "/role", with("role", "USER")), 200);
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isTrue();
+
+        error(a.get("/auth/me"), 401, "UNAUTHORIZED");
+        var renewed = new Browser(a.username);
+        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", "maintenance-replacement")), 200);
+        assertThat(renewed.person()).isEqualTo(person);
+        assertThat(json(renewed.get("/auth/me")).path("role").asText()).isEqualTo("ADMIN");
+        assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'
+                            AND actor_user_id IS NULL AND reason IS NULL AND entity_key->>'id'=?
+                        """, Long.class, a.id)).isEqualTo(1);
     }
 
     @Test

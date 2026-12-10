@@ -86,6 +86,15 @@ public class AccountDomainController {
         return service.activate(u.getId(), id, r);
     }
 
+    @PostMapping("/admin/users/{id}/password-reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
+    public void resetPassword(
+            @AuthenticationPrincipal User user, @PathVariable UUID id,
+            @Valid @RequestBody ResetPasswordRequest request) {
+        service.resetPassword(user.getId(), id, request);
+    }
+
     @GetMapping("/players/{playerId}/guardians")
     @PreAuthorize("hasRole('ADMIN')")
     public Page<GuardianResponse> guardians(

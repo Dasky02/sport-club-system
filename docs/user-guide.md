@@ -83,6 +83,8 @@ Otevřete **Přístupové účty** (`/admin/accounts`). Účet a osoba jsou růz
 
 Důvod bezpečnostní změny má 1–500 znaků. Nevkládejte do něj hesla, tajné nebo osobní údaje; patří do auditu. Posledního povoleného STANDARD ADMIN s dokončenou osobou nelze demotovat, zakázat nebo převést na CHILD. Pokud změníte vlastní bezpečnostní stav, další ověření vás může odhlásit. Stará přihlášení nepoužívejte znovu ani po pozdějším povolení účtu.
 
+Při zapomenutí hesla kontaktujte správce klubu. Správce ověří vaši identitu, nastaví nové heslo a předá ho soukromě. Tím skončí dosavadní přihlášení. Pro jediného správce je k dispozici [provozní postup obnovy](deployment.md#obnova-přístupu-jediného-správce).
+
 ## Administrátor: rodiče a aktivace dítěte — dostupné P3
 
 1. V `/admin/players` u dítěte zvolte **Rodiče a zástupci**. Hráč může nadále zůstat bez účtu a bez rodiče; vazba není podmínkou vedení offline hráče.
