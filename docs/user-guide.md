@@ -46,6 +46,8 @@ Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. V
 
 Máte-li účet již vytvořený správcem na ověřenou osobu, po přihlášení vlastní onboarding neopakujete. Rodič i dítě mají oddělené účty, hesla a přihlášení. Cookie a CSRF spravuje aplikace automaticky; nesdílejte je.
 
+Pokud vás klub už eviduje jako hráče, požádejte před vyplněním profilu o ověřené propojení účtu. Backend poskytuje členovi stav žádosti a správci možnost žádost zamítnout nebo účet po ověření propojit s původní osobou. Během čekání se účet přihlásí pouze do prostoru pro dokončení profilu. Po schválení se přihlaste znovu, aby se načetlo stávající členství a historie.
+
 ## První nastavení klubu — dostupné
 
 Provozovatel nastaví soukromý `CLUB_SETUP_TOKEN` pouze v backendu podle [README](../README.md). Prázdná hodnota setup vypíná; neexistuje výchozí token nebo účet. Token nepatří do URL, veřejné dokumentace ani NEXT_PUBLIC proměnné.

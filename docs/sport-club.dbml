@@ -122,6 +122,7 @@ Table persons {
 }
 
 Table users {
+  person_link_request_state varchar(12) [note: 'REQUESTED nebo DECLINED pro dosud nepropojený STANDARD účet. NULL znamená bez žádosti.']
   id uuid [pk]
   person_id uuid [not null, unique, ref: - persons.id]
   username varchar(50) [not null, unique]

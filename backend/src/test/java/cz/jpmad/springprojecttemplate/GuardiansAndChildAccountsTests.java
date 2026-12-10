@@ -222,8 +222,22 @@ class GuardiansAndChildAccountsTests {
                         "SELECT password_hash FROM users WHERE id=?",
                         String.class,
                         UUID.fromString(id));
-        String person =
-                create(a, "/persons", Map.of("firstName", "Verified", "lastName", "Existing"));
+        String player = player(a, "Verified");
+        String person = personOf(player);
+        membership(a, team(a, "Training team"), player);
+        String linkRequest = "/me/person-link-request";
+        assertThat(json(pending.get(linkRequest)).path("requestState").isNull()).isTrue();
+        error(pending.send("POST", linkRequest, "{}", null), 403, "FORBIDDEN");
+        var requested = pending.post(linkRequest, Map.of());
+        ok(requested, 200);
+        assertThat(json(requested).path("requestState").asText()).isEqualTo("REQUESTED");
+        ok(pending.post(linkRequest, Map.of()), 200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='PERSON_LINK_REQUESTED'",
+                        Long.class)).isEqualTo(1);
+        assertThat(json(a.get("/admin/users/" + id)).path("personLinkRequestState").asText()).isEqualTo("REQUESTED");
+        error(pending.post("/me/person", Map.of("firstName", "Duplicate", "lastName", "Profile")),
+                409, "PERSON_LINK_REQUEST_PENDING");
+        error(pending.get("/players/" + player), 403, "PROFILE_INCOMPLETE");
         ok(a.post("/admin/users/" + id + "/person-link", with("personId", person)), 200);
         error(pending.get("/auth/me"), 401, "UNAUTHORIZED");
         assertThat(
@@ -234,6 +248,11 @@ class GuardiansAndChildAccountsTests {
                 .isEqualTo(hash);
         var linkedAccount = pending.loginCopy();
         assertThat(linkedAccount.person()).isEqualTo(person);
+        assertThat(json(linkedAccount.get(linkRequest)).path("linked").asBoolean()).isTrue();
+        assertThat(json(linkedAccount.get("/me/context")).path("ownPlayerId").asText()).isEqualTo(player);
+        assertThat(json(linkedAccount.get("/players/" + player + "/memberships"))
+                        .path("totalElements").asText()).isEqualTo("1");
+        error(linkedAccount.post(linkRequest, Map.of()), 409, "PROFILE_ALREADY_LINKED");
         String adminDetailPath = "/admin/users/" + id;
         var adminDetail = a.get(adminDetailPath);
         ok(adminDetail, 200);
@@ -254,6 +273,27 @@ class GuardiansAndChildAccountsTests {
         var response = a.get("/admin/users");
         ok(response, 200);
         assertThat(response.body()).doesNotContain("password", "authRevision", "legacyRole", hash);
+    }
+
+    @Test
+    void personLinkRequestCanBeWithdrawnAndDeclinedWithoutGrantingClubAccess() throws Exception {
+        var a = admin();
+        var pending = account(false);
+        String request = "/me/person-link-request";
+        String decline = "/admin/users/" + pending.id + "/person-link-request/decline";
+        error(a.post(decline, WHY), 409, "PERSON_LINK_REQUEST_NOT_PENDING");
+        ok(pending.post(request, Map.of()), 200);
+        ok(pending.send("DELETE", request, "", pending.csrf()), 204);
+        assertThat(json(pending.get(request)).path("requestState").isNull()).isTrue();
+        ok(pending.post(request, Map.of()), 200);
+        var denied = a.post(decline, WHY);
+        ok(denied, 200);
+        assertThat(json(denied).path("personLinkRequestState").asText()).isEqualTo("DECLINED");
+        assertThat(json(pending.get(request)).path("requestState").asText()).isEqualTo("DECLINED");
+        error(pending.get("/events"), 403, "PROFILE_INCOMPLETE");
+        ok(pending.post("/me/person", Map.of("firstName", "New", "lastName", "Member")), 201);
+        assertThat(json(pending.get(request)).path("linked").asBoolean()).isTrue();
+        assertThat(json(pending.get(request)).path("requestState").isNull()).isTrue();
     }
 
     @Test

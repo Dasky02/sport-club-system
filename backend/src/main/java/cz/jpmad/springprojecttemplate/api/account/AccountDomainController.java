@@ -50,6 +50,14 @@ public class AccountDomainController {
         return service.linkPerson(u.getId(), id, r);
     }
 
+    @PostMapping("/admin/users/{id}/person-link-request/decline")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AdminAccount declinePersonLink(
+            @AuthenticationPrincipal User user, @PathVariable UUID id,
+            @Valid @RequestBody ReasonRequest request) {
+        return service.declinePersonLink(user.getId(), id, request);
+    }
+
     @PatchMapping("/admin/users/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
     public AdminAccount role(

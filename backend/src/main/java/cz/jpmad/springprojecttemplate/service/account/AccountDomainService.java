@@ -130,6 +130,21 @@ public class AccountDomainService {
         return data.account(id);
     }
 
+    public AdminAccount declinePersonLink(UUID actor, UUID id, ReasonRequest request) {
+        access.requireAdminForWrite(actor);
+        String why = reason(request.reason());
+        var old = data.account(id);
+        if ("DECLINED".equals(old.personLinkRequestState())) {
+            return old;
+        }
+        if (!"REQUESTED".equals(old.personLinkRequestState())) {
+            conflict("PERSON_LINK_REQUEST_NOT_PENDING", "Účet nemá otevřenou žádost o propojení.");
+        }
+        data.declinePersonLink(id, clock.instant());
+        audit.record(actor, "PERSON_LINK_REQUEST_DECLINED", "users", id, why);
+        return data.account(id);
+    }
+
     public AdminAccount role(UUID actor, UUID id, RoleRequest r) {
         access.requireAdminForWrite(actor);
         String why = reason(r.reason());

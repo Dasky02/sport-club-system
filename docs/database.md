@@ -128,6 +128,8 @@ V4 hlídá neměnnost již propojené osoby, CHILD s vlastním hráčem/rolí US
 
 Account/person-link a guardian security mutace vyžadují odůvodnění 1–500 znaků. Audit neobsahuje heslo ani kopii requestu; do důvodu správce nevkládá tajné nebo osobní údaje. Rodiče bez účtu lze evidovat, ale nejsou kvalifikovaným aktivním rodičem pro CHILD login. CHILD allowlist zakazuje finanční API a schránka dovoluje pouze sportovní oznámení.
 
+V16 přidává `users.person_link_request_state` s hodnotami `REQUESTED`, `DECLINED` a `NULL`. Žádost vzniká pouze pro nepropojený STANDARD účet a sama nepřiděluje oprávnění. Propojení s prověřenou osobou nebo založení vlastního profilu stav vymaže. Změny žádosti jsou v auditu.
+
 ## Týmy a sezóny
 
 `club` má jediný řádek s `id = 1`; identifikuje klub a slouží pro společný zámek, neurčuje jediný sport. `sports` obsahuje stabilní kód a název každého sportu. Klubové i externí týmy jsou v `teams` a každý má právě jeden `sport_id`. Soutěže, formáty a definice statistik patří rovněž konkrétnímu sportu. Přidání basketbalu vedle fotbalu vytváří další databázové záznamy v téže instalaci; uživatelé, klub i sezóny mohou zůstat společné.

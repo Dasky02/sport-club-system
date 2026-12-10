@@ -24,7 +24,8 @@ public class FreshAccountFilter extends OncePerRequestFilter {
     private final CurrentAccountService accounts;
     private final JsonMapper mapper;
     private static final Set<String> ONBOARDING =
-            Set.of("/auth/me", "/auth/csrf", "/auth/logout", "/me/person", "/me/context");
+            Set.of("/auth/me", "/auth/csrf", "/auth/logout", "/me/person", "/me/context",
+                    "/me/person-link-request");
 
     @Override
     protected void doFilterInternal(

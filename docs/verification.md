@@ -310,6 +310,10 @@ Pro jiné porty nastavte E2E_BASE_URL/E2E_API_URL; frontend build musí mít odp
 **Neprovedeno pro P2:** GitHub CI nové P2 větve, nové Docker image buildy, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore a nový audit závislostí. P1 CI výsledek není CI důkaz P2. Historie výsledků/statistik, rodičovský průchod a CHILD akceptace čekají na navazující implementaci; samotný DB základ tyto požadavky nesplňuje.
 
 
+## 10. 12. 2026 — Ověřené propojení účtu s existujícím hráčem
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. HTTP scénáře pokryly podání a stažení žádosti, zamítnutí, odmítnutí neoprávněného provozu, zachování identity hráče a členství po potvrzení i trvalé odvolání staré session.
+
 ## Dokončení P3 a sloučení P1 — 28. 10. 2026
 
 Na výslovnou žádost uživatele byl [PR #23](https://github.com/Dasky02/sport-club-system/pull/23) sloučen do main merge commitem `d7add37`. Jeho tři CI kontroly byly úspěšné a následný [běh nad main](https://github.com/Dasky02/sport-club-system/actions/runs/40588664240) také skončil úspěšně. Navazující větev `feat/guardians-and-child-accounts` zachovává P2 `cf4f6a7` a doplňuje P3; nové předání proto zahrnuje P2/P3 nad sloučeným P1.

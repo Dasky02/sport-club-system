@@ -22,7 +22,8 @@ public final class AccountDtos {
             String profileState,
             String firstName,
             String lastName,
-            Instant createdAt) {}
+            Instant createdAt,
+            String personLinkRequestState) {}
 
     public record CreateAccountRequest(
             @NotNull UUID personId,

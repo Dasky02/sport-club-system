@@ -2,6 +2,7 @@ package cz.jpmad.springprojecttemplate.model.user;
 
 import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import cz.jpmad.springprojecttemplate.model.user.enums.AccountType;
+import cz.jpmad.springprojecttemplate.model.user.enums.PersonLinkRequestState;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -44,6 +45,10 @@ public class User implements UserDetails {
 
     @Column(name = "person_id", unique = true)
     private UUID personId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "person_link_request_state", length = 12)
+    private PersonLinkRequestState personLinkRequestState;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_type", nullable = false, length = 20)
