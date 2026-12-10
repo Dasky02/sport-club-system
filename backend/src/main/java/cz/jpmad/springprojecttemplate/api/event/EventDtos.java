@@ -64,7 +64,7 @@ public final class EventDtos {
 
     public record MatchInput(
             UUID competitionSeasonId,
-            @NotNull UUID matchFormatId,
+            UUID matchFormatId,
             @NotNull UUID homeTeamSeasonId,
             @NotNull UUID awayTeamSeasonId) {}
 
@@ -72,7 +72,7 @@ public final class EventDtos {
             @NotNull UUID seasonId,
             @NotNull Type type,
             @NotNull @Valid Schedule schedule,
-            @NotNull @Size(max = 100) List<@NotNull UUID> teamSeasonIds,
+            @Size(max = 100) List<@NotNull UUID> teamSeasonIds,
             @Valid MatchInput match) {}
 
     public record Edit(@NotBlank String version, @NotNull @Valid Schedule schedule) {}

@@ -374,19 +374,19 @@ public class EventRepository {
                 .findFirst();
     }
 
-    public boolean competitionMatches(MatchInput m, UUID season) {
-        return Boolean.TRUE.equals(
-                jdbc.queryForObject(
+    public Optional<UUID> competitionMatchFormat(MatchInput match, UUID season) {
+        return jdbc.query(
                         """
-                        SELECT EXISTS (
-                          SELECT 1 FROM competition_seasons cs JOIN competition_entries home ON home.competition_season_id=cs.id
-                          JOIN competition_entries away ON away.competition_season_id=cs.id
-                          WHERE cs.id=:competition AND cs.season_id=:season AND cs.match_format_id=:format
+                        SELECT cs.match_format_id FROM competition_seasons cs
+                        JOIN competition_entries home ON home.competition_season_id=cs.id
+                        JOIN competition_entries away ON away.competition_season_id=cs.id
+                        WHERE cs.id=:competition AND cs.season_id=:season
                           AND home.team_season_id=:home AND away.team_season_id=:away
-                        )
                         """,
-                        matchArgs(m).addValue("season", season),
-                        Boolean.class));
+                        matchArgs(match).addValue("season", season),
+                        (row, index) -> uuid(row, "match_format_id"))
+                .stream()
+                .findFirst();
     }
 
     private MapSqlParameterSource matchArgs(MatchInput m) {

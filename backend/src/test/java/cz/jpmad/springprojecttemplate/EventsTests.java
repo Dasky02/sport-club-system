@@ -292,6 +292,77 @@ class EventsTests {
     }
 
     @Test
+    void derivesCompetitionMatchFieldsAndValidatesLegacySelections() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID unregistered = team(football, "Nepřihlášený tým", false);
+        UUID format = format(football);
+        UUID competition = id("INSERT INTO competitions(id,sport_id,name) VALUES (?,?,'Liga')", football);
+        UUID round = id(
+                "INSERT INTO competition_seasons(id,competition_id,season_id,match_format_id) VALUES (?,?,?,?)",
+                competition, season, format);
+        jdbc.update(
+                "INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",
+                round, home, round, away);
+        Browser coach = coach(home);
+        var sides = Map.<String, Object>of(
+                "competitionSeasonId", round, "homeTeamSeasonId", home, "awayTeamSeasonId", away);
+        var request = body("MATCH", List.of(), sides);
+        request.remove("teamSeasonIds");
+
+        var created = coach.post("/events", request, 201);
+        String path = "/events/" + created.path("event").path("id").asText();
+        var persisted = coach.get(path, 200);
+        assertThat(persisted.path("teams").size()).isEqualTo(1);
+        assertThat(persisted.path("teams").get(0).path("id").asText()).isEqualTo(home.toString());
+        assertThat(persisted.path("match").path("matchFormatId").asText()).isEqualTo(format.toString());
+        coach.post("/events", body("MATCH", List.of(home), match(round, format, home, away)), 201);
+
+        assertField(coach.post("/events", body("MATCH", List.of(home, home), sides), 400), "teamSeasonIds");
+        UUID otherFormat = id(
+                "INSERT INTO match_formats(id,sport_id,name,score_mode,allow_draw,period_label)"
+                    + " VALUES (?,?,'Alternativa','SUM_SCORE',TRUE,'Poločas')",
+                football);
+        assertField(coach.post("/events", body("MATCH", List.of(home), match(round, otherFormat, home, away)), 400),
+                "match.competitionSeasonId");
+        var invalidSides = new HashMap<>(sides);
+        invalidSides.put("awayTeamSeasonId", unregistered);
+        request.put("match", invalidSides);
+        assertField(coach.post("/events", request, 400), "match.competitionSeasonId");
+        assertThat(admin.get("/events", 200).path("totalElements").asText()).isEqualTo("2");
+    }
+
+    @Test
+    void derivedMatchTeamsDoNotRelaxCoachOrFriendlyMatchRequirements() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID otherClub = team(football, "Další klubový tým", true);
+        UUID external = team(football, "Externí tým", false);
+        UUID otherExternal = team(football, "Druhý externí tým", false);
+        UUID format = format(football);
+        Browser coach = coach(home);
+        var match = new HashMap<String, Object>(Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", external));
+        var request = body("MATCH", List.of(), match);
+        request.remove("teamSeasonIds");
+
+        assertField(coach.post("/events", request, 400), "match.matchFormatId");
+        match.put("matchFormatId", format);
+        coach.post("/events", request, 201);
+        match.put("awayTeamSeasonId", otherClub);
+        coach.post("/events", request, 403);
+        var clubMatch = admin.post("/events", request, 201);
+        assertThat(clubMatch.path("teams").size()).isEqualTo(2);
+
+        match.put("homeTeamSeasonId", otherExternal);
+        match.put("awayTeamSeasonId", external);
+        coach.post("/events", request, 403);
+        assertThat(admin.post("/events", request, 201).path("teams").isEmpty()).isTrue();
+
+        var training = body("TRAINING", List.of(home), null);
+        training.remove("teamSeasonIds");
+        assertField(admin.post("/events", training, 400), "teamSeasonIds");
+    }
+
+    @Test
     void availabilityAtTheDefaultDeadlineAndCorrectionsAfterCompletionKeepAttendanceSeparate()
             throws Exception {
         UUID home = team(football, "Tým", true);
