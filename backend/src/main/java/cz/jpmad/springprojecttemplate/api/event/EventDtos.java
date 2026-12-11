@@ -64,7 +64,7 @@ public final class EventDtos {
 
     public record MatchInput(
             UUID competitionSeasonId,
-            @NotNull UUID matchFormatId,
+            UUID matchFormatId,
             @NotNull UUID homeTeamSeasonId,
             @NotNull UUID awayTeamSeasonId) {}
 
@@ -72,12 +72,14 @@ public final class EventDtos {
             @NotNull UUID seasonId,
             @NotNull Type type,
             @NotNull @Valid Schedule schedule,
-            @NotNull @Size(max = 100) List<@NotNull UUID> teamSeasonIds,
+            @Size(max = 100) List<@NotNull UUID> teamSeasonIds,
             @Valid MatchInput match) {}
 
     public record Edit(@NotBlank String version, @NotNull @Valid Schedule schedule) {}
 
     public record Version(@NotBlank String version) {}
+
+    public record Cancel(@NotBlank String version, @Size(max = 500) String reason) {}
 
     public record AvailabilityRequest(
             @NotBlank String version,
@@ -159,6 +161,12 @@ public final class EventDtos {
             boolean hasConfirmedResult) {}
 
     public record EligiblePlayer(UUID id, String name) {}
+
+    public record ParticipantSide(@NotNull UUID playerId, @NotNull UUID teamSeasonId) {}
+
+    public record Publish(@NotBlank String version, List<@NotNull @Valid ParticipantSide> participantSides) {}
+
+    public record ParticipantSideChoice(UUID playerId, String name, List<UUID> teamSeasonIds) {}
 
     public record EventDetails(
             Event event, List<Team> teams, MatchDetails match, List<Participant> participants) {}

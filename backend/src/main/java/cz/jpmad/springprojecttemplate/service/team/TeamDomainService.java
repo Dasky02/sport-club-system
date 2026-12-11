@@ -110,10 +110,20 @@ public class TeamDomainService {
         return data.season(id);
     }
 
+    public Page<ArchiveBlocker> archiveBlockers(UUID actor, UUID id, int page, int size) {
+        access.requireAdminForRead(actor);
+        validatePage(page, size);
+        data.season(id);
+        return data.archiveBlockers(id, page, size);
+    }
+
     public SeasonResponse archiveSeason(UUID actor, UUID id) {
         access.requireAdminForWrite(actor);
         var old = data.season(id);
         if (!old.archived()) {
+            if (data.hasArchiveBlockers(id)) {
+                conflict("SEASON_HAS_OPEN_EVENTS", "Před archivací uzavřete rozpracované akce sezóny.");
+            }
             data.archiveSeason(id);
             audit.record(actor, "SEASON_ARCHIVED", "seasons", id);
         }

@@ -34,7 +34,7 @@ Username má 3–50 znaků, heslo 6–72 znaků a současně nejvýše 72 UTF-8 
 | `GET /me/context` | 200 AccountContext; i PENDING má prázdné capabilities, ownPlayerId=null a prázdné teamContexts/children |
 | `/setup`: `GET /club/setup-status` | COMPLETE STANDARD → 200 `{completed,available,clubName}`; PENDING → 403 PROFILE_INCOMPLETE |
 | `/setup`: `POST /club/setup` | `{token}` → 200 nový UserResponse s ADMIN; dokončený enabled STANDARD, nakonfigurovaný správný token, nedokončený setup a žádný dosavadní ADMIN |
-| `/admin/sports`: `GET /sports?page=0&size=20` | ADMIN → 200 stránka SportResponse; page >= 0, size 1–100, stabilní řazení code a id |
+| `/admin/sports`: `GET /sports?page=0&size=20` | ADMIN → 200 stránka SportResponse. `page >= 0`, `size` 1–100, stabilní řazení podle `code` a `id`. Pokud `page * size` překročí 2 147 483 647, API vrátí 400 s označením pole `page`. |
 | `POST /sports` | ADMIN `{code,name}` → 201 SportResponse; active=true |
 | `PATCH /sports/{id}` | ADMIN `{name?,active?}` → 200 SportResponse; alespoň jedna změna, kód se nemění |
 
@@ -71,7 +71,7 @@ P2/P3 níže rozšiřují osoby, hráče, týmy, účty a rodičovské vazby. Fi
 
 ### Seznamy a souběh
 
-`GET` seznamy používají `page=0`, `size=20`, nejvýše `size=100`; záporná stránka či neplatná velikost vrátí 400. Filtry a sort mají whitelist; řazení doplňuje stabilní ID. `items` i celkové počty jsou autorizované již v dotazu.
+`GET` seznamy používají výchozí hodnoty `page=0` a `size=20`. Stránka musí být nezáporná a velikost musí být mezi 1 a 100 včetně. Neplatný parametr vrátí HTTP 400 s kódem `VALIDATION_ERROR` a názvem pole `page` nebo `size` v `fieldErrors`. Filtry a sort mají whitelist. Řazení doplňuje stabilní ID. `items` i celkové počty jsou autorizované již v dotazu.
 
 ```json
 {"items":[],"page":0,"size":20,"totalElements":"0","totalPages":0}
@@ -126,6 +126,7 @@ STANDARD children obsahuje jen vlastní neodvolané vazby `{playerId,displayName
 | --- | --- |
 | ADMIN GET/POST `/seasons`; PATCH `/seasons/{id}` | POST `{name,startsOn,endsOn}`, PATCH změněná pole; response `{id,name,startsOn,endsOn,archived}`. Název 1–100 unikátní, interval platný. Použité hranice se nemění. |
 | ADMIN POST `/seasons/{id}/archive` | `{}` → 200 SeasonResponse, opakování bezpečně zachová archivaci. Archivovaná sezóna nepovoluje běžné změny. |
+| ADMIN GET `/seasons/{id}/archive-blockers` | Stránka `{id,title,type,status,startsAt}` s koncepty a zveřejněnými akcemi sezóny. Pokud některá zůstává otevřená, archivace vrátí `409 SEASON_HAS_OPEN_EVENTS`. |
 | ADMIN GET/POST `/teams`; PATCH `/teams/{id}` | GET filtr sportId; POST `{sportId,name,isClubTeam}`, PATCH změněná pole. Response navíc id/sportName. Nový sport musí být aktivní, název 1–120; po prvním TeamSeason sport/typ neměnné. Základní rename nemění sezónní displayName. |
 | GET `/team-seasons?seasonId&sportId`; GET `/team-seasons/{id}` | ADMIN všechny, ostatní pouze dnešní vlastní/trenérské vztahy nebo členství schválených dětí k přesnému team_season. Bez vztahu seznam 403; cizí detail 404. |
 | ADMIN POST `/team-seasons`; PATCH `/team-seasons/{id}` | POST `{teamId,seasonId,displayName}` → 201, PATCH `{displayName}` → 200. Jedinečná dvojice, otevřená sezóna a aktivní sport; identity neměnné. |
@@ -154,10 +155,12 @@ Všechny cesty v této tabulce kromě GET `/me/children` a GET `/me/children/{pl
 | GET `/admin/users`, GET `/admin/users/{id}` | Page AccountResponse nebo detail; žádná hesla ani libovolné přepínání cílové osoby |
 | POST `/admin/users` | `{personId,username,password,accountType}` → 201 AccountResponse. Existující ověřená osoba bez účtu, username 3–50, heslo 6–72 znaků a nejvýše 72 UTF-8 bajtů. Vždy USER; STANDARD enabled=true, CHILD enabled=false s vlastním hráčským profilem. |
 | POST `/admin/users/{id}/person-link` | `{personId,reason}` → 200 AccountResponse. Jen dosud personId=null a osoba bez jiného účtu; zachová UUID, hash a createdAt. Žádné automatické matching jmen nebo přepojení existující identity. |
+| POST `/admin/users/{id}/person-link-request/decline` | `{reason}` → 200 AccountResponse. Zamítne otevřenou žádost. Pole `personLinkRequestState` ve správním výpisu a detailu má `REQUESTED`, `DECLINED` nebo `null`. |
 | PATCH `/admin/users/{id}/role` | `{role,reason}` → 200; ADMIN jen STANDARD, jeho správní činnosti vyžadují dokončenou osobu; CHILD vždy USER |
 | PATCH `/admin/users/{id}/account-type` | `{accountType,reason}` → 200. STANDARD→CHILD vyžaduje vlastní hráče/DOB a žádné ADMIN, žádné historické trenérství ani aktivní vazby jako zástupce; výsledek je disabled. CHILD→STANDARD také zůstane disabled do výslovného povolení. |
 | PATCH `/admin/users/{id}/enabled` | `{enabled,reason}` → 200. CHILD enabled=true se zde odmítá; použije se activate. Deaktivace posledního rodiče automaticky zakáže závislé CHILD. |
 | POST `/admin/users/{id}/activate` | `{reason}` → 200. Jen CHILD s vlastním hráčem a alespoň jednou neodvolanou vazbou na enabled STANDARD rodičovský účet; jinak 409 CHILD_ACTIVATION_CONFLICT |
+| POST `/admin/users/{id}/password-reset` | `{newPassword,reason}` → 204 po externím ověření identity správcem. Heslo se uloží jako BCrypt hash, staré relace přestanou platit. Stav, role, osoba i pravidla aktivace zůstávají zachované. |
 | GET `/players/{playerId}/guardians` | Page GuardianResponse včetně odvolaných vazeb |
 | PUT `/players/{playerId}/guardians/{guardianPersonId}` | `{reason}` → 200 GuardianResponse. Výslovné ověření správcem. Již aktivní grant zachová první čas, regrant odvolané vazby aktualizuje grantedBy/grantedAt a vyčistí revokedAt. |
 | POST `/players/{playerId}/guardians/{guardianPersonId}/revoke` | `{reason}` → 200 GuardianResponse. Opakování zachová první revokedAt; audit složeného klíče. Poslední kvalifikovaný rodič zakáže CHILD a odvolá dosavadní sessions. |
@@ -166,11 +169,13 @@ Všechny cesty v této tabulce kromě GET `/me/children` a GET `/me/children/{pl
 
 Reason je u person-link, změn role/typu/přístupu, aktivace a guardian grant/revoke povinné neprázdné odůvodnění 1–500 znaků, ukládané do soukromého auditu; nevkládají se do něj hesla ani osobní údaje. GuardianResponse je `{guardianPersonId,playerId,firstName,lastName,grantedBy,grantedAt,revokedAt}`, bez vymyšleného guardianLinkId. ChildResponse je pouze `{playerId,displayName,firstName,lastName}`, bez data narození, kontaktů nebo finančních souhrnů.
 
-Zástupcem může být evidovaná osoba bez účtu, její vazba však nestačí k přístupu ani CHILD aktivaci. Nesmí jít o osobu dítěte samotného, CHILD účet nebo cyklický řetězec rodičovských vazeb. Rodičovské a trenérské vazby se z CHILD nikdy neodvozují ani při chybném uloženém vztahu. Parent čte vlastní schválený základní profil a celou členskou historii; tým/soupisku jen při dnešním členství dítěte v přesném team_season. Stejný SQL scope omezuje counts. Žádný obecný DELETE, reset hesla ani pozvánkový mechanismus není implementovaný.
+Zástupcem může být evidovaná osoba bez účtu, její vazba však nestačí k přístupu ani CHILD aktivaci. Nesmí jít o osobu dítěte samotného, CHILD účet nebo cyklický řetězec rodičovských vazeb. Rodičovské a trenérské vazby se z CHILD nikdy neodvozují ani při chybném uloženém vztahu. Parent čte vlastní schválený základní profil a celou členskou historii. Tým a soupisku čte při dnešním členství dítěte v přesném team_season. Stejný SQL scope omezuje počty. Obnovu hesla provádí správce po ověření identity člena. Postup pro jediného správce je v [provozní příručce](deployment.md#obnova-přístupu-jediného-správce).
 
 Posledního enabled STANDARD COMPLETE ADMIN nelze demotovat, zakázat ani konvertovat (409 LAST_ADMIN_REQUIRED). V4 přidává neveřejné users.auth_revision a bezpečnostní guardy bez nové tabulky; V1–V3 se nemění. Původní unsupported CHILD řádky jsou při upgradu zakázány bez vytváření falešných osob/vztahů. Bezpečnostní změna nebo automatické zablokování dítěte zvýší revizi; session se při dalším requestu porovná s původním login snapshotem. Stará cookie zůstane neplatná i po reaktivaci. Vlastní P1 onboarding/setup výslovně obnoví jen očekávanou právě vzniklou revizi; nepřevezmou pozdější souběžnou správní změnu.
 
 Child login a každý další request ověří enabled, USER/CHILD, vlastní hráče a aktuálně aktivního rodiče. Ztráta jedné z více kvalifikovaných vazeb dítě neblokuje; ztráta poslední ano. Regrant ani opětovné povolení rodiče dítě automaticky nezapnou: vždy je nutná samostatná ADMIN aktivace. Sportovní profil, členství a historie se nemažou. První heslo se předává soukromě mimo veřejný projekt; server jej nevrací a frontend jej maže při odeslání i po chybě, bez storage/URL.
+
+STANDARD účet může před založením vlastního profilu požádat o ověřené propojení přes `POST /me/person-link-request` s prázdným tělem. `GET /me/person-link-request` vrací `{linked,requestState}` a `DELETE /me/person-link-request` stahuje otevřenou žádost. Žádost neobsahuje hledanou osobu a neposkytuje klubová oprávnění. Správce ověří identitu mimo API a použije stávající endpoint `person-link`. Během čekání vrací `POST /me/person` `409 PERSON_LINK_REQUEST_PENDING`. Pokud už člen dříve založil samostatný profil, žádost vrátí `409 PROFILE_ALREADY_LINKED` s odkazem na ověření správcem.
 
 CHILD allowlist dovoluje implementované vlastní a scoped sportovní GET, zápis vlastní dostupnosti, vlastní sportovní schránku a označení doručení jako přečteného. Zachovává veřejné informace a auth operace. Mutace osoby, správní operace, rodičovské a finanční endpointy včetně součtů a exportů jsou zakázané.
 
@@ -185,17 +190,23 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | `/calendar`, `/events/[eventId]` | `GET /events?teamSeasonId&from&to&type&page&size`, `GET /events/{id}`. Interval se překrývá s dobou akce, horní mez je exkluzivní. Časy jsou ISO 8601 s offsetem. |
 | `/calendar/new` | `GET /events/options` pro STANDARD. `POST /events` přijímá `{seasonId,type,teamSeasonIds,schedule,match}` a vrací 201 s detailem. |
 | Úprava a životní cyklus | `PATCH /events/{id} {version,schedule}`, `POST .../publish`, `.../cancel`, `.../complete` s `{version}`. `DELETE /events/{id} {version}` zahodí výhradně koncept a vrací 204. |
+| Neodehraná akce | `POST /events/{id}/cancel {version,reason?}`. Od plánovaného začátku vyžaduje důvod (`409 EVENT_CANCELLATION_REASON_REQUIRED`) a odmítne akci s přítomností, nastoupením nebo uloženou výsledkovou revizí (`409 EVENT_HAS_RECORDED_PROGRESS`). Zrušení zachová historii, zapíše audit a rozešle oznámení. |
 | Dostupnost | `PUT /events/{id}/participants/{playerId}/availability {version,availability,availabilityComment,reason?}`. Hodnoty UNKNOWN/AVAILABLE/UNAVAILABLE. |
 | Nominace | `PUT /events/{id}/nomination {version,entries:[{playerId,version,nomination}]}`, `POST .../nomination/publish {version}`. NOT_SELECTED/SELECTED/RESERVE. |
 | Docházka | `PUT /events/{id}/participants/{playerId}/attendance {version,attendance,attendanceComment,played,reason?}`. PRESENT/ABSENT/EXCUSED/LATE, played jen MATCH. |
 | Účastníci | `GET /events/{id}/eligible-participants?teamSeasonId`, `POST .../participants {version,teamSeasonId,playerId}`, `POST .../participants/{playerId}/withdraw` a `.../restore {version,reason}`. |
+| Hráč na obou soupiskách | Správce zápasu před zveřejněním načte `GET /events/{id}/participant-side-choices`. Položky mají `{playerId,name,teamSeasonIds}`. Při zveřejnění doplní do těla `participantSides:[{playerId,teamSeasonId}]` pro všechny nabídnuté hráče. Chybějící volba vrací `409 MATCH_PARTICIPANT_SIDE_REQUIRED`. |
 | `/notifications` | `GET /notifications?page&size`, `GET /notifications/unread-count`, `GET /notifications/{id}`, `POST /notifications/{id}/read` → 204. |
 
 `schedule` obsahuje `title,description,startsAt,endsAt,location,availabilityDeadline`. `match` je pro MATCH povinný a obsahuje `homeTeamSeasonId,awayTeamSeasonId,matchFormatId,competitionSeasonId`. Pro přátelský zápas je ročník null. Sezóna, typ a strany jsou po vytvoření pevné. Detaily vracejí `{event,teams,match,participants}` a pro zápas odvozené názvy stran, formátu a soutěže. Pro trénink a klubovou akci je třeba alespoň jeden klubový tým.
 
+U zápasu backend odvodí `teamSeasonIds` z klubových stran. U soutěžního zápasu odvodí také `match.matchFormatId` z `competitionSeasonId`. Klient může odvozená pole vynechat. Dříve povinné hodnoty lze dál poslat, pokud odpovídají údajům odvozeným serverem. U přátelského zápasu zůstává `match.matchFormatId` povinný. Oprávnění trenéra se ověřuje pro všechny klubové strany. Zápas dvou externích týmů může založit správce.
+
 Kalendář vrací ADMIN všechny akce, trenérovi akce aktuálně svěřených týmů a hráči nebo STANDARD rodiči zveřejněné akce s vlastní nebo schválenou účastí. Editaci akce a publikaci nominace provádí ADMIN nebo trenér všech jejích klubových týmů. Trenér vidí a zapisuje docházku v rámci svého svěřeného týmu. Dostupnost do uzávěrky zapisuje hráč nebo oprávněný rodič. Výjimka po uzávěrce a oprava docházky dokončené akce vyžadují ADMIN, důvod a audit.
 
 Data dostupnosti, návrhu nominace, zveřejněné nominace a docházky jsou samostatná. Hráč a rodič až do dalšího zveřejnění vidí poslední zveřejněnou hodnotu. Nezapsaná hodnota je null. Nastoupení vyžaduje u hodnoty true přítomnost nebo pozdní příchod. Účast se při publikaci založí podle soupisky platné v den akce. Všechny dny a hranice sezóny používají Europe/Prague.
+
+Při běžném výsledku se zveřejněnou nominací je docházka povinná pro aktivní hráče `SELECTED`. Náhradník a ostatní hráči se zapisují podle skutečnosti. Jakmile trenér zapíše `PRESENT` nebo `LATE`, musí vyplnit i `played`. Bez zveřejněné nominace zůstává povinná docházka všech aktivních účastníků. K publikovanému zápasu lze do potvrzení výsledku doplnit chybějícího hráče s členstvím platným v den akce a jeho skutečnou účast zapsat standardním způsobem.
 
 Příjemce schránky se bere ze session. Oznámení, doručení a změna jsou v jedné transakci. Oznámení obsahuje typ, název a odkaz na akci. Deduplikační klíč je odvozen od verze události a typu. Počty, detaily i přečtení filtrují příjemce a přístup k akci. Opakované přečtení zachová první `readAt`. Finanční typy jsou vyhrazené pro P7.
 
@@ -248,18 +259,22 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 | Metoda a podcesta | Vstup a účinek |
 | --- | --- |
 | GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
-| PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a při prvním úspěšném zápisu uzamkne konfiguraci. |
+| PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a zachytí pravidla, podle kterých byl ověřen. |
 | POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
-| DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Uzamčení formátu a ročníku trvá. |
+| DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Případný zámek ze starší potvrzené revize trvá. |
 | POST `/annul` | `{matchVersion,supersedesRevisionId,correctionReason}`. Vyžaduje aktivní revizi a žádný otevřený návrh. Přidá konečnou revizi bez skóre a smaže aktivní odkaz. |
 
 Mutace vracejí `200` s aktualizovaným stavem včetně první stránky historie. Očekávaná `matchVersion` je desetinný řetězec a liší se od verze kalendářové akce. První návrh má `supersedesRevisionId: null`. Každá oprava navazuje na poslední konečnou revizi včetně anulování. Oprava, kontumace, anulování a archivovaná změna vyžadují důvod do 500 znaků. Pole `requiresCorrectionReason` se zapne při opravě nebo zápisu v archivované sezóně. U kontumace důvod vyžaduje přímo zvolený typ rozhodnutí.
+
+První úspěšné potvrzení uzamkne formát a případný ročník soutěže. Změna jejich pravidel od uložení návrhu vrátí při potvrzení `409 RESULT_RULES_CHANGED`. Trenér může stávající návrh zkontrolovat a uložit znovu. Rozpracované návrhy z doby před zavedením snímku pravidel také vyžadují opětovné uložení.
 
 `result` obsahuje `decision`, `ending`, `homeScore`, `awayScore`, `shootoutWinnerHome` a pole `parts` s položkami `{phase,homeScore,awayScore}` v časovém pořadí. U úplného běžného výsledku bez částí pošlete skóre a při nájezdech i vítěze. Při rozpisu částí pošlete ukončení podle poslední fáze, výsledek i vítěze určí server. Kontumace přijímá jen rozhodnutí a prázdné části, skóre se převezme z pravidel. Revize vrací odvozený objekt `score`, části, pořadové číslo, stav, vazbu na předchozí revizi a časy.
 
 Čtení přebírá rozsah detailu akce. Návrh, editor, verzi zápasu a důvod historie vidí správce akce. API výsledku nevrací osobní údaje ze snímku účasti. Zápis provede ADMIN nebo trenér všech klubových týmů akce, po konci zveřejněného zápasu. Archivovanou historii může opravit jen ADMIN. Mutace vyžadují session a CSRF. Přístup vrací 401/403 nebo obecnou 404 pro zápas mimo rozsah. Neplatné skóre a důvod vracejí 400. Zastaralá verze vrací 409 `OPTIMISTIC_LOCK_CONFLICT`, nesprávný základ `RESULT_BASE_CONFLICT` a nezaznamenaná nebo neúplná účast `RESULT_ATTENDANCE_INCOMPLETE`.
 
-Před přechodem zápasu na COMPLETED musí existovat potvrzený výsledek. Existující dokončené zápasy z P5 si zachovají stav a výsledek lze doplnit dodatečně podle evidované účasti. Pozdější anulování stav dokončené akce zachová. Každé potvrzení nebo anulování zvýší `resultsRevision` dotčeného soutěžního ročníku. Zvýší ji i přechod na COMPLETED, protože tím potvrzený výsledek vstupuje do oficiální sady pro pořadí.
+Jakmile potvrzení uspěje, zápas v nearchivované sezóně má stav `COMPLETED` a platný výsledek je ihned v tabulce a souhrnných statistikách. Potvrzení i anulování zvýší `resultsRevision` soutěžního ročníku jednou. Doplnění výsledku do starší již dokončené akce ani pozdější anulování její stav nemění.
+
+Starší klient může po potvrzení dál volat `POST /events/{id}/complete`. U už dokončeného zápasu v otevřené sezóně dostane oprávněný uživatel `200` s aktuálním detailem bez dalšího zápisu. Dříve potvrzený zápas, který zůstal `PUBLISHED` v otevřené sezóně, lze stejným endpointem dokončit s aktuální verzí akce, pokud se docházka a nastoupení stále shodují s potvrzeným snímkem. Při rozporu API vrátí `409 RESULT_ATTENDANCE_CHANGED`. Potvrzení opravné revize pak uzavře zápas s aktuálním snímkem. Přechod do `COMPLETED` touto původní cestou zvýší `resultsRevision` právě jednou.
 
 ## P6 — soutěžní pořadí
 
@@ -311,15 +326,15 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 
 | Operace | Smlouva |
 | --- | --- |
-| `GET /conversations` | Stránkovaný seznam, nejnovější založené konverzace první. |
+| `GET /conversations` | Stránkovaný seznam podle času poslední zprávy viditelné účastníkovi, od nejnovější. Bez viditelné zprávy se použije čas založení konverzace. Shodné časy rozhodne vzestupné ID konverzace. |
 | `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
 | `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
 | `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |
-| `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Účty s dřívější účastí vynechá. |
-| `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Dřívější nebo stávající účast vrací 409. |
+| `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Zahrnuje bývalé účastníky s aktuálním týmovým kontextem. |
+| `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Stávající aktivní účast vrací 409. Opětovné přidání začne nové období účasti, ze kterého účastník vidí zprávy až od nového připojení. |
 | `DELETE /conversations/{id}/participants/{userId}` | Zakladatel odebere účastníka v otevřené sezóně. Účastník může ukončit vlastní účast i v archivu. Vrací 204. |
 | `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
-| `POST /conversations/{id}/messages` | Pouze `{body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Vrací zprávu s 201. |
+| `POST /conversations/{id}/messages` | `{id?,body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Nová zpráva vrací 201. Stejné UUID, konverzace, autor a text po ořezu mezer vrátí již uloženou viditelnou zprávu s 200. Jiné použití stejného UUID vrátí 409 `MESSAGE_ID_CONFLICT`. Bez UUID ho vytvoří server. |
 
 Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti jiným aktivním účastníkem vrací 403. Zápis do skončené či archivované sezóny vrací 409 `CONVERSATION_READ_ONLY`. Historie je od připojení včetně tohoto okamžiku. Oznámení mají vlastní schránku a stav přečtení.
 

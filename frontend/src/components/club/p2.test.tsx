@@ -60,6 +60,7 @@ describe("P2 přístup a formuláře", () => {
     let seasons: typeof season[] = [];
     mock.onGet("/seasons").reply(() => [200, pageOf(seasons)]);
     mock.onPost("/seasons").reply(r => { seasons = [{ ...season, ...JSON.parse(r.data as string) }]; return [201, seasons[0]]; });
+    mock.onGet("/seasons/season/archive-blockers").reply(200, empty);
     mock.onPost("/seasons/season/archive").reply(() => { seasons = [{ ...seasons[0], archived: true }]; return [200, seasons[0]]; });
     const actor = userEvent.setup(); view(<SeasonsManager />);
     await screen.findByText("Zatím nejsou vytvořené žádné sezóny.");
@@ -70,7 +71,7 @@ describe("P2 přístup a formuláře", () => {
     let card = await screen.findByRole("article", { name: season.name });
     await actor.click(within(card).getByRole("button", { name: "Archivovat sezónu" }));
     expect(mock.history.post).toHaveLength(1);
-    await actor.click(within(card).getByRole("button", { name: "Potvrdit archivaci" }));
+    await actor.click(await within(card).findByRole("button", { name: "Potvrdit archivaci" }));
     await screen.findByText("Archivovaná"); card = screen.getByRole("article", { name: season.name });
     expect(within(card).queryByRole("button", { name: "Upravit" })).not.toBeInTheDocument();
     expect(mock.history.delete).toHaveLength(0);

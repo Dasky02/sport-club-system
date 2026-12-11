@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.repository;
 
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.Status;
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.Type;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonResponse;
 import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.*;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.*;
 
 /** Scope i počty jsou součástí SQL dotazu, nikoli filtrování již načtených osob. */
@@ -19,6 +22,9 @@ import java.util.*;
 public class TeamDomainRepository {
     private final NamedParameterJdbcTemplate jdbc;
     private final TeamQueries queries;
+
+    private static final String OPEN_SEASON_EVENTS =
+            " FROM events WHERE season_id=:id AND status IN ('DRAFT','PUBLISHED')";
 
     private static final String TS =
             "SELECT ts.id,ts.team_id,ts.season_id,t.sport_id,sp.name sport_name,t.name team_name,"
@@ -164,6 +170,19 @@ public class TeamDomainRepository {
                         .addValue("name", name)
                         .addValue("f", from)
                         .addValue("t", to));
+    }
+
+    public Page<ArchiveBlocker> archiveBlockers(UUID id, int page, int size) {
+        return queries.page(
+                "SELECT id,title,type,status,starts_at" + OPEN_SEASON_EVENTS,
+                params().addValue("id", id), "starts_at,id", page, size,
+                (r, n) -> new ArchiveBlocker(
+                        id(r, "id"), r.getString("title"), Type.valueOf(r.getString("type")),
+                        Status.valueOf(r.getString("status")), r.getObject("starts_at", OffsetDateTime.class)));
+    }
+
+    public boolean hasArchiveBlockers(UUID id) {
+        return queries.exists("SELECT count(*)" + OPEN_SEASON_EVENTS, params().addValue("id", id));
     }
 
     public void archiveSeason(UUID id) {

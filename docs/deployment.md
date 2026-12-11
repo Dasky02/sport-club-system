@@ -29,7 +29,17 @@ Override zabuduje `https://PUBLIC_HOST/api` do frontendu, nastaví přesný CORS
 
 4. Ověřte HTTPS redirect, platnost certifikátu a `/api/actuator/health`. V prohlížeči projděte registraci/login/refresh/logout; cookie musí být HttpOnly, Secure, SameSite=Lax a Path=/api. Chybný CSRF nebo cizí origin musí selhat. Lokální integrační testy nenahrazují tento produkční smoke test.
 
-Samotná registrace poskytuje USER/STANDARD/PENDING. P1–P3 mají setup, sporty, sezóny, týmy, hráče/členství a ověřené účty/role/rodiče s omezeným CHILD loginem. První heslo ADMIN předává soukromě oprávněné osobě, u dítěte ověřenému rodiči; aplikace nemá pozvánkový/password reset mechanismus. Odůvodnění security změn neobsahují hesla nebo osobní údaje. Předběžný CHILD zákaz finančních a notifikačních cest není funkční finanční agenda; události, výsledky/statistiky, příspěvky, schránka a komunikace ještě implementované nejsou. Tento rozsah není dokončený klubový provoz. Dev ani produkce nemá účet s výchozím heslem. Dokumenty podmínek a soukromí v informačním API jsou pracovní texty skeletonu, před ostrým provozem je doplní provozovatel.
+Samotná registrace poskytuje USER/STANDARD/PENDING. P1–P3 mají setup, sporty, sezóny, týmy, hráče/členství a ověřené účty/role/rodiče s omezeným CHILD loginem. První heslo ADMIN předává soukromě oprávněné osobě, u dítěte ověřenému rodiči; obnovu hesla po ověření poskytuje správce v přístupových účtech. Odůvodnění security změn neobsahují hesla nebo osobní údaje. Předběžný CHILD zákaz finančních a notifikačních cest není funkční finanční agenda; události, výsledky/statistiky, příspěvky, schránka a komunikace ještě implementované nejsou. Tento rozsah není dokončený klubový provoz. Dev ani produkce nemá účet s výchozím heslem. Dokumenty podmínek a soukromí v informačním API jsou pracovní texty skeletonu, před ostrým provozem je doplní provozovatel.
+
+## Obnova přístupu jediného správce
+
+Po ověření identity správce spustí provozovatel s přístupem k nasazení interaktivní příkaz nad databází správné instance. U běžící sestavy Compose použije backendový kontejner s aktualizovaným JAR a nastavenými databázovými proměnnými.
+
+```sh
+docker compose exec backend java -jar /app/app.jar recover-admin-password
+```
+
+Příkaz si vyžádá přihlašovací jméno a dvakrát nové heslo se skrytým vstupem. Změnu provede pouze u jediného aktivního správce s dokončeným profilem. Uloží BCrypt hash, zneplatní staré relace a zapíše audit cílového účtu bez označení přihlášeného člena. Příkaz nespouští webový server. Při samostatném spuštění potřebuje stejné `SPRING_DATASOURCE_*` nebo `DB_HOST`, `DB_PORT` a `POSTGRES_*` jako daná instance.
 
 ## Aktualizace, záloha a obnova
 

@@ -23,6 +23,7 @@ beforeEach(() => {
   context = { ...userContext };
   mock.onGet("/auth/me").reply(() => [200, identity]);
   mock.onGet("/me/context").reply(() => [200, context]);
+  mock.onGet("/me/person-link-request").reply(200, { linked: false, requestState: null });
   mock.onGet("/auth/csrf").reply(200, { token: "csrf", headerName: "X-CSRF-TOKEN", parameterName: "_csrf" });
 });
 afterEach(() => { mock.restore(); vi.restoreAllMocks(); });

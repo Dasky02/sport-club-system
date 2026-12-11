@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
-import { activateChildAccount, createAccount, getAccounts, linkAccountPerson, setAccountEnabled, setAccountRole, setAccountType, type AdminAccount } from "@/api/accounts";
+import { activateChildAccount, createAccount, declineAccountPersonLink, getAccounts, linkAccountPerson, resetAccountPassword, setAccountEnabled, setAccountRole, setAccountType, type AdminAccount } from "@/api/accounts";
 import { allPages, createPerson, getPersons } from "@/api/teams";
 import type { AccountType, PersonResponse, UserRole } from "@/api/types";
 import { mapFieldErrors } from "@/api/errorMapper";
@@ -40,6 +40,7 @@ function NewAccount({ persons, saved }: { persons: PersonResponse[]; saved: () =
 
 function AccountCard({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: () => void }) {
   const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null);
+  const [passwordError, setPasswordError] = useState("");
   const [confirmation, setConfirmation] = useState<{ title: string; description: string; action: () => Promise<unknown> } | null>(null);
   const run = async (action: () => Promise<unknown>) => { setPending(true); setError(null); setConfirmation(null); try { await action(); saved(); } catch (caught) { setError(caught); } finally { setPending(false); } };
   const submit = (event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<unknown>) => { event.preventDefault(); const data = new FormData(event.currentTarget); void run(() => action(data)); };
@@ -52,10 +53,33 @@ function AccountCard({ account, persons, saved }: { account: AdminAccount; perso
     if (account.enabled) setConfirmation({ title: "Potvrdit zákaz účtu", description: "Zákaz odvolá přihlášení tohoto účtu. Pokud jde o posledního aktivního rodiče dítěte, zakáže také jeho dětský účet. Osoby a sportovní historie zůstanou zachovány.", action: () => setAccountEnabled(account.id, false, reason) });
     else void run(() => account.accountType === "CHILD" ? activateChildAccount(account.id, reason) : setAccountEnabled(account.id, true, reason));
   };
+  function resetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const password = String(values.get("newPassword") ?? "");
+    const input = form.elements.namedItem("newPassword");
+    if (input instanceof HTMLInputElement) input.value = "";
+    setPasswordError("");
+    setError(null);
+    if (!password.trim() || new TextEncoder().encode(password).length > 72) {
+      setPasswordError("Zadejte neprázdné heslo o délce nejvýše 72 bajtů.");
+      return;
+    }
+    void run(() => resetAccountPassword(account.id, password, String(values.get("reason") ?? "").trim()));
+  }
+
   return <article className="detail-card club-stack" aria-label={account.username} aria-busy={pending}>
     <h3>{account.username}</h3><p>{account.firstName && account.lastName ? `${account.firstName} ${account.lastName}` : "Osoba zatím nepropojena"} · {account.enabled ? "Povolený" : "Zakázaný"} · {account.accountType === "CHILD" ? "Dětský účet" : "Běžný účet"} · {account.role}</p><p className="subtle identifier">Účet: {account.id}</p>
+    {account.personLinkRequestState === "REQUESTED" && <p>Čeká na ověření žádosti o propojení.</p>}
+    {account.personLinkRequestState === "DECLINED" && <p>Žádost o propojení byla zamítnuta.</p>}
     {!account.personId && <form className="club-form" aria-label={`Propojení osoby ${account.username}`} onSubmit={event => submit(event, data => linkAccountPerson(account.id, String(data.get("personId") ?? ""), String(data.get("reason") ?? "").trim()))}>
       <SelectField name="personId" label="Osoba pro propojení" defaultValue="" required disabled={pending}><option value="">Vyberte ověřenou osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}</option>)}</SelectField><ReasonField label="Odůvodnění propojení" disabled={pending} /><p className="field-hint">Propojte pouze po ověření identity. Propojení zachová účet a nelze je přesměrovat na jinou osobu.</p><button className="button button-small" disabled={pending}>Propojit ověřenou osobu</button>
+    </form>}
+    {account.personLinkRequestState === "REQUESTED" && <form className="club-form" aria-label="Zamítnutí žádosti o propojení"
+      onSubmit={(event) => submit(event, (data) => declineAccountPersonLink(account.id, String(data.get("reason") ?? "").trim()))}>
+      <ReasonField label="Odůvodnění zamítnutí žádosti" disabled={pending} />
+      <button className="button button-secondary button-small" disabled={pending}>Zamítnout žádost</button>
     </form>}
     <form className="club-form" aria-label={`Role účtu ${account.username}`} onSubmit={event => submit(event, data => setAccountRole(account.id, String(data.get("role")) as UserRole, String(data.get("reason") ?? "").trim()))}>
       <SelectField name="role" label="Systémová role" defaultValue={account.role} disabled={pending || account.accountType === "CHILD"}><option value="USER">USER – běžný uživatel</option><option value="ADMIN">ADMIN – administrátor</option></SelectField><ReasonField label="Odůvodnění změny role" disabled={pending || account.accountType === "CHILD"} /><button className="button button-secondary button-small" disabled={pending || account.accountType === "CHILD"}>Uložit roli</button>
@@ -67,6 +91,15 @@ function AccountCard({ account, persons, saved }: { account: AdminAccount; perso
       <ReasonField label="Odůvodnění změny přístupu" disabled={pending} /><button className="button button-secondary button-small" disabled={pending}>{account.enabled ? "Zakázat účet" : account.accountType === "CHILD" ? "Aktivovat dětský účet" : "Povolit účet"}</button>
     </form>
     <p className="field-hint">Dětský účet nelze povolit obecným přepínačem. Aktivace vždy ověří jeho hráčský profil a aktivního schváleného rodiče. Posledního aktivního správce nelze odebrat.</p>
+    <details>
+      <summary>Obnovit heslo</summary>
+      <form className="club-form" aria-label={`Obnova hesla pro ${account.username}`} onSubmit={resetPassword}>
+        <p className="field-hint">Ověřte identitu člena a nové heslo předejte soukromě. Tato změna ukončí jeho dosavadní přihlášení.</p>
+        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} maxLength={72} required disabled={pending} error={passwordError} />
+        <ReasonField label="Odůvodnění obnovy hesla" disabled={pending} />
+        <button className="button button-secondary button-small" disabled={pending}>Nastavit nové heslo</button>
+      </form>
+    </details>
     {confirmation && <section className="message" aria-label="Potvrzení změny účtu"><h4>{confirmation.title}</h4><p>{confirmation.description}</p><div className="actions"><button className="button button-small" disabled={pending} onClick={() => void run(confirmation.action)}>{confirmation.title}</button><button className="text-button" disabled={pending} onClick={() => setConfirmation(null)}>Zrušit změnu</button></div></section>}
     <FormError error={error} />
   </article>;

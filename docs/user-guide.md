@@ -32,7 +32,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 
 Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
-Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První uložený návrh výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
+Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První potvrzení výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 
 ## Přihlášení a vlastní osoba
 
@@ -45,6 +45,8 @@ Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. V
 5. **Odhlásit se** na dashboardu ukončí serverovou session. Při vypršení nebo administrátorské bezpečnostní změně se přihlaste znovu. Výpadek API sám není potvrzené odhlášení; použijte nabídnuté **Zkusit znovu**.
 
 Máte-li účet již vytvořený správcem na ověřenou osobu, po přihlášení vlastní onboarding neopakujete. Rodič i dítě mají oddělené účty, hesla a přihlášení. Cookie a CSRF spravuje aplikace automaticky; nesdílejte je.
+
+Pokud vás klub už eviduje jako hráče, v profilu zvolte **Požádat o propojení účtu**. Stav žádosti najdete na stejné stránce. Správce v **Přístupových účtech** žádost zamítne nebo po ověření propojí účet s původní osobou. Během čekání se účet přihlásí pouze do prostoru pro dokončení profilu. Po schválení se přihlaste znovu, aby se načetlo stávající členství a historie.
 
 ## První nastavení klubu — dostupné
 
@@ -82,6 +84,8 @@ Otevřete **Přístupové účty** (`/admin/accounts`). Účet a osoba jsou růz
 7. Vyplňte **Odůvodnění změny přístupu**. U běžného zakázaného účtu použijte **Povolit účet**. **Zakázat účet** vyžaduje ještě **Potvrdit zákaz účtu**: odvolá přihlášení a jako zákaz posledního aktivního rodiče může zakázat i jeho děti. U dětského účtu je dostupná pouze samostatná **Aktivovat dětský účet**, popsaná níže.
 
 Důvod bezpečnostní změny má 1–500 znaků. Nevkládejte do něj hesla, tajné nebo osobní údaje; patří do auditu. Posledního povoleného STANDARD ADMIN s dokončenou osobou nelze demotovat, zakázat nebo převést na CHILD. Pokud změníte vlastní bezpečnostní stav, další ověření vás může odhlásit. Stará přihlášení nepoužívejte znovu ani po pozdějším povolení účtu.
+
+Při zapomenutí hesla kontaktujte správce klubu. Správce ověří vaši identitu, u vašeho účtu otevře **Obnovit heslo** a nové heslo předá soukromě. Tím skončí dosavadní přihlášení. Pro jediného správce je k dispozici [provozní postup obnovy](deployment.md#obnova-přístupu-jediného-správce).
 
 ## Administrátor: rodiče a aktivace dítěte — dostupné P3
 
@@ -126,13 +130,15 @@ Stačí jeden STANDARD ADMIN, který si přiřadí trenérství, založí souča
 
 ## Kalendář a sportovní oznámení
 
+Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné koncepty. Při archivaci se zobrazí odkazy na otevřené akce. V detailu akce po plánovaném začátku použijte **Označit za neodehranou** a uveďte důvod. Pokud má akce zapsanou přítomnost, nastoupení nebo výsledek, nejdřív zkontrolujte evidovaný průběh.
+
 ### Administrátor a trenér
 
 1. Založte sport a klubový tým. V **Týmy a členství** zařaďte tým do otevřené sezóny. Poté použijte **Naplánovat akci pro tým** nebo otevřete **Kalendář → Vytvořit akci**. U zápasu potřebujete dva týmy stejného sportu a formát. Pro soutěžní zápas vyberte ročník, ve kterém jsou přihlášené obě strany.
-2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept a zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit do týmu**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
+2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit do týmu**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
 3. U zápasu v sekci **Nominace** uložte návrhy jednotlivých hráčů a potom zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení. U tréninku a jiné klubové akce otevřete formulář u hráče volbou **Přidat nominaci**. Dříve zapsané nominace zůstávají viditelné.
 4. Od začátku akce vyplňte **Docházku**. U zápasu lze zvlášť evidovat nastoupení. Po konci lze akci označit za dokončenou. Její pozdější opravu zapisuje administrátor s důvodem.
-5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
+5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. U zápasu to lze i po začátku, dokud není potvrzený výsledek. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
 
 ### Hráč a rodič
 
@@ -142,12 +148,12 @@ V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jak
 
 ## Výsledky zápasů
 
-1. Otevřete ukončený zápas v kalendáři. U běžného výsledku nejdřív zaznamenejte docházku všech aktivních účastníků. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
+1. Otevřete skončený zápas v kalendáři. U běžného výsledku bez zveřejněné nominace zapište docházku všech aktivních účastníků. Se zveřejněnou nominací ji vyplňte u nominovaných a zaznamenejte skutečnou účast náhradníků a ostatních hráčů, pokud se zapojili. U přítomných a pozdě příchozích vyplňte i to, zda nastoupili.
 2. V sekci **Výsledek zápasu** vyplňte konečné skóre nebo části podle formátu. Z částí vypočítá součet aplikace. Při kontumaci vyberte stranu a uveďte důvod. Skóre se převezme z nakonfigurovaného pravidla.
-3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup. Následně můžete akci označit jako dokončenou.
+3. Zvolte **Uložit návrh**. Rozpracovaný zápis vidí pouze správci zápasu. Pak použijte **Potvrdit výsledek**. Tím se zveřejněný zápas v otevřené sezóně rovnou dokončí a výsledek se promítne do tabulky a souhrnných statistik. Potvrzené skóre uvidí hráči a rodiče, kteří mají k zápasu přístup.
 4. U hotového výsledku použijte **Připravit opravu výsledku** nebo **Anulovat výsledek** a uveďte důvod. Dosavadní skóre a části zůstanou v **Historii výsledku**.
 
-Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. První uložený návrh uzamkne pravidla formátu a případného soutěžního ročníku i při pozdějším zahození návrhu.
+Výsledky zapisuje správce nebo trenér všech klubových týmů zápasu. Po archivaci upravuje historii jen správce. Pokud server oznámí konflikt verze, rozepsaná pole zůstanou zobrazená. Tlačítko **Obnovit údaje** načte novější stav. Pokud se po uložení návrhu změnila pravidla, zkontrolujte je a návrh uložte znovu. Potvrzením se formát a případný soutěžní ročník uzamknou.
 
 ## Soutěžní pořadí
 
@@ -177,9 +183,11 @@ Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po 
 ## Týmové zprávy
 
 1. Otevřete **Zprávy → Nová konverzace**. Vyberte sezónní tým, zadejte název a vyberte jednoho nebo více oprávněných účastníků.
-2. V detailu napište a odešlete zprávu. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
+2. V detailu napište a odešlete zprávu. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři odeslat stejný text znovu. Pokud už server zprávu uložil, zobrazí se v historii jednou. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
 3. Zakladatel může v části **Účastníci** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
 4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
+
+Zakladatel může v otevřené sezóně znovu přidat bývalého účastníka, pokud má aktuální vazbu na tým. Po návratu se mu zobrazí zprávy od nového připojení. Ostatním účastníkům jejich dosavadní historie zůstává.
 
 ## Upgrade a obvyklé situace
 

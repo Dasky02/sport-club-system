@@ -24,7 +24,10 @@ public final class ConversationDtos {
     public record AddParticipant(@NotNull UUID userId) {}
 
     public record Send(
+            UUID id,
             @NotBlank @Size(max = 5000) @JsonDeserialize(using = MessageText.class) String body) {}
+
+    public record SendResult(Message message, boolean created) {}
 
     public static final class MessageText extends ValueDeserializer<String> {
         @Override

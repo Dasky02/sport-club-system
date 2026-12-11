@@ -374,19 +374,19 @@ public class EventRepository {
                 .findFirst();
     }
 
-    public boolean competitionMatches(MatchInput m, UUID season) {
-        return Boolean.TRUE.equals(
-                jdbc.queryForObject(
+    public Optional<UUID> competitionMatchFormat(MatchInput match, UUID season) {
+        return jdbc.query(
                         """
-                        SELECT EXISTS (
-                          SELECT 1 FROM competition_seasons cs JOIN competition_entries home ON home.competition_season_id=cs.id
-                          JOIN competition_entries away ON away.competition_season_id=cs.id
-                          WHERE cs.id=:competition AND cs.season_id=:season AND cs.match_format_id=:format
+                        SELECT cs.match_format_id FROM competition_seasons cs
+                        JOIN competition_entries home ON home.competition_season_id=cs.id
+                        JOIN competition_entries away ON away.competition_season_id=cs.id
+                        WHERE cs.id=:competition AND cs.season_id=:season
                           AND home.team_season_id=:home AND away.team_season_id=:away
-                        )
                         """,
-                        matchArgs(m).addValue("season", season),
-                        Boolean.class));
+                        matchArgs(match).addValue("season", season),
+                        (row, index) -> uuid(row, "match_format_id"))
+                .stream()
+                .findFirst();
     }
 
     private MapSqlParameterSource matchArgs(MatchInput m) {
@@ -460,6 +460,16 @@ public class EventRepository {
                 eventArgs(event).addValue("status", status.name()));
     }
 
+    public boolean hasRecordedProgress(UUID event) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+                SELECT EXISTS (SELECT 1 FROM event_participants
+                    WHERE event_id=:event AND (attendance IN ('PRESENT','LATE') OR played))
+                    OR EXISTS (SELECT 1 FROM match_result_revisions WHERE event_id=:event)
+                """,
+                eventArgs(event), Boolean.class));
+    }
+
     public void bump(UUID event) {
         jdbc.update("UPDATE events SET version=version+1 WHERE id=:event", eventArgs(event));
     }
@@ -474,6 +484,29 @@ public class EventRepository {
                 ORDER BY m.player_id,m.team_season_id
                 """,
                 eventArgs(event).addValue("day", date));
+    }
+
+    public List<ParticipantSideChoice> participantSideChoices(UUID event, LocalDate date) {
+        return jdbc.query(
+                """
+                SELECT m.player_id, concat(p.first_name,' ',p.last_name) AS name,
+                       array_agg(DISTINCT m.team_season_id ORDER BY m.team_season_id) AS teams
+                FROM event_teams et JOIN player_team_memberships m ON m.team_season_id=et.team_season_id
+                JOIN player_profiles pp ON pp.id=m.player_id JOIN persons p ON p.id=pp.person_id
+                WHERE et.event_id=:event AND m.valid_from<=:day AND (m.valid_to IS NULL OR m.valid_to>:day)
+                GROUP BY m.player_id,p.id HAVING count(DISTINCT m.team_season_id)>1
+                ORDER BY name,m.player_id
+                """,
+                eventArgs(event).addValue("day", date),
+                (r, i) -> new ParticipantSideChoice(uuid(r, "player_id"), r.getString("name"),
+                        List.of((UUID[]) r.getArray("teams").getArray())));
+    }
+
+    public void assignSnapshotSide(UUID event, ParticipantSide selection) {
+        jdbc.update(
+                "UPDATE event_participants SET team_season_id=:team WHERE event_id=:event AND player_id=:player",
+                eventArgs(event).addValue("team", selection.teamSeasonId())
+                        .addValue("player", selection.playerId()));
     }
 
     public boolean allParticipantsEligible(UUID event, LocalDate date) {

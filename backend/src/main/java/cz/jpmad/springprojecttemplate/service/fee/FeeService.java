@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.fee;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.fee.FeeDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
@@ -55,12 +57,7 @@ public class FeeService {
     }
 
     private Overview overviewFor(UUID person, int page, int size) {
-        if (page < 0 || size < 1 || size > 100) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "VALIDATION_ERROR",
-                    "Zkontrolujte parametry stránkování.");
-        }
+        validatePage(page, size);
         return fees.overview(person, page, size);
     }
 

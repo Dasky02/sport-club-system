@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -53,6 +54,12 @@ public class ConversationRepository {
             FROM messages m JOIN users u ON u.id=m.author_id JOIN persons person ON person.id=u.person_id
             JOIN conversation_participants p ON p.conversation_id=m.conversation_id AND p.user_id=:actor
             WHERE m.conversation_id=:conversation AND m.sent_at>=p.joined_at
+            """;
+    private static final String CONVERSATION_ACTIVITY_ORDER =
+            """
+            COALESCE((SELECT m.sent_at FROM messages m
+                WHERE m.conversation_id=c.id AND m.sent_at>=p.joined_at
+                ORDER BY m.sent_at DESC LIMIT 1), c.created_at) DESC, c.id
             """;
     private static final RowMapper<Team> TEAM = (r, i) -> team(r);
     private static final RowMapper<Conversation> CONVERSATION =
@@ -113,7 +120,7 @@ public class ConversationRepository {
         return page(
                 CONVERSATION_SELECT,
                 ALLOWED_CONVERSATIONS,
-                "c.created_at DESC,c.id",
+                CONVERSATION_ACTIVITY_ORDER,
                 scope(actor, today),
                 CONVERSATION,
                 page,
@@ -152,7 +159,11 @@ public class ConversationRepository {
                         ? CANDIDATES
                         : CANDIDATES
                                 + """
-                                         AND NOT EXISTS (SELECT 1 FROM conversation_participants p WHERE p.conversation_id=:conversation AND p.user_id=u.id)
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM conversation_participants p
+                                             WHERE p.conversation_id=:conversation AND p.user_id=u.id AND p.left_at IS NULL
+                                               AND p8_team_access(p.user_id,:team,:today,p.context_checked_on)
+                                         )
                                         """;
         return page(
                 CANDIDATE_SELECT,
@@ -193,10 +204,13 @@ public class ConversationRepository {
     public boolean join(UUID id, UUID participant, OffsetDateTime now, LocalDate today) {
         return jdbc.update(
                         """
-                        INSERT INTO conversation_participants(conversation_id,user_id,joined_at,context_checked_on)
+                        INSERT INTO conversation_participants AS participant(conversation_id,user_id,joined_at,context_checked_on)
                         VALUES (:conversation,:participant,greatest(:now,(SELECT max(sent_at) + interval '1 microsecond'
                             FROM messages WHERE conversation_id=:conversation)),:today)
-                        ON CONFLICT (conversation_id,user_id) DO NOTHING
+                        ON CONFLICT (conversation_id,user_id) DO UPDATE
+                        SET joined_at=greatest(excluded.joined_at, participant.left_at + interval '1 microsecond'),
+                            left_at=NULL, context_checked_on=excluded.context_checked_on
+                        WHERE participant.left_at IS NOT NULL
                         """,
                         conversation(id)
                                 .addValue("participant", participant)
@@ -234,14 +248,24 @@ public class ConversationRepository {
                 size);
     }
 
-    public Message send(UUID actor, UUID conversation, String body, OffsetDateTime now) {
-        return jdbc.queryForObject(
+    public Optional<Message> sentMessage(UUID actor, UUID conversation, UUID message) {
+        return jdbc.query(
+                        "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name "
+                                + MESSAGES + " AND m.id=:id AND m.author_id=:actor",
+                        conversation(conversation).addValue("actor", actor).addValue("id", message),
+                        MESSAGE)
+                .stream().findFirst();
+    }
+
+    public Optional<Message> send(UUID actor, UUID conversation, UUID message, String body, OffsetDateTime now) {
+        return jdbc.query(
                 """
                 WITH written AS (
                     INSERT INTO messages(id,conversation_id,author_id,body,sent_at)
                     VALUES (:id,:conversation,:actor,:body,greatest(:now,
                         (SELECT max(joined_at) FROM conversation_participants WHERE conversation_id=:conversation),
                         (SELECT max(sent_at) + interval '1 microsecond' FROM messages WHERE conversation_id=:conversation)))
+                    ON CONFLICT (id) DO NOTHING
                     RETURNING *
                 )
                 SELECT m.*, person.first_name || ' ' || person.last_name AS author_name
@@ -250,15 +274,19 @@ public class ConversationRepository {
                 conversation(conversation)
                         .addValue("actor", actor)
                         .addValue("body", body)
-                        .addValue("id", UUID.randomUUID())
+                        .addValue("id", message)
                         .addValue("now", now),
-                MESSAGE);
+                MESSAGE).stream().findFirst();
     }
 
     public void reconcile(OffsetDateTime now) {
+        reconcileParticipant(now, null, null);
+    }
+
+    public void reconcileParticipant(OffsetDateTime now, UUID team, UUID user) {
         jdbc.query(
-                "SELECT p8_reconcile_participants(:now,NULL,NULL,false)",
-                new MapSqlParameterSource("now", now),
+                "SELECT p8_reconcile_participants(:now,:team,:user,false)",
+                new MapSqlParameterSource("now", now).addValue("team", team).addValue("user", user),
                 rows -> {});
     }
 

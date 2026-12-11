@@ -83,9 +83,9 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await result.getByRole("button", { name: "Uložit návrh" }).click();
   await expect(result.getByText("3 : 1", { exact: true })).toBeVisible();
   await result.getByRole("button", { name: "Potvrdit výsledek" }).click();
-  await expect(complete).toBeVisible();
-  await complete.click();
-  await expect(page.getByText("Akce označena jako dokončená.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Výsledek potvrzen.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Zápas · Dokončeno", { exact: true })).toBeVisible();
+  await expect(complete).toHaveCount(0);
   await result.getByText("Připravit opravu výsledku", { exact: true }).click();
   await result.getByLabel("Skóre domácích").nth(1).fill("0");
   await result.getByLabel("Důvod (povinný)").fill("Oprava zápisu druhého poločasu");

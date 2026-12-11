@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.competition;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos.*;
 import cz.jpmad.springprojecttemplate.repository.*;
@@ -27,12 +29,7 @@ public class MatchFormatService {
     public Page list(UUID actor, UUID sport, int page, int size) {
         clubs.lockForRead();
         accounts.requireAdmin(actor);
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
+        validatePage(page, size);
         return formats.list(sport, page, size);
     }
 

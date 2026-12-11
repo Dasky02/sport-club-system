@@ -48,6 +48,16 @@ public class TeamDomainController {
         return service.updateSeason(u.getId(), id, r);
     }
 
+    @GetMapping("/seasons/{id}/archive-blockers")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Page<ArchiveBlocker> archiveBlockers(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return service.archiveBlockers(user.getId(), id, page, size);
+    }
+
     @PostMapping("/seasons/{id}/archive")
     @PreAuthorize("hasRole('ADMIN')")
     public SeasonResponse archive(

@@ -3,11 +3,15 @@ package cz.jpmad.springprojecttemplate.service.person;
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.person.dto.*;
 import cz.jpmad.springprojecttemplate.model.person.Person;
+import cz.jpmad.springprojecttemplate.model.user.User;
+import cz.jpmad.springprojecttemplate.model.user.enums.AccountType;
+import cz.jpmad.springprojecttemplate.model.user.enums.PersonLinkRequestState;
 import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import cz.jpmad.springprojecttemplate.repository.*;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,9 +45,10 @@ public class PersonService {
     public PersonResponse onboard(UUID actorId, PersonRequest request) {
         clubs.lockForWrite();
         var user = accounts.requireUsable(actorId);
-        if (user.getPersonId() != null) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT, "PROFILE_ALREADY_LINKED", "Účet už je propojen s osobou.");
+        requireUnlinked(user);
+        if (user.getPersonLinkRequestState() == PersonLinkRequestState.REQUESTED) {
+            throw new ApiException(HttpStatus.CONFLICT, "PERSON_LINK_REQUEST_PENDING",
+                    "Počkejte na ověření správcem nebo žádost stáhněte.");
         }
         if (request.birthDate() != null
                 && request.birthDate()
@@ -58,9 +63,57 @@ public class PersonService {
         person.setPhone(optional(request.phone()));
         persons.saveAndFlush(person);
         user.setPersonId(person.getId());
+        user.setPersonLinkRequestState(null);
         audit.record(actorId, "PERSON_CREATED", "persons", person.getId());
         audit.record(actorId, "USER_PERSON_LINKED", "users", actorId);
         return PersonResponse.from(person);
+    }
+
+    @Transactional
+    public PersonLinkStatus linkStatus(UUID actorId) {
+        clubs.lockForRead();
+        User user = accounts.requireUsable(actorId);
+        requireStandard(user);
+        return new PersonLinkStatus(user.getPersonId() != null, user.getPersonLinkRequestState());
+    }
+
+    @Transactional
+    public PersonLinkStatus requestLink(UUID actorId) {
+        clubs.lockForWrite();
+        User user = accounts.requireUsable(actorId);
+        requireStandard(user);
+        requireUnlinked(user);
+        if (user.getPersonLinkRequestState() != PersonLinkRequestState.REQUESTED) {
+            user.setPersonLinkRequestState(PersonLinkRequestState.REQUESTED);
+            audit.record(actorId, "PERSON_LINK_REQUESTED", "users", actorId);
+        }
+        return new PersonLinkStatus(false, user.getPersonLinkRequestState());
+    }
+
+    @Transactional
+    public void withdrawLink(UUID actorId) {
+        clubs.lockForWrite();
+        User user = accounts.requireUsable(actorId);
+        requireStandard(user);
+        requireUnlinked(user);
+        if (user.getPersonLinkRequestState() == PersonLinkRequestState.REQUESTED) {
+            user.setPersonLinkRequestState(null);
+            audit.record(actorId, "PERSON_LINK_REQUEST_WITHDRAWN", "users", actorId);
+        }
+    }
+
+    private static void requireStandard(User user) {
+        if (user.getAccountType() != AccountType.STANDARD) {
+            throw new AccessDeniedException("Access denied");
+        }
+    }
+
+    private static void requireUnlinked(User user) {
+        if (user.getPersonId() != null) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "PROFILE_ALREADY_LINKED",
+                    "Účet už má vlastní profil. Ověření a případnou nápravu řešte se správcem klubu.");
+        }
     }
 
     @Transactional

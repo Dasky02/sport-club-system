@@ -22,7 +22,7 @@ public class AccountDomainRepository {
 
     private static final String ACCOUNTS =
             "SELECT u.id,u.username,u.role,u.account_type,u.enabled,u.person_id,"
-                + "u.created_at,p.first_name,p.last_name"
+                + "u.created_at,u.person_link_request_state,p.first_name,p.last_name"
                 + " FROM users u"
                 + " LEFT JOIN persons p ON p.id=u.person_id";
     private static final RowMapper<AdminAccount> ACCOUNT =
@@ -37,7 +37,8 @@ public class AccountDomainRepository {
                             r.getObject("person_id") == null ? "PENDING" : "COMPLETE",
                             r.getString("first_name"),
                             r.getString("last_name"),
-                            r.getTimestamp("created_at").toInstant());
+                            r.getTimestamp("created_at").toInstant(),
+                            r.getString("person_link_request_state"));
 
     private static final String GUARDIANS =
             "SELECT gl.*,p.first_name,p.last_name"
@@ -115,6 +116,12 @@ public class AccountDomainRepository {
         return one(ACCOUNTS + " WHERE u.id=:id", p().addValue("id", id), ACCOUNT);
     }
 
+    public void declinePersonLink(UUID user, Instant now) {
+        jdbc.update(
+                "UPDATE users SET person_link_request_state='DECLINED',updated_at=:now WHERE id=:id",
+                p().addValue("id", user).addValue("now", Timestamp.from(now)));
+    }
+
     public boolean personHasAccount(UUID person) {
         return exists(
                 "SELECT count(*) FROM users WHERE person_id=:person",
@@ -143,7 +150,7 @@ public class AccountDomainRepository {
 
     public void linkPerson(UUID id, UUID person, Instant now) {
         jdbc.update(
-                "UPDATE users SET person_id=:person,updated_at=:now WHERE id=:id",
+                "UPDATE users SET person_id=:person,person_link_request_state=NULL,updated_at=:now WHERE id=:id",
                 p().addValue("person", person)
                         .addValue("now", Timestamp.from(now))
                         .addValue("id", id));
@@ -172,6 +179,19 @@ public class AccountDomainRepository {
                 p().addValue("enabled", enabled)
                         .addValue("now", Timestamp.from(now))
                         .addValue("id", id));
+    }
+
+    public Optional<UUID> activeAdminId(String username) {
+        return jdbc.query(
+                        "SELECT id FROM users WHERE username=:username AND role='ADMIN'"
+                            + " AND account_type='STANDARD' AND enabled AND person_id IS NOT NULL",
+                        p().addValue("username", username), (row, index) -> row.getObject("id", UUID.class))
+                .stream().findFirst();
+    }
+
+    public void replacePassword(UUID id, String hash, Instant now) {
+        jdbc.update("UPDATE users SET password_hash=:hash,updated_at=:now WHERE id=:id",
+                p().addValue("id", id).addValue("hash", hash).addValue("now", Timestamp.from(now)));
     }
 
     public long usableAdmins() {

@@ -22,7 +22,8 @@ public final class AccountDtos {
             String profileState,
             String firstName,
             String lastName,
-            Instant createdAt) {}
+            Instant createdAt,
+            String personLinkRequestState) {}
 
     public record CreateAccountRequest(
             @NotNull UUID personId,
@@ -48,6 +49,21 @@ public final class AccountDtos {
             @NotNull Boolean enabled, @NotBlank @Size(max = 500) String reason) {}
 
     public record ReasonRequest(@NotBlank @Size(max = 500) String reason) {}
+
+    public record ResetPasswordRequest(
+            @NotBlank @Size(min = 6, max = 72) String newPassword,
+            @NotBlank @Size(max = 500) String reason) {
+        @JsonIgnore
+        @AssertTrue
+        public boolean isPasswordWithinBcryptLimit() {
+            return newPassword == null || newPassword.getBytes(StandardCharsets.UTF_8).length <= 72;
+        }
+
+        @Override
+        public String toString() {
+            return "ResetPasswordRequest[redacted]";
+        }
+    }
 
     public record GuardianResponse(
             UUID guardianPersonId,

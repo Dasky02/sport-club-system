@@ -14,6 +14,19 @@ export async function getMyPerson(): Promise<PersonResponse> {
   return data;
 }
 
+export type PersonLinkRequestState = "REQUESTED" | "DECLINED" | null;
+export type PersonLinkStatus = { linked: boolean; requestState: PersonLinkRequestState };
+const personLinkPath = "/me/person-link-request";
+
+export async function getPersonLinkStatus(): Promise<PersonLinkStatus> {
+  const { data } = await apiClient.get<PersonLinkStatus>(personLinkPath);
+  return data;
+}
+
+export const requestPersonLink = () =>
+  mutateWithCsrf<PersonLinkStatus, Record<string, never>>("POST", personLinkPath, {});
+export const withdrawPersonLink = () => mutateWithCsrf<void, undefined>("DELETE", personLinkPath);
+
 export function createMyPerson(request: PersonRequest): Promise<PersonResponse> {
   return mutateWithCsrf<PersonResponse, PersonRequest>("POST", "/me/person", request);
 }

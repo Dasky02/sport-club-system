@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.sport;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.sport.dto.*;
 import cz.jpmad.springprojecttemplate.model.sport.Sport;
@@ -26,21 +28,24 @@ public class SportService {
     public SportPageResponse list(UUID actorId, int page, int size) {
         clubs.lockForRead();
         accounts.requireAdmin(actorId);
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
+        validatePage(page, size);
         var result =
                 sports.findAll(
-                        PageRequest.of(page, size, Sort.by("code").ascending().and(Sort.by("id"))));
+                        sportPageRequest(page, size));
         return new SportPageResponse(
                 result.getContent().stream().map(SportResponse::from).toList(),
                 page,
                 size,
                 Long.toString(result.getTotalElements()),
                 result.getTotalPages());
+    }
+
+    private static PageRequest sportPageRequest(int page, int size) {
+        var request = PageRequest.of(page, size, Sort.by("code").ascending().and(Sort.by("id")));
+        if (request.getOffset() > Integer.MAX_VALUE) {
+            throw ApiException.invalidField("page", "Stránka překračuje rozsah výpisu sportů.");
+        }
+        return request;
     }
 
     @Transactional
