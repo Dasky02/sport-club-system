@@ -95,7 +95,9 @@ export const publishMatch = (id: string, version: string, participantSides: Part
   mutateWithCsrf<EventDetails, { version: string; participantSides: ParticipantSide[] }>(
     "POST", `/events/${id}/publish`, { version, participantSides },
   );
-export const eventAction = (id: string, action: "publish" | "cancel" | "complete" | "nomination/publish", version: string) =>
+export const cancelEvent = (id: string, version: string, reason?: string) =>
+  mutateWithCsrf<EventDetails, { version: string; reason?: string }>("POST", `/events/${id}/cancel`, { version, reason });
+export const eventAction = (id: string, action: "publish" | "complete" | "nomination/publish", version: string) =>
   mutateWithCsrf<EventDetails, { version: string }>("POST", `/events/${id}/${action}`, { version });
 export const saveAvailability = (id: string, playerId: string, body: { version: string; availability: Availability; availabilityComment: string; reason?: string }) =>
   mutateWithCsrf<Participant, typeof body>("PUT", `/events/${id}/participants/${playerId}/availability`, body);

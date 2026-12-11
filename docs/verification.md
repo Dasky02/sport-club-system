@@ -1,5 +1,17 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Integrace týmových změn #58–#69
+
+- Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
+- Na Node 24.14.0 prošly lint, TypeScript, **115 testů Vitest** a produkční Next.js build. Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola Git diffu.
+- Playwright `integrated-workflows.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru nad Spring API a produkčním Next.js. Každý průchod použil vlastní čistou databázi. Ověřil žádost o propojení, stažení a zamítnutí, zachování osoby a účtu při propojení, obnovu hesla a zneplatnění relace, pozdní přidání hráče a archivaci po zrušení neodehraného zápasu.
+
+## 11. 12. 2026 — Validace stránkování
+
+- Dva cílené HTTP scénáře nad původní implementací potvrdily, že příspěvky a konverzace při neplatné stránce neposílaly název pole v `fieldErrors`.
+- Po sjednocení validace prošlo `mvnw.cmd -o -B -ntp clean verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Všech **188 testů** prošlo bez chyb a přeskočení a sestavil se JAR. HTTP testy ověřily označení parametrů `page` a `size`, odmítnutí nečíselné velikosti a platné mezní velikosti 1 a 100.
+
+
 ## 10. 12. 2026 — Pořadí týmových konverzací
 
 - Nový HTTP regresní test na původním řazení selhal, protože zpráva neposunula starší vlákno na první stránku. Po opravě prošlo `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Prošlo všech 189 testů a sestavení JAR. Dva nové případy ověřují omezení viditelnosti podle času připojení a stabilní pořadí při shodě času.

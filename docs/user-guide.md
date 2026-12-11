@@ -46,7 +46,7 @@ Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. V
 
 Máte-li účet již vytvořený správcem na ověřenou osobu, po přihlášení vlastní onboarding neopakujete. Rodič i dítě mají oddělené účty, hesla a přihlášení. Cookie a CSRF spravuje aplikace automaticky; nesdílejte je.
 
-Pokud vás klub už eviduje jako hráče, požádejte před vyplněním profilu o ověřené propojení účtu. Backend poskytuje členovi stav žádosti a správci možnost žádost zamítnout nebo účet po ověření propojit s původní osobou. Během čekání se účet přihlásí pouze do prostoru pro dokončení profilu. Po schválení se přihlaste znovu, aby se načetlo stávající členství a historie.
+Pokud vás klub už eviduje jako hráče, v profilu zvolte **Požádat o propojení účtu**. Stav žádosti najdete na stejné stránce. Správce v **Přístupových účtech** žádost zamítne nebo po ověření propojí účet s původní osobou. Během čekání se účet přihlásí pouze do prostoru pro dokončení profilu. Po schválení se přihlaste znovu, aby se načetlo stávající členství a historie.
 
 ## První nastavení klubu — dostupné
 
@@ -85,7 +85,7 @@ Otevřete **Přístupové účty** (`/admin/accounts`). Účet a osoba jsou růz
 
 Důvod bezpečnostní změny má 1–500 znaků. Nevkládejte do něj hesla, tajné nebo osobní údaje; patří do auditu. Posledního povoleného STANDARD ADMIN s dokončenou osobou nelze demotovat, zakázat nebo převést na CHILD. Pokud změníte vlastní bezpečnostní stav, další ověření vás může odhlásit. Stará přihlášení nepoužívejte znovu ani po pozdějším povolení účtu.
 
-Při zapomenutí hesla kontaktujte správce klubu. Správce ověří vaši identitu, nastaví nové heslo a předá ho soukromě. Tím skončí dosavadní přihlášení. Pro jediného správce je k dispozici [provozní postup obnovy](deployment.md#obnova-přístupu-jediného-správce).
+Při zapomenutí hesla kontaktujte správce klubu. Správce ověří vaši identitu, u vašeho účtu otevře **Obnovit heslo** a nové heslo předá soukromě. Tím skončí dosavadní přihlášení. Pro jediného správce je k dispozici [provozní postup obnovy](deployment.md#obnova-přístupu-jediného-správce).
 
 ## Administrátor: rodiče a aktivace dítěte — dostupné P3
 
@@ -130,7 +130,7 @@ Stačí jeden STANDARD ADMIN, který si přiřadí trenérství, založí souča
 
 ## Kalendář a sportovní oznámení
 
-Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné koncepty. Správce může přes API získat seznam otevřených akcí. Neodehranou akci lze přes API zrušit i po plánovaném začátku s uvedením důvodu. Pokud má akce zapsanou přítomnost, nastoupení nebo výsledek, nejdřív zkontrolujte evidovaný průběh.
+Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné koncepty. Při archivaci se zobrazí odkazy na otevřené akce. V detailu akce po plánovaném začátku použijte **Označit za neodehranou** a uveďte důvod. Pokud má akce zapsanou přítomnost, nastoupení nebo výsledek, nejdřív zkontrolujte evidovaný průběh.
 
 ### Administrátor a trenér
 
@@ -138,7 +138,7 @@ Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné ko
 2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit do týmu**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
 3. U zápasu v sekci **Nominace** uložte návrhy jednotlivých hráčů a potom zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení. U tréninku a jiné klubové akce otevřete formulář u hráče volbou **Přidat nominaci**. Dříve zapsané nominace zůstávají viditelné.
 4. Od začátku akce vyplňte **Docházku**. U zápasu lze zvlášť evidovat nastoupení. Po konci lze akci označit za dokončenou. Její pozdější opravu zapisuje administrátor s důvodem.
-5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
+5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. U zápasu to lze i po začátku, dokud není potvrzený výsledek. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
 
 ### Hráč a rodič
 

@@ -1,4 +1,5 @@
 import { apiClient, mutateWithCsrf } from "./api";
+import type { ClubEvent } from "./events";
 import type { PageResponse, PersonRequest, PersonResponse } from "./types";
 
 export interface SeasonResponse { id: string; name: string; startsOn: string; endsOn: string; archived: boolean }
@@ -29,6 +30,9 @@ const pathId = (id: string) => encodeURIComponent(id);
 export const getSeasons = (page = 0, size = 20) => get<PageResponse<SeasonResponse>>("/seasons", { page, size });
 export const createSeason = (body: SeasonRequest) => mutateWithCsrf<SeasonResponse, SeasonRequest>("POST", "/seasons", body);
 export const updateSeason = (id: string, body: Partial<SeasonRequest>) => mutateWithCsrf<SeasonResponse, Partial<SeasonRequest>>("PATCH", `/seasons/${pathId(id)}`, body);
+export type SeasonArchiveBlocker = { id: string; title: string; type: ClubEvent["type"]; status: ClubEvent["status"]; startsAt: string };
+export const getSeasonArchiveBlockers = (seasonId: string, page = 0) =>
+  get<PageResponse<SeasonArchiveBlocker>>(`/seasons/${pathId(seasonId)}/archive-blockers`, { page });
 export const archiveSeason = (id: string) => mutateWithCsrf<SeasonResponse, Record<string, never>>("POST", `/seasons/${pathId(id)}/archive`, {});
 export const getTeams = (page = 0, size = 20, sportId?: string) => get<PageResponse<TeamResponse>>("/teams", { page, size, sportId });
 export const createTeam = (body: TeamRequest) => mutateWithCsrf<TeamResponse, TeamRequest>("POST", "/teams", body);

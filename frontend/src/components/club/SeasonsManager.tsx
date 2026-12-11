@@ -2,7 +2,10 @@
 
 import { useCallback, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { archiveSeason, createSeason, getSeasons, updateSeason, type SeasonRequest, type SeasonResponse } from "@/api/teams";
+import { archiveSeason, createSeason, getSeasonArchiveBlockers, getSeasons, updateSeason, type SeasonRequest, type SeasonResponse } from "@/api/teams";
+import { ApiError } from "@/api/api";
+import { displayDateTime } from "@/components/events/clubTime";
+import { statusLabels, typeLabels } from "@/components/events/labels";
 import { mapFieldErrors } from "@/api/errorMapper";
 import { AccessGate } from "../AccessGate";
 import { FormField } from "../FormField";
@@ -43,24 +46,54 @@ function SeasonForm({ initial, onSaved, onCancel }: { initial?: SeasonResponse; 
   </form>;
 }
 
+function ArchiveConfirmation({ seasonId, onSaved, onCancel }: { seasonId: string; onSaved: () => void; onCancel: () => void }) {
+  const [page, setPage] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const load = useCallback(() => getSeasonArchiveBlockers(seasonId, page), [seasonId, page]);
+  const blockers = useResource(load);
+
+  async function archive() {
+    setPending(true);
+    setError(null);
+    try {
+      await archiveSeason(seasonId);
+      onSaved();
+    } catch (failure) {
+      setError(failure);
+      if (failure instanceof ApiError && failure.code === "SEASON_HAS_OPEN_EVENTS") blockers.reload();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <section className="confirmation" aria-label="Archivace sezóny">
+    <FormError error={error} />
+    <ResourceView {...blockers}>{(result) => result.totalElements === "0" ? <>
+      <p>Archivace zachová soupisky a historii a zablokuje běžné změny.</p>
+      <button className="button button-small" disabled={pending} onClick={() => void archive()}>Potvrdit archivaci</button>
+    </> : <>
+      <p>Před archivací dořešte otevřené akce.</p>
+      <ul>{result.items.map((event) => <li key={event.id}>
+        <Link href={`/events/${event.id}`}>{event.title}</Link>
+        {" · "}{typeLabels[event.type]}{" · "}{statusLabels[event.status]}{" · "}{displayDateTime(event.startsAt)}
+      </li>)}</ul>
+      <Pagination page={page} result={result} changePage={setPage} />
+      <button className="text-button" onClick={blockers.reload}>Obnovit seznam akcí</button>
+    </>}</ResourceView>
+    <button className="text-button" disabled={pending} onClick={onCancel}>Zrušit archivaci</button>
+  </section>;
+}
+
 function SeasonCard({ season, onSaved }: { season: SeasonResponse; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const archive = async () => {
-    setPending(true); setError(null);
-    try { await archiveSeason(season.id); onSaved(); }
-    catch (caught: unknown) { setError(caught); }
-    finally { setPending(false); }
-  };
   return <article className="detail-card" aria-label={season.name}>
     <div className="list-heading"><h3>{season.name}</h3><span className="pill">{season.archived ? "Archivovaná" : "Otevřená"}</span></div>
     <p>{season.startsOn} → {season.endsOn} <span className="subtle">(konec vyloučen)</span></p>
     {editing && !season.archived && <SeasonForm initial={season} onSaved={onSaved} onCancel={() => setEditing(false)} />}
-    {!season.archived && <><div className="sport-actions"><button className="text-button" disabled={pending} onClick={() => setEditing(true)}>Upravit</button><button className="text-button" disabled={pending} onClick={() => setConfirm(true)}>Archivovat sezónu</button></div>
-      {confirm && <div className="confirmation"><p>Archivace zachová soupisky a historii a zablokuje běžné změny. Tuto operaci nelze na této stránce vrátit.</p><button className="button button-small" disabled={pending} onClick={() => void archive()}>Potvrdit archivaci</button><button className="text-button" disabled={pending} onClick={() => setConfirm(false)}>Zrušit archivaci</button></div>}</>}
-    <FormError error={error} />
+    {!season.archived && <><div className="sport-actions"><button className="text-button" onClick={() => setEditing(true)}>Upravit</button><button className="text-button" aria-expanded={confirm} onClick={() => setConfirm(true)}>Archivovat sezónu</button></div>
+      {confirm && <ArchiveConfirmation seasonId={season.id} onSaved={onSaved} onCancel={() => setConfirm(false)} />}</>}
   </article>;
 }
 

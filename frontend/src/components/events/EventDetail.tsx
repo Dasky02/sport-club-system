@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  addEventParticipant, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, getParticipantSideChoices,
+  addEventParticipant, cancelEvent, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, getParticipantSideChoices,
   publishMatch, saveAttendance, saveAvailability, saveNomination,
   type Attendance, type Availability, type ClubEvent, type EventDetails, type EventTeam, type Nomination, type Participant,
 } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
+import { ReasonField } from "@/components/club/Fields";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { displayDateTime } from "./clubTime";
 import { EventForm, eventError } from "./EventForm";
@@ -177,6 +178,7 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
+  const [cancellingLate, setCancellingLate] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
@@ -220,12 +222,25 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
           : <button className="button" type="button" disabled={busy} onClick={() => action("publish", "Akce zveřejněna.")}>Zveřejnit akci</button>)}
         {draft && <button className="button button-secondary" type="button" disabled={busy} onClick={() => void discard()}>Zahodit koncept</button>}
         {published && !started && <button className="button button-secondary" type="button" disabled={busy} onClick={() => {
-          if (window.confirm("Zrušit tuto akci a upozornit účastníky?")) action("cancel", "Akce zrušena.");
+          if (window.confirm("Zrušit tuto akci a upozornit účastníky?")) void run(() => cancelEvent(event.id, event.version), "Akce zrušena.");
         }}>Zrušit akci</button>}
+        {published && started && !match?.hasConfirmedResult && <button className="button button-secondary" type="button"
+          disabled={busy} aria-expanded={cancellingLate} onClick={() => setCancellingLate((shown) => !shown)}>
+          Označit za neodehranou
+        </button>}
         {published && ended && (!match || match.hasConfirmedResult) && <button className="button" type="button" disabled={busy} onClick={() => action("complete", "Akce označena jako dokončená.")}>Označit jako dokončenou</button>}
         {published && ended && match && !match.hasConfirmedResult && <a className="back-link" href="#vysledek">Před dokončením potvrďte výsledek</a>}
       </div>}
     </div>
+    {published && started && event.canManage && cancellingLate && <form className="detail-card club-form" onSubmit={(submission) => {
+      submission.preventDefault();
+      const reason = String(new FormData(submission.currentTarget).get("reason") ?? "").trim();
+      void run(() => cancelEvent(event.id, event.version, reason), "Akce byla zrušena a účastníci dostali oznámení.");
+    }}>
+      <p>Označte akci za neodehranou pouze tehdy, když se skutečně nekonala.</p>
+      <ReasonField label="Důvod zrušení akce" disabled={busy} />
+      <button className="button" disabled={busy}>Potvrdit zrušení akce</button>
+    </form>}
     {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary><EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} /></details>}
     {error && <div className="message message-error" role="alert">{error} <button className="text-button" type="button" onClick={() => reload()}>Obnovit údaje</button></div>}
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match} onChange={reload} />}
@@ -234,7 +249,7 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
         <h2>Účastníci</h2>
         {event.canManage && published && !started && pendingNomination && <button type="button" className="button" disabled={busy} onClick={() => action("nomination/publish", "Nominace zveřejněna.")}>Zveřejnit nominaci</button>}
       </div>
-      {event.canManage && published && !started && teams.length > 0 && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={run} />}
+      {event.canManage && published && (!started || (event.type === "MATCH" && !match?.hasConfirmedResult)) && teams.length > 0 && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={run} />}
       {participants.length ? participants.map((p) => <ParticipantCard key={`${p.playerId}-${p.version}`} event={event} p={p} team={teams.find((team) => team.id === p.teamSeasonId)?.name ?? ""} admin={admin} now={now} busy={busy} run={run} />)
         : <p>Nemáte žádné dostupné záznamy účastníků.</p>}
     </section>}
