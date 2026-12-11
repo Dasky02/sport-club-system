@@ -382,12 +382,11 @@ class FeeTests {
         assertFeeField(admin.post("/fees", assessment(member, "10.10", "ZZZ", due), 400), "currency");
         assertFeeField(admin.post("/fees", assessment(member, "10.10", "XXX", due), 400), "currency");
         admin.post("/fees", assessment(UUID.randomUUID(), "10.10", "CZK", due), 404);
-        assertThat(admin.get("/fees?page=-1", 400).path("code").asText())
-                .isEqualTo("VALIDATION_ERROR");
-        assertThat(admin.get("/fees?size=0", 400).path("code").asText())
-                .isEqualTo("VALIDATION_ERROR");
-        assertThat(admin.get("/fees?size=101", 400).path("code").asText())
-                .isEqualTo("VALIDATION_ERROR");
+        assertFeeField(admin.get("/fees?page=-1", 400), "page");
+        assertFeeField(admin.get("/fees?size=0", 400), "size");
+        assertFeeField(admin.get("/fees?size=101", 400), "size");
+        assertFeeField(admin.get("/me/fees?page=-1", 400), "page");
+        assertFeeField(admin.get("/fees?size=abc", 400), "size");
         assertThat(admin.get("/fees", 200).path("assessments").path("totalElements").asText())
                 .isEqualTo("0");
 

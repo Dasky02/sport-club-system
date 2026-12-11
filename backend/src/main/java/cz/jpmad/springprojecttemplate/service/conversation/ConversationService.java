@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.conversation;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.conversation.ConversationDtos.*;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
@@ -47,20 +49,20 @@ public class ConversationService {
 
     public Page<Team> teams(UUID actor, int page, int size) {
         var scope = access(actor,false);
-        checkPage(page,size);
+        validatePage(page, size);
         return conversations.teams(actor,scope.today(),page,size);
     }
 
     public Page<Candidate> teamCandidates(UUID actor, UUID team, int page, int size) {
         var scope = access(actor,false);
         requireOpenTeam(scope,team);
-        checkPage(page,size);
+        validatePage(page, size);
         return conversations.candidates(actor,team,null,scope.today(),page,size);
     }
 
     public Page<Conversation> list(UUID actor, int page, int size) {
         var scope = access(actor,false);
-        checkPage(page,size);
+        validatePage(page, size);
         return conversations.list(actor,scope.today(),page,size);
     }
 
@@ -86,7 +88,7 @@ public class ConversationService {
     public Page<Candidate> candidates(UUID actor, UUID id, int page, int size) {
         var scope = access(actor,false);
         Conversation conversation = managed(scope,id);
-        checkPage(page,size);
+        validatePage(page, size);
         return conversations.candidates(actor,conversation.team().teamSeasonId(),id,scope.today(),page,size);
     }
 
@@ -114,7 +116,7 @@ public class ConversationService {
     public Page<Message> messages(UUID actor, UUID id, int page, int size) {
         var scope = access(actor,false);
         accessible(scope,id);
-        checkPage(page,size);
+        validatePage(page, size);
         return conversations.messages(actor,id,scope.today(),page,size);
     }
 
@@ -170,12 +172,6 @@ public class ConversationService {
 
     private static ApiException readOnly() {
         return new ApiException(HttpStatus.CONFLICT,"CONVERSATION_READ_ONLY","Konverzace sezóny je pouze ke čtení.");
-    }
-
-    private static void checkPage(int page, int size) {
-        if (page<0 || size<1 || size>100) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_ERROR","Zkontrolujte parametry stránkování.");
-        }
     }
 
     @EventListener(ApplicationReadyEvent.class)

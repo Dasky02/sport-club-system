@@ -129,6 +129,26 @@ class ConversationTests {
     }
 
     @Test
+    void reportsInvalidPaginationFieldsAndAcceptsBoundarySizes() throws Exception {
+        var invalidPage = coach.get("/conversations?page=-1", 400);
+        assertThat(invalidPage.path("code").asText()).isEqualTo("VALIDATION_ERROR");
+        assertThat(invalidPage.path("fieldErrors").valueStream()
+                        .map(error -> error.path("field").asText()))
+                .containsExactly("page");
+
+        var invalidSize = coach.get("/conversations/teams?size=101", 400);
+        assertThat(invalidSize.path("code").asText()).isEqualTo("VALIDATION_ERROR");
+        assertThat(invalidSize.path("fieldErrors").valueStream()
+                        .map(error -> error.path("field").asText()))
+                .containsExactly("size");
+
+        assertThat(coach.get("/conversations?page=0&size=1", 200).path("size").asInt())
+                .isEqualTo(1);
+        assertThat(coach.get("/conversations/teams?page=0&size=100", 200).path("size").asInt())
+                .isEqualTo(100);
+    }
+
+    @Test
     void restrictsReadsWritesAndPageCountsToEligibleParticipantsAndTheirJoinTimes()
             throws Exception {
         UUID childPerson = person("Dítě");

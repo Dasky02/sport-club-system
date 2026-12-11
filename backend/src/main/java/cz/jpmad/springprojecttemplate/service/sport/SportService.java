@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.sport;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.sport.dto.*;
 import cz.jpmad.springprojecttemplate.model.sport.Sport;
@@ -26,12 +28,7 @@ public class SportService {
     public SportPageResponse list(UUID actorId, int page, int size) {
         clubs.lockForRead();
         accounts.requireAdmin(actorId);
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
+        validatePage(page, size);
         var result =
                 sports.findAll(
                         sportPageRequest(page, size));

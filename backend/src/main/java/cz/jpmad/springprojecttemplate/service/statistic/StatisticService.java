@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.statistic;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
 import cz.jpmad.springprojecttemplate.api.statistic.StatisticDtos.*;
@@ -30,14 +32,14 @@ public class StatisticService {
 
     public Page<Definition> definitions(UUID actor, UUID sport, int page, int size) {
         admin(actor, false);
-        checkPage(page, size);
+        validatePage(page, size);
         return data.list(sport, page, size);
     }
 
     public Page<DefinitionVersion> versions(UUID actor, UUID id, int page, int size) {
         admin(actor, false);
         data.get(id);
-        checkPage(page, size);
+        validatePage(page, size);
         return data.versions(id, page, size);
     }
 
@@ -144,15 +146,6 @@ public class StatisticService {
         }
         if (Long.toString(Long.MAX_VALUE).equals(expected)) {
             throw conflict("STATE_CONFLICT", "Verzi definice již nelze zvýšit.");
-        }
-    }
-
-    private static void checkPage(int page, int size) {
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
         }
     }
 
