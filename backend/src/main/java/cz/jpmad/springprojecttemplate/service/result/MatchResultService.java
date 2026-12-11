@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.result;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos;
 import cz.jpmad.springprojecttemplate.api.result.MatchResultDtos.*;
@@ -59,12 +61,7 @@ public class MatchResultService {
 
     public ResultHistory history(UUID actor, UUID eventId, int page, int size) {
         Access access = access(actor, eventId, false);
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
+        validatePage(page, size);
         return view(access, page, size);
     }
 

@@ -71,7 +71,7 @@ P2/P3 níže rozšiřují osoby, hráče, týmy, účty a rodičovské vazby. Fi
 
 ### Seznamy a souběh
 
-`GET` seznamy používají `page=0`, `size=20`, nejvýše `size=100`; záporná stránka či neplatná velikost vrátí 400. Filtry a sort mají whitelist; řazení doplňuje stabilní ID. `items` i celkové počty jsou autorizované již v dotazu.
+`GET` seznamy používají výchozí hodnoty `page=0` a `size=20`. Stránka musí být nezáporná a velikost musí být mezi 1 a 100 včetně. Neplatný parametr vrátí HTTP 400 s kódem `VALIDATION_ERROR` a názvem pole `page` nebo `size` v `fieldErrors`. Filtry a sort mají whitelist. Řazení doplňuje stabilní ID. `items` i celkové počty jsou autorizované již v dotazu.
 
 ```json
 {"items":[],"page":0,"size":20,"totalElements":"0","totalPages":0}

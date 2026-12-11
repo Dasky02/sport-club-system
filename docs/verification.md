@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 11. 12. 2026 — Validace stránkování
+
+- Dva cílené HTTP scénáře nad původní implementací potvrdily, že příspěvky a konverzace při neplatné stránce neposílaly název pole v `fieldErrors`.
+- Po sjednocení validace prošlo `mvnw.cmd -o -B -ntp clean verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Všech **188 testů** prošlo bez chyb a přeskočení a sestavil se JAR. HTTP testy ověřily označení parametrů `page` a `size`, odmítnutí nečíselné velikosti a platné mezní velikosti 1 a 100.
+
 ## 8. 12. 2026 — Hraniční větve backendu
 
 - Úplné Maven `verify` na `c58fefb` prošlo se **187 testy**, včetně sestavení JAR. Žádný test neselhal ani se nepřeskočil. Běh použil Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. Změny od `9a1342a` rozšiřují testy.

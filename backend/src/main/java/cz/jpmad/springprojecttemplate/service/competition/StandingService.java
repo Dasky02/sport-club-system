@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.competition;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos;
 import cz.jpmad.springprojecttemplate.api.competition.dto.StandingDtos.*;
@@ -42,7 +44,7 @@ public class StandingService {
 
     public Page<CompetitionMatch> matches(UUID actor, UUID seasonId, int page, int size) {
         var access = reader(actor, seasonId);
-        checkPage(page, size);
+        validatePage(page, size);
         return events.competitionMatches(access, today(), seasonId, page, size);
     }
 
@@ -54,7 +56,7 @@ public class StandingService {
         } else if (!teams.canReadTeam(teamId,user.getId(),user.getPersonId(),today())) {
             throw new NoSuchElementException();
         }
-        checkPage(page,size);
+        validatePage(page, size);
         return competitions.teamCompetitions(teamId,page,size);
     }
 
@@ -62,7 +64,7 @@ public class StandingService {
         clubs.lockForRead();
         accounts.requireAdmin(actor);
         competitions.season(seasonId);
-        checkPage(page,size);
+        validatePage(page, size);
         return results.history(seasonId,page,size);
     }
 
@@ -148,11 +150,6 @@ public class StandingService {
     }
 
     private LocalDate today() { return LocalDate.ofInstant(clock.instant(), CLUB_ZONE); }
-
-    private static void checkPage(int page, int size) {
-        if (page < 0) throw ApiException.invalidField("page","Stránka nesmí být záporná.");
-        if (size < 1 || size > 100) throw ApiException.invalidField("size","Velikost stránky musí být 1–100.");
-    }
 
     private static ApiException conflict(String code, String message) {
         return new ApiException(HttpStatus.CONFLICT,code,message);

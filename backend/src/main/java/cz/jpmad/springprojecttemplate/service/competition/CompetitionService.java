@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.competition;
 
+import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos.*;
 import cz.jpmad.springprojecttemplate.repository.*;
@@ -31,15 +33,6 @@ public class CompetitionService {
             clubs.lockForRead();
         }
         accounts.requireAdmin(actor);
-    }
-
-    private void page(int page, int size) {
-        if (page < 0) {
-            throw ApiException.invalidField("page", "Stránka nesmí být záporná.");
-        }
-        if (size < 1 || size > 100) {
-            throw ApiException.invalidField("size", "Velikost stránky musí být 1–100.");
-        }
     }
 
     private void active(UUID sport) {
@@ -80,7 +73,7 @@ public class CompetitionService {
 
     public Page<CompetitionResponse> competitions(UUID actor, UUID sport, int page, int size) {
         actor(actor, false);
-        page(page, size);
+        validatePage(page, size);
         return data.competitions(sport, page, size);
     }
 
@@ -109,7 +102,7 @@ public class CompetitionService {
     public Page<SeasonSummary> seasons(
             UUID actor, UUID sport, UUID competition, UUID season, int page, int size) {
         actor(actor, false);
-        page(page, size);
+        validatePage(page, size);
         return data.seasons(sport, competition, season, page, size);
     }
 
@@ -166,7 +159,7 @@ public class CompetitionService {
 
     public Page<EntryResponse> entries(UUID actor, UUID id, int page, int size) {
         actor(actor, false);
-        page(page, size);
+        validatePage(page, size);
         data.season(id);
         return data.entries(id, page, size);
     }
