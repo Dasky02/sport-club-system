@@ -267,6 +267,13 @@ class IdentityAndClubSetupTests {
                 400,
                 "VALIDATION_ERROR");
         assertError(browser.get("/sports?size=101"), 400, "VALIDATION_ERROR");
+        var excessivePage = browser.get("/sports?page=21474837&size=100");
+        assertError(excessivePage, 400, "VALIDATION_ERROR");
+        assertThat(json(excessivePage).path("fieldErrors").get(0).path("field").asText())
+                .isEqualTo("page");
+        var lastSupportedOffset = browser.get("/sports?page=2147483647&size=1");
+        assertThat(lastSupportedOffset.statusCode()).isEqualTo(200);
+        assertThat(json(lastSupportedOffset).path("items").size()).isZero();
         assertError(browser.get("/sports?page=invalid-secret"), 400, "VALIDATION_ERROR");
         assertError(
                 browser.patch("/sports/not-a-uuid-secret", Map.of("active", true)),

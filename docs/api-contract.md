@@ -34,7 +34,7 @@ Username má 3–50 znaků, heslo 6–72 znaků a současně nejvýše 72 UTF-8 
 | `GET /me/context` | 200 AccountContext; i PENDING má prázdné capabilities, ownPlayerId=null a prázdné teamContexts/children |
 | `/setup`: `GET /club/setup-status` | COMPLETE STANDARD → 200 `{completed,available,clubName}`; PENDING → 403 PROFILE_INCOMPLETE |
 | `/setup`: `POST /club/setup` | `{token}` → 200 nový UserResponse s ADMIN; dokončený enabled STANDARD, nakonfigurovaný správný token, nedokončený setup a žádný dosavadní ADMIN |
-| `/admin/sports`: `GET /sports?page=0&size=20` | ADMIN → 200 stránka SportResponse; page >= 0, size 1–100, stabilní řazení code a id |
+| `/admin/sports`: `GET /sports?page=0&size=20` | ADMIN → 200 stránka SportResponse. `page >= 0`, `size` 1–100, stabilní řazení podle `code` a `id`. Pokud `page * size` překročí 2 147 483 647, API vrátí 400 s označením pole `page`. |
 | `POST /sports` | ADMIN `{code,name}` → 201 SportResponse; active=true |
 | `PATCH /sports/{id}` | ADMIN `{name?,active?}` → 200 SportResponse; alespoň jedna změna, kód se nemění |
 

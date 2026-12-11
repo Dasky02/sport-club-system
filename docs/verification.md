@@ -6,6 +6,10 @@
 - Pokrytí řádků Java vzrostlo z **94,69 % (4 122 / 4 353)** na **96,37 % (4 195 / 4 353)** a pokrytí větví z **78,14 % (1 362 / 1 743)** na **86,63 % (1 510 / 1 743)**. Validace hodnot statistik a pravidla přístupu CHILD dosáhly **100 % větví**. Měření používá stejný rozsah tříd jako předchozí běh.
 - Mezi **233 nevykonanými větvemi** jsou i obrany proti stavům, které databáze nedovolí. [Databázové pravidlo formátu](../backend/src/main/resources/db/migration/V5__match_formats.sql) vynucuje povinné části pro `WON_PARTS`, takže [kalkulačka skóre](../backend/src/main/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculator.java) s uloženým formátem nemůže vyhodnotit `WON_PARTS` zároveň s `periodsRequired=false`. [Migrační test](../backend/src/test/java/cz/jpmad/springprojecttemplate/MatchFormatMigrationTests.java) ověřil odmítnutí tohoto stavu. [Databázový trigger V3](../backend/src/main/resources/db/migration/V3__teams_seasons_and_memberships.sql) také brání vzniku hráčského profilu bez data narození i jeho pozdějšímu smazání z osoby hráče.
 
+## 11. 12. 2026 — Rozsah stránkování sportů
+
+- `mvnw.cmd -o -B -ntp -Dtest=IdentityAndClubSetupTests verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 10 testů bez chyb. HTTP test pokryl odmítnutí příliš velkého offsetu s označením pole `page` a prázdnou stránku na nejvyšším povoleném offsetu.
+
 ## 8. 12. 2026 — Rozšíření backendových regresních testů
 
 - Na větvi `refactor/backend-readability` prošlo úplné Maven `verify` se **107 testy** na `67e94d1` a se **116 testy** na `9a1342a`. Oba běhy použily Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. V obou bězích se sestavil JAR a žádný test neselhal ani se nepřeskočil.
