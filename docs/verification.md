@@ -75,6 +75,10 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. Nové HTTP scénáře ověřily výběr strany hráče z obou soupisek, povinnou docházku nominovaného, náhradníka se zapsanou přítomností, nenominovaného hráče a dodatečné doplnění hráče před potvrzením výsledku.
 
+## 11. 12. 2026 — Výběr strany při zveřejnění zápasu v UI
+
+- Na Node 24.14.0 prošly frontendový lint, TypeScript, všech 114 testů Vitest a produkční build. Komponentový test ověřil načtení voleb a odeslání vybraného týmu při zveřejnění zápasu. První souběžný běh překročil časový limit v testu soutěží. Úplný opakovaný běh s jedním workerem prošel. Playwright nebyl spuštěn.
+
 ## 19. 11. 2026 — formuláře administrace, členství a plánování akcí
 
 - Na větvi `feat/frontend-redesign` prošel produkční Next build, ESLint, TypeScript a **107/107 testů Vitest**. Diff backendu, migrací a konfigurace nasazení je prázdný.

@@ -51,6 +51,8 @@ export type Participant = {
   canManage: boolean;
 };
 export type EventDetails = { event: ClubEvent; teams: EventTeam[]; match: MatchDetails | null; participants: Participant[] };
+type ParticipantSide = { playerId: string; teamSeasonId: string };
+export type ParticipantSideChoice = { playerId: string; name: string; teamSeasonIds: string[] };
 export type EventOptions = {
   seasons: { id: string; name: string; startsOn: string; endsOn: string }[];
   teams: EventTeam[];
@@ -86,6 +88,13 @@ export const discardEventDraft = (id: string, version: string) =>
   mutateWithCsrf<void, { version: string }>("DELETE", `/events/${id}`, { version });
 export const editEvent = (id: string, version: string, schedule: EventSchedule) =>
   mutateWithCsrf<EventDetails, { version: string; schedule: EventSchedule }>("PATCH", `/events/${id}`, { version, schedule });
+export async function getParticipantSideChoices(id: string) {
+  return (await apiClient.get<ParticipantSideChoice[]>(`/events/${id}/participant-side-choices`)).data;
+}
+export const publishMatch = (id: string, version: string, participantSides: ParticipantSide[]) =>
+  mutateWithCsrf<EventDetails, { version: string; participantSides: ParticipantSide[] }>(
+    "POST", `/events/${id}/publish`, { version, participantSides },
+  );
 export const eventAction = (id: string, action: "publish" | "cancel" | "complete" | "nomination/publish", version: string) =>
   mutateWithCsrf<EventDetails, { version: string }>("POST", `/events/${id}/${action}`, { version });
 export const saveAvailability = (id: string, playerId: string, body: { version: string; availability: Availability; availabilityComment: string; reason?: string }) =>

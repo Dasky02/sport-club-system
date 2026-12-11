@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  addEventParticipant, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, saveAttendance, saveAvailability, saveNomination,
+  addEventParticipant, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, getParticipantSideChoices,
+  publishMatch, saveAttendance, saveAvailability, saveNomination,
   type Attendance, type Availability, type ClubEvent, type EventDetails, type EventTeam, type Nomination, type Participant,
 } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
@@ -147,6 +148,28 @@ function ParticipantCard({ event, p, team, admin, now, busy, run }: { event: Clu
   </article>;
 }
 
+function PublishMatchForm({ event, teams, busy, run }: { event: ClubEvent; teams: EventTeam[]; busy: boolean; run: Run }) {
+  const load = useCallback(() => getParticipantSideChoices(event.id), [event.id]);
+  const state = useResource(load, event.version);
+  return <ResourceView {...state}>{(choices) => <form className="club-form" onSubmit={(submission) => {
+    submission.preventDefault();
+    const form = new FormData(submission.currentTarget);
+    const sides = choices.map(({ playerId }) => ({ playerId, teamSeasonId: String(form.get(playerId)) }));
+    void run(() => publishMatch(event.id, event.version, sides), "Akce zveřejněna.");
+  }}>
+    <fieldset className="event-fieldset" disabled={busy}>
+      {choices.map((choice) => <label className="field" key={choice.playerId}>
+        Tým pro {choice.name}
+        <select name={choice.playerId} required defaultValue="">
+          <option value="">Vyberte tým</option>
+          {choice.teamSeasonIds.map((id) => <option key={id} value={id}>{teams.find((team) => team.id === id)?.name}</option>)}
+        </select>
+      </label>)}
+      <button className="button" type="submit">Zveřejnit akci</button>
+    </fieldset>
+  </form>}</ResourceView>;
+}
+
 function EventContent({ details, reload, admin }: { details: EventDetails; reload: (message?: string) => void; admin: boolean }) {
   const router = useRouter();
   const { event, teams, match, participants } = details;
@@ -192,7 +215,9 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
       </dl>
       {schedule.description && <p className="event-description">{schedule.description}</p>}
       {event.canManage && <div className="event-actions">
-        {draft && !started && <button className="button" type="button" disabled={busy} onClick={() => action("publish", "Akce zveřejněna.")}>Zveřejnit akci</button>}
+        {draft && !started && (event.type === "MATCH" && teams.length > 1
+          ? <PublishMatchForm event={event} teams={teams} busy={busy} run={run} />
+          : <button className="button" type="button" disabled={busy} onClick={() => action("publish", "Akce zveřejněna.")}>Zveřejnit akci</button>)}
         {draft && <button className="button button-secondary" type="button" disabled={busy} onClick={() => void discard()}>Zahodit koncept</button>}
         {published && !started && <button className="button button-secondary" type="button" disabled={busy} onClick={() => {
           if (window.confirm("Zrušit tuto akci a upozornit účastníky?")) action("cancel", "Akce zrušena.");
