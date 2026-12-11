@@ -177,7 +177,7 @@ Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po 
 ## Týmové zprávy
 
 1. Otevřete **Zprávy → Nová konverzace**. Vyberte sezónní tým, zadejte název a vyberte jednoho nebo více oprávněných účastníků.
-2. V detailu napište a odešlete zprávu. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
+2. V detailu napište a odešlete zprávu. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři odeslat stejný text znovu. Pokud už server zprávu uložil, zobrazí se v historii jednou. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
 3. Zakladatel může v části **Účastníci** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
 4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
 

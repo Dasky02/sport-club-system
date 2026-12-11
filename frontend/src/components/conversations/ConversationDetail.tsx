@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useState, type FormEvent } from "react";
+import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import {
   addParticipant, getConversation, getConversationCandidates, getMessages, removeParticipant, sendMessage,
@@ -22,6 +22,7 @@ function MessageHistory({ id, readOnly, refreshDetail }: { id: string; readOnly:
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const pending = useRef<{ id: string; body: string } | null>(null);
   const load = useCallback(() => getMessages(id, page), [id, page]);
   const result = useResource(load, user?.id);
 
@@ -30,7 +31,11 @@ function MessageHistory({ id, readOnly, refreshDetail }: { id: string; readOnly:
     setBusy(true);
     setError(null);
     try {
-      await sendMessage(id, draft.trim());
+      const body = draft.trim();
+      const message = pending.current?.body === body ? pending.current : { id: crypto.randomUUID(), body };
+      pending.current = message;
+      await sendMessage(id, message);
+      pending.current = null;
       setDraft("");
       if (page === 0) result.reload();
       else setPage(0);

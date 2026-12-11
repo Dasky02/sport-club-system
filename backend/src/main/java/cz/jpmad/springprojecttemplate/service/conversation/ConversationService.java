@@ -117,10 +117,28 @@ public class ConversationService {
         return conversations.messages(actor,id,scope.today(),page,size);
     }
 
-    public Message send(UUID actor, UUID id, Send request) {
+    public SendResult send(UUID actor, UUID id, Send request) {
         var scope = access(actor,true);
-        requireWritable(accessible(scope,id));
-        return conversations.send(actor,id,request.body().strip(),scope.now());
+        var conversation = accessible(scope,id);
+        String body = request.body().strip();
+        if (request.id() != null) {
+            var existing = conversations.sentMessage(actor, id, request.id());
+            if (existing.isPresent()) {
+                if (!existing.get().body().equals(body)) throw messageIdConflict();
+                return new SendResult(existing.get(), false);
+            }
+        }
+        requireWritable(conversation);
+        UUID message = request.id() == null ? UUID.randomUUID() : request.id();
+        return new SendResult(
+                conversations.send(actor, id, message, body, scope.now())
+                        .orElseThrow(ConversationService::messageIdConflict),
+                true);
+    }
+
+    private static ApiException messageIdConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "MESSAGE_ID_CONFLICT",
+                "Identifikátor zprávy už byl použit.");
     }
 
     private void requireOpenTeam(Access scope, UUID team) {

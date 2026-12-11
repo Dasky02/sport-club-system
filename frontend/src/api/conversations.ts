@@ -36,8 +36,8 @@ export const getConversation = (id: string) => get<ConversationDetail>(path(id))
 export const getMessages = (id: string, page: number) => get<PageResponse<ConversationMessage>>(`${path(id)}/messages`, page);
 export const createConversation = (body: CreateConversation) =>
   mutateWithCsrf<ConversationDetail, CreateConversation>("POST", root, body);
-export const sendMessage = (id: string, body: string) =>
-  mutateWithCsrf<ConversationMessage, { body: string }>("POST", `${path(id)}/messages`, { body });
+export const sendMessage = (id: string, message: { id: string; body: string }) =>
+  mutateWithCsrf<ConversationMessage, typeof message>("POST", `${path(id)}/messages`, message);
 export const addParticipant = (id: string, userId: string) =>
   mutateWithCsrf<ConversationDetail, { userId: string }>("POST", `${path(id)}/participants`, { userId });
 export const removeParticipant = (id: string, userId: string) =>

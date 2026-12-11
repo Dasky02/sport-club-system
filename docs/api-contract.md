@@ -319,7 +319,7 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 | `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Dřívější nebo stávající účast vrací 409. |
 | `DELETE /conversations/{id}/participants/{userId}` | Zakladatel odebere účastníka v otevřené sezóně. Účastník může ukončit vlastní účast i v archivu. Vrací 204. |
 | `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
-| `POST /conversations/{id}/messages` | Pouze `{body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Vrací zprávu s 201. |
+| `POST /conversations/{id}/messages` | `{id?,body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Nová zpráva vrací 201. Stejné UUID, konverzace, autor a text po ořezu mezer vrátí již uloženou viditelnou zprávu s 200. Jiné použití stejného UUID vrátí 409 `MESSAGE_ID_CONFLICT`. Bez UUID ho vytvoří server. |
 
 Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti jiným aktivním účastníkem vrací 403. Zápis do skončené či archivované sezóny vrací 409 `CONVERSATION_READ_ONLY`. Historie je od připojení včetně tohoto okamžiku. Oznámení mají vlastní schránku a stav přečtení.
 

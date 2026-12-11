@@ -12,6 +12,11 @@
 - Mezi změřenými revizemi se změnily pouze testy. Pokrytí řádků Java vzrostlo z **90,99 % (3 961 / 4 353)** na **94,69 % (4 122 / 4 353)** a pokrytí větví ze **75,62 % (1 318 / 1 743)** na **78,14 % (1 362 / 1 743)**. Report nově zaznamenal pokrytí u 18 dříve nepokrytých metod REST controllerů. Na konci běhu měl pokrytí každý obslužný handler v reportu.
 - Scénáře pokrývají členství a správní výpisy, přístup k detailu účtu a soutěže, životní cyklus události a účasti, historii a aktivaci statistické definice, opravu zápisu s historickou statistikou, bonus za nájezdy a finanční součty bez zrušených předpisů. Rozsah scénářů vychází z T11 a navazuje na R01–R03, R06–R07, R10, R12–R14 a R16. [Mapa testů](test-coverage.md)
 
+## 11. 12. 2026 — Opakované odeslání týmové zprávy
+
+- `mvnw.cmd -o -B -ntp -Dtest=ConversationTests verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR. Všech 5 HTTP testů prošlo. Pokryly opakování se stejným UUID, konflikt při změně textu, autora či cílové konverzace a odmítnutí po ztrátě přístupu.
+- Na Node 24.14.0 prošly frontendový lint, TypeScript, sada Vitest i produkční build. Komponentový test ověřil, že po chybě spojení odešle formulář stejný text se stejným UUID.
+
 ## 8. 12. 2026 — Interní refaktor backendu
 
 - Na větvi `refactor/backend-readability` prošlo `mvnw.cmd -B -ntp clean verify` na Java 17 se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. HTTP testy ověřily sportovní i finanční schránku, týmová členství a přístupy účtů.

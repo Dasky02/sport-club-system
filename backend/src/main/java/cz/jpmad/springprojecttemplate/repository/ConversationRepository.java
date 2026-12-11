@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -234,14 +235,24 @@ public class ConversationRepository {
                 size);
     }
 
-    public Message send(UUID actor, UUID conversation, String body, OffsetDateTime now) {
-        return jdbc.queryForObject(
+    public Optional<Message> sentMessage(UUID actor, UUID conversation, UUID message) {
+        return jdbc.query(
+                        "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name "
+                                + MESSAGES + " AND m.id=:id AND m.author_id=:actor",
+                        conversation(conversation).addValue("actor", actor).addValue("id", message),
+                        MESSAGE)
+                .stream().findFirst();
+    }
+
+    public Optional<Message> send(UUID actor, UUID conversation, UUID message, String body, OffsetDateTime now) {
+        return jdbc.query(
                 """
                 WITH written AS (
                     INSERT INTO messages(id,conversation_id,author_id,body,sent_at)
                     VALUES (:id,:conversation,:actor,:body,greatest(:now,
                         (SELECT max(joined_at) FROM conversation_participants WHERE conversation_id=:conversation),
                         (SELECT max(sent_at) + interval '1 microsecond' FROM messages WHERE conversation_id=:conversation)))
+                    ON CONFLICT (id) DO NOTHING
                     RETURNING *
                 )
                 SELECT m.*, person.first_name || ' ' || person.last_name AS author_name
@@ -250,9 +261,9 @@ public class ConversationRepository {
                 conversation(conversation)
                         .addValue("actor", actor)
                         .addValue("body", body)
-                        .addValue("id", UUID.randomUUID())
+                        .addValue("id", message)
                         .addValue("now", now),
-                MESSAGE);
+                MESSAGE).stream().findFirst();
     }
 
     public void reconcile(OffsetDateTime now) {
