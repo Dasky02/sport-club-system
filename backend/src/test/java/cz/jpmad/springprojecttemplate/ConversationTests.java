@@ -202,7 +202,8 @@ class ConversationTests {
                                 Boolean.class,
                                 child.id))
                 .isTrue();
-        coach.post(path + "/participants", Map.of("userId", child.id), 409);
+        coach.post(path + "/participants", Map.of("userId", child.id), 201);
+        assertThat(child.get(path + "/messages", 200).path("totalElements").asText()).isEqualTo("0");
         coach.delete(path + "/participants/" + other.id, 204);
         other.get(path + "/messages", 404);
         assertMessagePage(parent, path, 1, "3", "Píše hráč");
@@ -211,6 +212,46 @@ class ConversationTests {
                                 jdbc.update(
                                         "UPDATE messages SET body='Změna' WHERE id=?",
                                         UUID.fromString(old.path("id").asText())))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void invitedReturningMemberStartsNewHistoryAfterMembershipGapAndVoluntaryLeave() throws Exception {
+        Browser returning = account(person("Navrátilec"), "USER", "STANDARD");
+        UUID player = player(returning.person, today, today.plusDays(1));
+        member(player, today.plusDays(2), null);
+        Instant start = today.atTime(12, 0).atZone(PRAGUE).toInstant();
+        clock.at(start);
+        String path = create(coach, List.of(returning.id));
+        String messages = path + "/messages";
+        String participants = path + "/participants";
+        var old = returning.post(messages, Map.of("body", "Původní zpráva"), 201);
+        var invitation = Map.of("userId", returning.id);
+
+        clock.at(start.plus(Duration.ofDays(1)));
+        returning.get(messages, 404);
+        coach.post(participants, invitation, 404);
+        coach.post(messages, Map.of("body", "Zpráva během přerušení"), 201);
+        clock.at(start.plus(Duration.ofDays(2)));
+        returning.get(messages, 404);
+        assertThat(coach.get(path + "/candidates", 200).path("items").get(0)
+                        .path("userId").asText()).isEqualTo(returning.id.toString());
+        coach.post(participants, invitation, 201);
+        coach.post(participants, invitation, 409);
+        assertThat(returning.get(messages, 200).path("totalElements").asText()).isEqualTo("0");
+        var resumed = returning.post(messages, Map.of("body", "Zpráva po návratu"), 201);
+        assertMessagePage(returning, path, 0, "1", "Zpráva po návratu");
+
+        returning.delete(participants + "/" + returning.id, 204);
+        coach.post(participants, invitation, 201);
+        assertThat(returning.get(messages, 200).path("totalElements").asText()).isEqualTo("0");
+        assertThat(coach.get(messages, 200).path("items").get(0).path("id").asText()).isEqualTo(resumed.path("id").asText());
+        var originalMessage = coach.get(messages + "?page=2&size=1", 200).path("items").get(0);
+        assertThat(originalMessage.path("id").asText()).isEqualTo(old.path("id").asText());
+        assertThat(originalMessage.path("authorId").asText()).isEqualTo(returning.id.toString());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM conversation_participation_periods WHERE user_id=?",
+                        Long.class, returning.id)).isEqualTo(2);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM conversation_participation_periods WHERE user_id=?", returning.id))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -303,6 +344,57 @@ class ConversationTests {
     }
 
     @Test
+    void ordersPagedConversationsByEachParticipantsVisibleActivity() throws Exception {
+        Browser original = account(person("Původní účastník"), "USER", "STANDARD");
+        player(original.person, today, null);
+        Browser newcomer = account(person("Nový účastník"), "USER", "STANDARD");
+        player(newcomer.person, today, null);
+        Instant start = today.atTime(12, 0).atZone(PRAGUE).toInstant();
+        clock.at(start);
+        String old = create(coach, List.of(original.id));
+        clock.at(start.plusSeconds(10));
+        String newer = create(coach, List.of(original.id, newcomer.id));
+        clock.at(start.plusSeconds(20));
+        coach.post(old + "/messages", Map.of("body", "Před připojením"), 201);
+        clock.at(start.plusSeconds(30));
+        coach.post(old + "/participants", Map.of("userId", newcomer.id), 201);
+        String newcomerOnly = create(coach, List.of(newcomer.id));
+
+        assertConversationPage(original, 0, old, "2");
+        assertConversationPage(original, 1, newer, "2");
+        assertConversationPage(newcomer, 0, newcomerOnly, "3");
+        assertConversationPage(newcomer, 1, newer, "3");
+        assertConversationPage(newcomer, 2, old, "3");
+
+        clock.at(start.plusSeconds(40));
+        coach.post(old + "/messages", Map.of("body", "Po připojení"), 201);
+        assertConversationPage(newcomer, 0, old, "3");
+        assertConversationPage(newcomer, 1, newcomerOnly, "3");
+        assertConversationPage(newcomer, 2, newer, "3");
+    }
+
+    @Test
+    void ordersConversationsWithEqualActivityByIdAcrossPages() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today, null);
+        List<String> paths =
+                List.of(create(coach, List.of(player.id)), create(coach, List.of(player.id)));
+        List<String> sorted = paths.stream().sorted().toList();
+
+        assertConversationPage(player, 0, sorted.get(0), "2");
+        assertConversationPage(player, 1, sorted.get(1), "2");
+    }
+
+    private void assertConversationPage(Browser actor, int page, String path, String count)
+            throws Exception {
+        var response = actor.get("/conversations?size=1&page=" + page, 200);
+        assertThat(response.path("totalElements").asText()).isEqualTo(count);
+        assertThat(response.path("items").size()).isEqualTo(1);
+        assertThat("/conversations/" + response.path("items").get(0).path("id").asText())
+                .isEqualTo(path);
+    }
+
+    @Test
     void ordersConcurrentSendsWithTheSameClockByUniqueStablePositions() throws Exception {
         Browser player = account(person("Hráč"), "USER", "STANDARD");
         player(player.person, today, null);
@@ -337,6 +429,30 @@ class ConversationTests {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void retriesAnAuthorizedMessageWithoutWritingItTwice() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today, null);
+        String path = create(coach, List.of(player.id));
+        String messages = path + "/messages";
+        UUID message = UUID.randomUUID();
+
+        var saved = coach.post(messages, Map.of("id", message, "body", "  Trénink platí  "), 201);
+        assertThat(coach.post(messages, Map.of("id", message, "body", "Trénink platí"), 200))
+                .isEqualTo(saved);
+        for (Browser author : List.of(coach, player)) {
+            assertThat(author.post(messages, Map.of("id", message, "body", "Jiný text"), 409)
+                            .path("code").asText())
+                    .isEqualTo("MESSAGE_ID_CONFLICT");
+        }
+        String other = create(coach, List.of(player.id));
+        coach.post(other + "/messages", Map.of("id", message, "body", "Trénink platí"), 409);
+        assertThat(coach.get(messages, 200).path("totalElements").asText()).isEqualTo("1");
+
+        player.delete(path + "/participants/" + player.id, 204);
+        player.post(messages, Map.of("id", message, "body", "Trénink platí"), 404);
     }
 
     private void assertMessagePage(

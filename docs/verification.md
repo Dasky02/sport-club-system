@@ -1,16 +1,29 @@
 # Ověření projektu
 
+## 10. 12. 2026 — Pořadí týmových konverzací
+
+- Nový HTTP regresní test na původním řazení selhal, protože zpráva neposunula starší vlákno na první stránku. Po opravě prošlo `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Prošlo všech 189 testů a sestavení JAR. Dva nové případy ověřují omezení viditelnosti podle času připojení a stabilní pořadí při shodě času.
+
 ## 8. 12. 2026 — Hraniční větve backendu
 
 - Úplné Maven `verify` na `c58fefb` prošlo se **187 testy**, včetně sestavení JAR. Žádný test neselhal ani se nepřeskočil. Běh použil Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. Změny od `9a1342a` rozšiřují testy.
 - Pokrytí řádků Java vzrostlo z **94,69 % (4 122 / 4 353)** na **96,37 % (4 195 / 4 353)** a pokrytí větví z **78,14 % (1 362 / 1 743)** na **86,63 % (1 510 / 1 743)**. Validace hodnot statistik a pravidla přístupu CHILD dosáhly **100 % větví**. Měření používá stejný rozsah tříd jako předchozí běh.
 - Mezi **233 nevykonanými větvemi** jsou i obrany proti stavům, které databáze nedovolí. [Databázové pravidlo formátu](../backend/src/main/resources/db/migration/V5__match_formats.sql) vynucuje povinné části pro `WON_PARTS`, takže [kalkulačka skóre](../backend/src/main/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculator.java) s uloženým formátem nemůže vyhodnotit `WON_PARTS` zároveň s `periodsRequired=false`. [Migrační test](../backend/src/test/java/cz/jpmad/springprojecttemplate/MatchFormatMigrationTests.java) ověřil odmítnutí tohoto stavu. [Databázový trigger V3](../backend/src/main/resources/db/migration/V3__teams_seasons_and_memberships.sql) také brání vzniku hráčského profilu bez data narození i jeho pozdějšímu smazání z osoby hráče.
 
+## 11. 12. 2026 — Rozsah stránkování sportů
+
+- `mvnw.cmd -o -B -ntp -Dtest=IdentityAndClubSetupTests verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 10 testů bez chyb. HTTP test pokryl odmítnutí příliš velkého offsetu s označením pole `page` a prázdnou stránku na nejvyšším povoleném offsetu.
+
 ## 8. 12. 2026 — Rozšíření backendových regresních testů
 
 - Na větvi `refactor/backend-readability` prošlo úplné Maven `verify` se **107 testy** na `67e94d1` a se **116 testy** na `9a1342a`. Oba běhy použily Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. V obou bězích se sestavil JAR a žádný test neselhal ani se nepřeskočil.
 - Mezi změřenými revizemi se změnily pouze testy. Pokrytí řádků Java vzrostlo z **90,99 % (3 961 / 4 353)** na **94,69 % (4 122 / 4 353)** a pokrytí větví ze **75,62 % (1 318 / 1 743)** na **78,14 % (1 362 / 1 743)**. Report nově zaznamenal pokrytí u 18 dříve nepokrytých metod REST controllerů. Na konci běhu měl pokrytí každý obslužný handler v reportu.
 - Scénáře pokrývají členství a správní výpisy, přístup k detailu účtu a soutěže, životní cyklus události a účasti, historii a aktivaci statistické definice, opravu zápisu s historickou statistikou, bonus za nájezdy a finanční součty bez zrušených předpisů. Rozsah scénářů vychází z T11 a navazuje na R01–R03, R06–R07, R10, R12–R14 a R16. [Mapa testů](test-coverage.md)
+
+## 11. 12. 2026 — Opakované odeslání týmové zprávy
+
+- `mvnw.cmd -o -B -ntp -Dtest=ConversationTests verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR. Všech 5 HTTP testů prošlo. Pokryly opakování se stejným UUID, konflikt při změně textu, autora či cílové konverzace a odmítnutí po ztrátě přístupu.
+- Na Node 24.14.0 prošly frontendový lint, TypeScript, sada Vitest i produkční build. Komponentový test ověřil, že po chybě spojení odešle formulář stejný text se stejným UUID.
 
 ## 8. 12. 2026 — Interní refaktor backendu
 
@@ -22,12 +35,20 @@
 - Na revizi `b0de29e` a ve větvi `refactor/backend-readability` se na Temurin Java 17.0.21 porovnaly výstupy čisté kompilace. Po odebrání ladicích tabulek se všech **265 produkčních a 45 testovacích tříd** shodovalo bajt po bajtu, včetně instrukcí, anotací a řetězců SQL.
 - Před úpravou i po ní prošlo `mvnw.cmd -B -ntp clean verify -Dmaven.compiler.debug=false` se **107 testy** a sestavením JAR. Integrační a migrační testy použily izolovaný PostgreSQL 16 přes Testcontainers. Prošla kontrola veřejného obsahu i `git diff --check`.
 
+## 10. 12. 2026 — Dokončení zápasu při potvrzení výsledku
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb a přeskočení. HTTP kontroly pokrývají neúplnou docházku, souběžné potvrzení, okamžité započtení do tabulky a souhrnných statistik, kompatibilní opakované dokončení a rozpor docházky u starších výsledků. Změněný scénář Playwright prošel syntaktickou kontrolou `node --check`. Browserový běh neproběhl.
+
 ## 3. 12. 2026 — Integrace P7 do main
 
 - Java 17 a izolovaný PostgreSQL 16: `./mvnw -B -ntp verify` prošlo se **103 testy** a sestavením JAR. Čistý start aplikoval V1–V13. Upgrade V12 → V13 zachoval předpisy i ostatní data. HTTP a databázový test ověřily odmítnutí změny hranic sezóny použité v předpisu i povolené přejmenování.
 - Na Node 24.14.0 prošly ESLint, TypeScript, **113 testů v 15 souborech** a produkční build Next.js.
 - Playwright `fees.spec.ts` prošel na desktopu i mobilu, s čistou PostgreSQL 16 pro každý průchod. Server uložil první platbu, klient nedostal výsledek zápisu ani ověření a poté zopakoval původní požadavek se stejným UUID. Historie obsahovala jediný záznam této platby.
 - Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola diffu.
+
+## 10. 12. 2026 — Návrat do týmové konverzace
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. HTTP průchod ověřil zamítnutí návratu bez týmového kontextu, opětovné pozvání, skrytí starších zpráv po návratu a zachování autorství i neměnné historie účasti.
 
 ## 2. 12. 2026 — P8 týmové konverzace ve vývojové větvi
 
@@ -55,6 +76,10 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 - Playwright `match-results.spec.ts` prošel na desktopu i mobilu proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL. Scénář založil definici v administraci, zaznamenal skutečné nastoupení, uložil a opravil výsledek s hodnotou a ověřil historii i souhrn hráče a týmu. Při prvním pokusu chybělo povinné datum narození ve smyšleném testovacím profilu. Po jeho doplnění prošly oba průchody.
 - Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Úplná akceptace E3 nad oběma sporty zůstává součástí společného ověření.
 
+## 10. 12. 2026 — Uzamčení pravidel při potvrzení výsledku
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. HTTP testy ověřily změnu pravidel mezi návrhem a potvrzením, přejmenování formátu a trvalý zámek po anulování. Test migrace V14 → V15 ověřil uvolnění starého zámku z návrhu a zachování zámků i výsledkové historie po potvrzení a anulování.
+
 ## 29. 11. 2026 — P6 soutěžní pořadí
 
 - Cílený Maven běh `StandingCalculatorTests,EventsTests,CompetitionMigrationTests` na Java 17 prošel s **9 testy**. Nad izolovanou PostgreSQL 16 ověřil upgrade V9 → V10, výpočet po dokončení a anulování, stejný rozsah položek a počtů kalendáře, CHILD a oddělení cizího ročníku, úplnou skupinu a navázání rozhodnutí shody. Jednotkové testy ověřily data fotbalu i basketbalu, chybějící vzájemná utkání, restart minitabulky, kontumaci a poměr skóre.
@@ -71,6 +96,14 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 
 Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní backendový `CLUB_SETUP_TOKEN` a shodný `E2E_SETUP_TOKEN`. Z `frontend/` nastavte testovací `E2E_BASE_URL` a `E2E_API_URL`, zvolte `E2E_SETUP_PROJECT=desktop` a spusťte `npm run test:e2e -- match-results.spec.ts --project=desktop --workers=1`. Pro mobil použijte novou databázi a `mobile` v obou volbách.
 
+## 10. 12. 2026 — Nominace, docházka a strana hráče v zápase
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. Nové HTTP scénáře ověřily výběr strany hráče z obou soupisek, povinnou docházku nominovaného, náhradníka se zapsanou přítomností, nenominovaného hráče a dodatečné doplnění hráče před potvrzením výsledku.
+
+## 11. 12. 2026 — Výběr strany při zveřejnění zápasu v UI
+
+- Na Node 24.14.0 prošly frontendový lint, TypeScript, všech 114 testů Vitest a produkční build. Komponentový test ověřil načtení voleb a odeslání vybraného týmu při zveřejnění zápasu. První souběžný běh překročil časový limit v testu soutěží. Úplný opakovaný běh s jedním workerem prošel. Playwright nebyl spuštěn.
+
 ## 19. 11. 2026 — formuláře administrace, členství a plánování akcí
 
 - Na větvi `feat/frontend-redesign` prošel produkční Next build, ESLint, TypeScript a **107/107 testů Vitest**. Diff backendu, migrací a konfigurace nasazení je prázdný.
@@ -85,6 +118,10 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 - **11/11 scénářů Playwright** prošlo nad skutečným Spring Boot API na Java 17 a samostatnými databázemi PostgreSQL 16. Přihlášení, výpadek API a průchod od založení akce po přečtení oznámení prošly na desktopu i mobilu. Dále prošlo převzetí správy a sporty na mobilu, soupiska na desktopu, rodičovské a dětské účty na mobilu, formáty zápasů na desktopu a soutěžní konfigurace na mobilu. Po posledních úpravách se opakovaly přihlášení, kalendář, sporty a formáty. Testovací databáze vznikala pro každý běh zvlášť.
 - V běžící lokální ukázce prošlo přihlášení a načtení přehledu, kalendáře a administrace při 1280 a 320 px. Kalendář a administrace se na obou šířkách vešly bez vodorovného přetečení.
 - Prošla kontrola veřejného obsahu a `git diff --check`.
+
+## 10. 12. 2026 — Uzavření neodehraných akcí a archivace sezóny
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. Nový HTTP scénář ověřil seznam blokujících akcí, zamítnutí předčasné archivace, důvod a oznámení při pozdním zrušení, ochranu evidované účasti a výsledku i archivaci po uzavření akcí.
 
 ## 19. 11. 2026 — P5 kalendář, účast a sportovní schránka
 
@@ -241,6 +278,10 @@ Nad výchozím `main` `c0b52d6` byl doplněn [pracovní plán](implementation-pl
 - **Ověřeno prostředí:** dostupná Java 17.0.15 a Maven Wrapper 3.9.12; výchozí shell má Java 25.0.2, proto je nutná volba JDK 17 pro projekt. Node 24.14.0, npm 11.15.0, Python 3.12.5, běžící Docker daemon 28.5.1. PostgreSQL image nebyla v lokální cache; stav běžící aplikace ani vývojové DB tato kontrola nepotvrzuje.
 - **Neprovedeno v této změně:** nové backend/frontend testy, browserové průchody, audit závislostí, produkční nasazení a restore. Změněna je pouze dokumentace; před prvním implementačním balíčkem se obnoví technický baseline podle pracovního plánu.
 
+## 10. 12. 2026 — Obnova hesla člena a jediného správce
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. HTTP testy ověřily roli správce, CSRF, limity hesla, odvolání relace a zachování pravidel CHILD. Provozní obnova byla testována nad stejnou izolovanou databází. Spuštění zabaleného příkazu bez terminálu a s nadbytečným argumentem skončilo kódem 1 před startem aplikace.
+
 ## Implementace a ověření P1 — 27. 10. 2026
 
 Lokální větev `feat/identity-and-club-setup`, výchozí `main` `c0b52d6`. Dodané skutečné funkce: V2 identity/klub/audit/sporty, vlastní onboarding, USER/ADMIN a STANDARD/CHILD datový základ, aktuální serverový kontext, jednorázový setup a administrátorská správa sportů. CHILD je do doplnění hráčských a rodičovských vazeb zablokovaný; P1 ještě nedodává P2/P3 ani celou E1.
@@ -310,6 +351,10 @@ Pro jiné porty nastavte E2E_BASE_URL/E2E_API_URL; frontend build musí mít odp
 **Neprovedeno pro P2:** GitHub CI nové P2 větve, nové Docker image buildy, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore a nový audit závislostí. P1 CI výsledek není CI důkaz P2. Historie výsledků/statistik, rodičovský průchod a CHILD akceptace čekají na navazující implementaci; samotný DB základ tyto požadavky nesplňuje.
 
 
+## 10. 12. 2026 — Ověřené propojení účtu s existujícím hráčem
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. HTTP scénáře pokryly podání a stažení žádosti, zamítnutí, odmítnutí neoprávněného provozu, zachování identity hráče a členství po potvrzení i trvalé odvolání staré session.
+
 ## Dokončení P3 a sloučení P1 — 28. 10. 2026
 
 Na výslovnou žádost uživatele byl [PR #23](https://github.com/Dasky02/sport-club-system/pull/23) sloučen do main merge commitem `d7add37`. Jeho tři CI kontroly byly úspěšné a následný [běh nad main](https://github.com/Dasky02/sport-club-system/actions/runs/40588664240) také skončil úspěšně. Navazující větev `feat/guardians-and-child-accounts` zachovává P2 `cf4f6a7` a doplňuje P3; nové předání proto zahrnuje P2/P3 nad sloučeným P1.
@@ -345,3 +390,7 @@ E2E_SETUP_PROJECT=mobile npm run test:e2e -- auth.spec.ts guardians.spec.ts --pr
 `club-setup.spec.ts`, `roster.spec.ts` a `guardians.spec.ts` každý přebírá první správu klubu. Nepouštějte je se setup tokenem zároveň nad stejnou DB; zvolte jeden. Regresi rosteru spusťte nad další čistou testovací DB. Běžná klubová data se kvůli testům nemažou. Lokální běhy používaly výhradně vlastní zahoditelný container bez projektových volumes (15432/18080/13000); soukromá konfigurace není verzovaná a po ověření je odstraněna.
 
 **Neprovedeno pro P3:** nové celé Docker image buildy, nové HTTPS/ACME nasazení, provozní restore nebo nový audit závislostí. Ověřen byl JAR + produkční Next standalone; Compose jako konfigurace. Tento lokální záznam vzniká před publikací PR; aktuální GitHub CI posuzujte podle konkrétního head commitu v PR/Actions. Budoucí domény P4–P9 nejsou tímto dokončené.
+
+## 10. 12. 2026 — Odvození týmů a formátu zápasu
+
+- `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb a přeskočení. Dva nové HTTP případy ověřují zkrácený i původní požadavek, nepřihlášeného soupeře, rozporné údaje, povinný formát přátelského zápasu a omezení trenéra při odvození klubových stran.

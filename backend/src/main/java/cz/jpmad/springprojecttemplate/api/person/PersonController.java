@@ -1,6 +1,7 @@
 package cz.jpmad.springprojecttemplate.api.person;
 
 import cz.jpmad.springprojecttemplate.api.person.dto.*;
+import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.EmptyRequest;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.service.person.PersonService;
 import jakarta.validation.Valid;
@@ -31,6 +32,23 @@ public class PersonController {
         var result = people.onboard(user.getId(), request);
         sessions.refresh(user.getId(), user.getAuthRevision(), httpRequest, httpResponse);
         return result;
+    }
+
+    @GetMapping("/person-link-request")
+    public PersonLinkStatus linkStatus(@AuthenticationPrincipal User user) {
+        return people.linkStatus(user.getId());
+    }
+
+    @PostMapping("/person-link-request")
+    public PersonLinkStatus requestLink(
+            @AuthenticationPrincipal User user, @RequestBody(required = false) EmptyRequest request) {
+        return people.requestLink(user.getId());
+    }
+
+    @DeleteMapping("/person-link-request")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawLink(@AuthenticationPrincipal User user) {
+        people.withdrawLink(user.getId());
     }
 
     @GetMapping("/context")

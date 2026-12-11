@@ -1,10 +1,12 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **38 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **39 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
 
 ## P8 — týmové konverzace (V14)
 
 V14 přidává `conversations`, `conversation_participants` a `messages`. Zpráva odkazuje na dvojici konverzace a účastníka. Triggery chrání historii účasti a zpráv. Zápisy používají výhradní klubový zámek. Při změně členství, rodičovské vazby či účtu se účast ověří v téže transakci před změnou i po ní.
+
+V17 přidává `conversation_participation_periods`. Při ověřeném návratu se poslední uzavřené období přesune do neměnné historie a na stabilní dvojici účtu a konverzace se otevře nové období. Autorství zpráv zůstává na stejné dvojici. Nový začátek následuje po uzavření starého období a po již uložených zprávách.
 
 ## P7 — členské příspěvky (V12–V13)
 
@@ -128,6 +130,8 @@ V4 hlídá neměnnost již propojené osoby, CHILD s vlastním hráčem/rolí US
 
 Account/person-link a guardian security mutace vyžadují odůvodnění 1–500 znaků. Audit neobsahuje heslo ani kopii requestu; do důvodu správce nevkládá tajné nebo osobní údaje. Rodiče bez účtu lze evidovat, ale nejsou kvalifikovaným aktivním rodičem pro CHILD login. CHILD allowlist zakazuje finanční API a schránka dovoluje pouze sportovní oznámení.
 
+V16 přidává `users.person_link_request_state` s hodnotami `REQUESTED`, `DECLINED` a `NULL`. Žádost vzniká pouze pro nepropojený STANDARD účet a sama nepřiděluje oprávnění. Propojení s prověřenou osobou nebo založení vlastního profilu stav vymaže. Změny žádosti jsou v auditu.
+
 ## Týmy a sezóny
 
 `club` má jediný řádek s `id = 1`; identifikuje klub a slouží pro společný zámek, neurčuje jediný sport. `sports` obsahuje stabilní kód a název každého sportu. Klubové i externí týmy jsou v `teams` a každý má právě jeden `sport_id`. Soutěže, formáty a definice statistik patří rovněž konkrétnímu sportu. Přidání basketbalu vedle fotbalu vytváří další databázové záznamy v téže instalaci; uživatelé, klub i sezóny mohou zůstat společné.
@@ -183,7 +187,9 @@ Formát určuje povolení remízy, případnou povinnost evidovat části, jejic
 
 Bodování a řazení tabulky patří konkrétnímu `competition_seasons`, nikoli formátu. Soutěžní zápas musí použít stejný formát jako jeho ročník. Přátelský zápas si formát určuje přímo a nepotřebuje bodovací pravidla soutěže.
 
-První část nebo úplný výsledek nastaví `match_formats.locked_at` a u soutěžního zápasu také `competition_seasons.locked_at`. Formát, bodování, kontumační pravidla a kritéria pořadí včetně politiky minitabulek pak nelze změnit ani po opravě či anulování výsledku. Jiná pravidla vyžadují nový formát nebo ročník. Přejmenování je povolené, výpočty nemění. Auditované rozhodnutí úplné shody je samostatný záznam pro konkrétní sadu výsledků, nikoli změna zamčených pravidel.
+První potvrzení výsledku nastaví `match_formats.locked_at` a u soutěžního zápasu také `competition_seasons.locked_at`. Formát, bodování, kontumační pravidla a kritéria pořadí včetně politiky minitabulek pak nelze změnit ani po opravě či anulování výsledku. Jiná pravidla vyžadují nový formát nebo ročník. Přejmenování je povolené, výpočty nemění. Auditované rozhodnutí úplné shody patří konkrétní sadě výsledků.
+
+V15 přidává interní `match_result_revisions.draft_rules`. Návrh ukládá kopii pravidel a potvrzení ji porovná s aktuální konfigurací. Po potvrzení se kopie odstraní, protože konfiguraci zachovává trvalý zámek. Migrace uvolní staré zámky mimo archiv u konfigurací bez historie potvrzených či anulovaných výsledků. Staré návrhy bez kopie pravidel zůstanou uložené a před potvrzením se musí uložit znovu.
 
 ### Výsledek a části zápasu
 
@@ -191,7 +197,7 @@ První část nebo úplný výsledek nastaví `match_formats.locked_at` a u sout
 
 Návrh se připravuje po konci publikované akce. Potvrzený výsledek, jeho části, hráčské snímky i hodnoty statistik jsou **neměnný celek**; běžný update ani delete jej nesmějí přepsat. Oprava vytvoří novou návrhovou revizi, vědomě převezme zachovávané části a statistiky, upraví potřebné údaje a znovu provede validaci. Potvrzení změnu přepne atomicky: nová revize je potvrzená, `matches.active_result_revision_id` se změní a `competition_seasons.results_revision` se zvýší. Původní potvrzená revize zůstane dohledatelná včetně svého skóre, autorství, částí a statistik.
 
-Anulování vytvoří novou konečnou revizi `ANNULLED` s důvodem a vazbou na nahrazenou revizi, bez skóre, částí, hráčských snímků a statistik, a vyprázdní aktivní odkaz; původní data nemaže. Oprava/anulování zároveň zneplatní odvozenou tabulku, agregace a případné ruční rozhodnutí pro starou revizi výsledků. V jedné transakci se zapíše i audit. Návrhy a nahrazené revize se do oficiálních součtů nezapočítají. První dokončení akce lze provést až po jejím konci a zápas při něm vyžaduje úplný platný potvrzený výsledek. Pozdější anulování zachová historickou dokončenou akci, ale odstraní její aktivní výsledek a vyřadí ji z výsledkových součtů. Oficiální statistiky a tabulky používají jen aktivní revize `CONFIRMED` dokončených nezrušených zápasů, nikdy součet všech uložených revizí.
+Anulování vytvoří novou konečnou revizi `ANNULLED` s důvodem a vazbou na nahrazenou revizi, bez skóre, částí, hráčských snímků a statistik, a vyprázdní aktivní odkaz. Původní data zůstanou v historii. Oprava a anulování zneplatní odvozenou tabulku, agregace a případné ruční rozhodnutí pro starou revizi výsledků. V jedné transakci se zapíše i audit. Potvrzení platného výsledku po konci zveřejněného zápasu v nearchivované sezóně současně dokončí akci. Pozdější anulování zachová historickou dokončenou akci a odstraní její aktivní výsledek z výsledkových součtů. Oficiální statistiky a tabulky čtou aktivní revize `CONFIRMED` dokončených zápasů.
 
 Jednotlivé části ukládá `match_periods` pro konkrétní `result_revision_id` s pořadovým číslem a fází `REGULATION`, `OVERTIME` nebo `SHOOTOUT`. Klíčem je `(result_revision_id, period_number)`, nikoli pouze zápas a číslo části. Při potvrzení musí být číslování souvislé od jedničky a fáze musejí být ve správném pořadí. Oprava části již potvrzeného výsledku vytváří novou výsledkovou revizi; původní rozpis zůstane zachovaný.
 

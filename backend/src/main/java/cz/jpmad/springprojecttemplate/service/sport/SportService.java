@@ -34,13 +34,21 @@ public class SportService {
         }
         var result =
                 sports.findAll(
-                        PageRequest.of(page, size, Sort.by("code").ascending().and(Sort.by("id"))));
+                        sportPageRequest(page, size));
         return new SportPageResponse(
                 result.getContent().stream().map(SportResponse::from).toList(),
                 page,
                 size,
                 Long.toString(result.getTotalElements()),
                 result.getTotalPages());
+    }
+
+    private static PageRequest sportPageRequest(int page, int size) {
+        var request = PageRequest.of(page, size, Sort.by("code").ascending().and(Sort.by("id")));
+        if (request.getOffset() > Integer.MAX_VALUE) {
+            throw ApiException.invalidField("page", "Stránka překračuje rozsah výpisu sportů.");
+        }
+        return request;
     }
 
     @Transactional

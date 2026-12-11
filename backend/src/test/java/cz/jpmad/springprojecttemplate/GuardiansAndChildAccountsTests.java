@@ -1,5 +1,6 @@
 package cz.jpmad.springprojecttemplate;
 
+import cz.jpmad.springprojecttemplate.service.account.AdminPasswordRecovery;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -98,6 +99,66 @@ class GuardiansAndChildAccountsTests {
         revoke(a, two, p.person());
         error(p.get("/team-seasons/" + team), 404, "NOT_FOUND");
         error(p.get("/team-seasons"), 403, "FORBIDDEN");
+    }
+
+    @Test
+    void authorizedPasswordResetRevokesLiveSessionAndLeavesIdentityAndChildRulesIntact() throws Exception {
+        var a = admin();
+        var member = account(true);
+        String person = member.person();
+        var reset = Map.of("newPassword", "replacement-password", "reason", "Ověřený člen");
+        String path = "/admin/users/" + member.id + "/password-reset";
+        error(member.post(path, reset), 403, "FORBIDDEN");
+        error(a.send("POST", path, mapper.writeValueAsString(reset), null), 403, "FORBIDDEN");
+        error(a.post(path, Map.of("newPassword", "é".repeat(37), "reason", "Ověřený člen")), 400, "VALIDATION_ERROR");
+        error(a.post(path, Map.of("newPassword", "replacement-password", "reason", "replacement-password")), 400, "VALIDATION_ERROR");
+        ok(member.get("/auth/me"), 200);
+        ok(a.post(path, reset), 204);
+        error(member.get("/auth/me"), 401, "UNAUTHORIZED");
+        ok(new Browser(member.username).post("/auth/login", credentials(member)), 401);
+        var renewed = new Browser(member.username);
+        ok(renewed.post("/auth/login", Map.of("username", member.username, "password", "replacement-password")), 200);
+        assertThat(renewed.person()).isEqualTo(person);
+        assertThat(json(renewed.get("/auth/me")).path("id").asText()).isEqualTo(member.id);
+        assertThat(jdbc.queryForObject("SELECT reason FROM audit_log WHERE action='USER_PASSWORD_RESET'",
+                String.class)).isEqualTo("Ověřený člen");
+
+        String player = player(a, "Child");
+        var child = createAccount(a, personOf(player), "CHILD");
+        ok(a.post("/admin/users/" + child.id + "/password-reset", reset), 204);
+        assertThat(enabled(child.id)).isFalse();
+        ok(new Browser(child.username).post("/auth/login",
+                Map.of("username", child.username, "password", "replacement-password")), 401);
+        grant(a, player, renewed.person());
+        activate(a, child);
+        var childSession = new Browser(child.username);
+        ok(childSession.post("/auth/login",
+                Map.of("username", child.username, "password", "replacement-password")), 200);
+        assertThat(json(childSession.get("/auth/me")).path("accountType").asText()).isEqualTo("CHILD");
+    }
+
+    @Test
+    void deploymentOperatorCanRecoverOnlyTheSoleActiveAdmin() throws Exception {
+        var a = admin();
+        var member = account(true);
+        String person = a.person();
+        var clock = java.time.Clock.systemUTC();
+        char[] replacement = "maintenance-replacement".toCharArray();
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), member.username, replacement, clock)).isFalse();
+        ok(a.patch("/admin/users/" + member.id + "/role", with("role", "ADMIN")), 200);
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isFalse();
+        ok(a.patch("/admin/users/" + member.id + "/role", with("role", "USER")), 200);
+        assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isTrue();
+
+        error(a.get("/auth/me"), 401, "UNAUTHORIZED");
+        var renewed = new Browser(a.username);
+        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", "maintenance-replacement")), 200);
+        assertThat(renewed.person()).isEqualTo(person);
+        assertThat(json(renewed.get("/auth/me")).path("role").asText()).isEqualTo("ADMIN");
+        assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'
+                            AND actor_user_id IS NULL AND reason IS NULL AND entity_key->>'id'=?
+                        """, Long.class, a.id)).isEqualTo(1);
     }
 
     @Test
@@ -222,8 +283,22 @@ class GuardiansAndChildAccountsTests {
                         "SELECT password_hash FROM users WHERE id=?",
                         String.class,
                         UUID.fromString(id));
-        String person =
-                create(a, "/persons", Map.of("firstName", "Verified", "lastName", "Existing"));
+        String player = player(a, "Verified");
+        String person = personOf(player);
+        membership(a, team(a, "Training team"), player);
+        String linkRequest = "/me/person-link-request";
+        assertThat(json(pending.get(linkRequest)).path("requestState").isNull()).isTrue();
+        error(pending.send("POST", linkRequest, "{}", null), 403, "FORBIDDEN");
+        var requested = pending.post(linkRequest, Map.of());
+        ok(requested, 200);
+        assertThat(json(requested).path("requestState").asText()).isEqualTo("REQUESTED");
+        ok(pending.post(linkRequest, Map.of()), 200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='PERSON_LINK_REQUESTED'",
+                        Long.class)).isEqualTo(1);
+        assertThat(json(a.get("/admin/users/" + id)).path("personLinkRequestState").asText()).isEqualTo("REQUESTED");
+        error(pending.post("/me/person", Map.of("firstName", "Duplicate", "lastName", "Profile")),
+                409, "PERSON_LINK_REQUEST_PENDING");
+        error(pending.get("/players/" + player), 403, "PROFILE_INCOMPLETE");
         ok(a.post("/admin/users/" + id + "/person-link", with("personId", person)), 200);
         error(pending.get("/auth/me"), 401, "UNAUTHORIZED");
         assertThat(
@@ -234,6 +309,11 @@ class GuardiansAndChildAccountsTests {
                 .isEqualTo(hash);
         var linkedAccount = pending.loginCopy();
         assertThat(linkedAccount.person()).isEqualTo(person);
+        assertThat(json(linkedAccount.get(linkRequest)).path("linked").asBoolean()).isTrue();
+        assertThat(json(linkedAccount.get("/me/context")).path("ownPlayerId").asText()).isEqualTo(player);
+        assertThat(json(linkedAccount.get("/players/" + player + "/memberships"))
+                        .path("totalElements").asText()).isEqualTo("1");
+        error(linkedAccount.post(linkRequest, Map.of()), 409, "PROFILE_ALREADY_LINKED");
         String adminDetailPath = "/admin/users/" + id;
         var adminDetail = a.get(adminDetailPath);
         ok(adminDetail, 200);
@@ -254,6 +334,27 @@ class GuardiansAndChildAccountsTests {
         var response = a.get("/admin/users");
         ok(response, 200);
         assertThat(response.body()).doesNotContain("password", "authRevision", "legacyRole", hash);
+    }
+
+    @Test
+    void personLinkRequestCanBeWithdrawnAndDeclinedWithoutGrantingClubAccess() throws Exception {
+        var a = admin();
+        var pending = account(false);
+        String request = "/me/person-link-request";
+        String decline = "/admin/users/" + pending.id + "/person-link-request/decline";
+        error(a.post(decline, WHY), 409, "PERSON_LINK_REQUEST_NOT_PENDING");
+        ok(pending.post(request, Map.of()), 200);
+        ok(pending.send("DELETE", request, "", pending.csrf()), 204);
+        assertThat(json(pending.get(request)).path("requestState").isNull()).isTrue();
+        ok(pending.post(request, Map.of()), 200);
+        var denied = a.post(decline, WHY);
+        ok(denied, 200);
+        assertThat(json(denied).path("personLinkRequestState").asText()).isEqualTo("DECLINED");
+        assertThat(json(pending.get(request)).path("requestState").asText()).isEqualTo("DECLINED");
+        error(pending.get("/events"), 403, "PROFILE_INCOMPLETE");
+        ok(pending.post("/me/person", Map.of("firstName", "New", "lastName", "Member")), 201);
+        assertThat(json(pending.get(request)).path("linked").asBoolean()).isTrue();
+        assertThat(json(pending.get(request)).path("requestState").isNull()).isTrue();
     }
 
     @Test
