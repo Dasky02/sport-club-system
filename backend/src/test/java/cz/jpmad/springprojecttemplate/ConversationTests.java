@@ -303,30 +303,6 @@ class ConversationTests {
     }
 
     @Test
-    void retriesAnAuthorizedMessageWithoutWritingItTwice() throws Exception {
-        Browser player = account(person("Hráč"), "USER", "STANDARD");
-        player(player.person, today, null);
-        String path = create(coach, List.of(player.id));
-        String messages = path + "/messages";
-        UUID message = UUID.randomUUID();
-
-        var saved = coach.post(messages, Map.of("id", message, "body", "  Trénink platí  "), 201);
-        assertThat(coach.post(messages, Map.of("id", message, "body", "Trénink platí"), 200))
-                .isEqualTo(saved);
-        for (Browser author : List.of(coach, player)) {
-            assertThat(author.post(messages, Map.of("id", message, "body", "Jiný text"), 409)
-                            .path("code").asText())
-                    .isEqualTo("MESSAGE_ID_CONFLICT");
-        }
-        String other = create(coach, List.of(player.id));
-        coach.post(other + "/messages", Map.of("id", message, "body", "Trénink platí"), 409);
-        assertThat(coach.get(messages, 200).path("totalElements").asText()).isEqualTo("1");
-
-        player.delete(path + "/participants/" + player.id, 204);
-        player.post(messages, Map.of("id", message, "body", "Trénink platí"), 404);
-    }
-
-    @Test
     void ordersConcurrentSendsWithTheSameClockByUniqueStablePositions() throws Exception {
         Browser player = account(person("Hráč"), "USER", "STANDARD");
         player(player.person, today, null);
@@ -361,6 +337,30 @@ class ConversationTests {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void retriesAnAuthorizedMessageWithoutWritingItTwice() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today, null);
+        String path = create(coach, List.of(player.id));
+        String messages = path + "/messages";
+        UUID message = UUID.randomUUID();
+
+        var saved = coach.post(messages, Map.of("id", message, "body", "  Trénink platí  "), 201);
+        assertThat(coach.post(messages, Map.of("id", message, "body", "Trénink platí"), 200))
+                .isEqualTo(saved);
+        for (Browser author : List.of(coach, player)) {
+            assertThat(author.post(messages, Map.of("id", message, "body", "Jiný text"), 409)
+                            .path("code").asText())
+                    .isEqualTo("MESSAGE_ID_CONFLICT");
+        }
+        String other = create(coach, List.of(player.id));
+        coach.post(other + "/messages", Map.of("id", message, "body", "Trénink platí"), 409);
+        assertThat(coach.get(messages, 200).path("totalElements").asText()).isEqualTo("1");
+
+        player.delete(path + "/participants/" + player.id, 204);
+        player.post(messages, Map.of("id", message, "body", "Trénink platí"), 404);
     }
 
     private void assertMessagePage(
