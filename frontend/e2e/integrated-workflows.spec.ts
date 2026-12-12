@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow } from "./dataTable";
 import { clubDateKey } from "../src/components/events/clubTime";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
@@ -46,29 +47,34 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
     await expect(memberPage.getByText("Žádost čeká na ověření správcem klubu.")).toBeVisible();
 
     await page.goto("/admin/accounts");
+    const row = dataRow(page, member.username);
+    const openAccount = () => row.getByRole("rowheader").getByRole("button").click();
+    await openAccount();
     const card = page.getByRole("article", { name: member.username });
     await expect(card.getByText("Čeká na ověření žádosti o propojení.")).toBeVisible();
-    await card.getByLabel("Odůvodnění zamítnutí žádosti").fill("Chybí ověření člena");
+    await card.getByLabel("Odůvodnění zamítnutí žádosti", { exact: true }).fill("Chybí ověření člena");
     await card.getByRole("button", { name: "Zamítnout žádost" }).click();
-    await expect(card.getByText("Žádost o propojení byla zamítnuta.")).toBeVisible();
+    await expect(row.getByText("Zamítnutá", { exact: true })).toBeVisible();
     await memberPage.getByRole("button", { name: "Obnovit stav žádosti" }).click();
     await expect(memberPage.getByText(/Správce žádost zamítl/)).toBeVisible();
     await request.click();
     await expect(memberPage.getByText("Žádost čeká na ověření správcem klubu.")).toBeVisible();
 
     await page.reload();
+    await openAccount();
     await expect(card.getByText("Čeká na ověření žádosti o propojení.")).toBeVisible();
-    await card.getByLabel("Osoba pro propojení").selectOption(player.personId);
-    await card.getByLabel("Odůvodnění propojení").fill("Totožnost ověřena");
+    await card.getByLabel("Osoba pro propojení", { exact: true }).selectOption(player.personId);
+    await card.getByLabel("Odůvodnění propojení", { exact: true }).fill("Totožnost ověřena");
     await card.getByRole("button", { name: "Propojit ověřenou osobu" }).click();
-    await expect(card.getByText(/Testovací Hráč/)).toBeVisible();
+    await expect(row.getByText(/Testovací Hráč/)).toBeVisible();
     expect((await memberPage.request.get(apiUrl + "/auth/me")).status()).toBe(401);
     await post("/auth/login", member, 200, memberPage.request);
 
     const newPassword = randomUUID();
+    await openAccount();
     await card.getByText("Obnovit heslo", { exact: true }).click();
     await card.getByLabel("Nové heslo").fill(newPassword);
-    await card.getByLabel("Odůvodnění obnovy hesla").fill("Člen doložil totožnost");
+    await card.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
     const [reset] = await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/password-reset") && response.request().method() === "POST"),
       card.getByRole("button", { name: "Nastavit nové heslo" }).click(),
@@ -120,7 +126,7 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
   await expect(page.getByText("Hráč přidán k akci.")).toBeVisible();
 
   await page.getByRole("button", { name: "Označit za neodehranou" }).click();
-  await page.getByLabel("Důvod zrušení akce").fill("Nezpůsobilé hřiště");
+  await page.getByLabel("Důvod zrušení akce", { exact: true }).fill("Nezpůsobilé hřiště");
   await page.getByRole("button", { name: "Potvrdit zrušení akce" }).click();
   await expect(page.getByText("Zápas · Zrušeno")).toBeVisible();
   await page.goto("/admin/seasons");

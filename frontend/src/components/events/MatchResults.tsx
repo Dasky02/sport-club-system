@@ -7,6 +7,7 @@ import {
   annulMatchResult, confirmMatchResult, discardMatchDraft, getMatchResults, saveMatchResult,
   type Decision, type Ending, type Part, type ResultHistory, type ResultInput, type ResultRevision,
 } from "@/api/matchResults";
+import { ErrorNotice } from "../SaveNotice";
 import { Pagination, ResourceView, useResource } from "../club/Resource";
 import { displayDateTime } from "./clubTime";
 import { MatchStatisticsFields, RecordedStatistics } from "./MatchStatisticsFields";
@@ -156,7 +157,7 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange }
 
   return <>
     {active ? <RevisionScore revision={active} match={match} /> : <p>Zápas nemá aktivní potvrzený výsledek.</p>}
-    {error && <p className="message message-error" role="alert">{error} <button type="button" className="text-button" onClick={refresh}>Obnovit údaje</button></p>}
+    {error && <ErrorNotice message={error} action={<button type="button" className="text-button" onClick={refresh}>Obnovit údaje</button>} />}
     {history.canEdit && <details className="event-expand" open={!active || !!draft}>
       <summary>{draft ? "Upravit návrh výsledku" : active ? "Připravit opravu výsledku" : "Zadat výsledek"}</summary>
       <DraftForm history={history} match={match} busy={busy} run={run} eventId={id} />

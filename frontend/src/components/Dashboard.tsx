@@ -10,6 +10,7 @@ import { ClubIcon, type ClubIconName } from "./ClubIcon";
 import { EmptyState, ResourceView, useResource } from "./club/Resource";
 import { displayDateTime } from "./events/clubTime";
 import { statusLabels, typeLabels } from "./events/labels";
+import { TrainingDashboard } from "./events/TrainingDashboard";
 
 async function loadAgenda() {
   const now = new Date();
@@ -91,6 +92,8 @@ function DashboardOverview({ userId }: { userId: string }) {
           ))}
         </ul>
       </section>
+      {(user?.role === "ADMIN" || (user?.accountType === "STANDARD" && !!context?.teamContexts.length)) &&
+        <TrainingDashboard scope={context} admin={user.role === "ADMIN"} />}
     </div>
   );
 }
@@ -116,7 +119,7 @@ export function Dashboard() {
   return (
     <AccessGate>
     <section className="dashboard">
-      <div className="dashboard-heading">
+      <div className="dashboard-heading dashboard-banner">
         <div><h1>Ahoj, {user.username}.</h1><p>{user.role === "ADMIN" ? "Administrátor" : user.accountType === "CHILD" ? "Dětský účet" : "Běžný uživatel"}</p></div>
         <button type="button" className="button button-secondary" disabled={signingOut} onClick={() => void signOut()}>
           {signingOut ? "Odhlašuji…" : "Odhlásit se"}

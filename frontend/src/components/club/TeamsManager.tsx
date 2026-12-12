@@ -1,155 +1,128 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { getSports } from "@/api/club";
-import { allPages, createTeam, createTeamSeason, getSeasons, getTeams, getTeamSeasons, renameTeamSeason, updateTeam, type SeasonResponse, type TeamRequest, type TeamResponse, type TeamSeasonResponse } from "@/api/teams";
-import { mapFieldErrors } from "@/api/errorMapper";
-import type { SportResponse } from "@/api/types";
+import {
+  allPages, createTeam, createTeamSeason, getSeasons, getTeams, getTeamSeasons, renameTeamSeason, updateTeam,
+  type TeamRequest, type TeamResponse, type TeamSeasonResponse,
+} from "@/api/teams";
 import { AccessGate } from "../AccessGate";
-import { FormField } from "../FormField";
-import { FormError, SelectField } from "./Fields";
-import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
+import { useSaveNotice } from "../SaveNotice";
+import { ResourceView, useResource } from "./Resource";
 import { AdminPageHeader } from "./AdminPageHeader";
+import { DataTable, GridValidationError, type GridValues } from "./DataTable";
 
-function TeamForm({ initial, sportId, sports, onSaved, onCancel }: {
-  initial?: TeamResponse; sportId?: string; sports: SportResponse[]; onSaved: (created?: TeamResponse) => void; onCancel?: () => void;
-}) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    const body: TeamRequest = { name: String(data.get("name") ?? "").trim(), sportId: String(data.get("sportId") ?? ""), isClubTeam: data.get("isClubTeam") === "on" };
-    if (!body.name || !body.sportId) { setError(new Error("Invalid fields")); setErrors({ ...(!body.name ? { name: "Vyplňte název týmu." } : {}) }); return; }
-    setPending(true); setError(null); setErrors({});
-    try {
-      if (initial) {
-        const changes: Partial<TeamRequest> = {};
-        if (body.name !== initial.name) changes.name = body.name;
-        if (body.sportId !== initial.sportId) changes.sportId = body.sportId;
-        if (body.isClubTeam !== initial.isClubTeam) changes.isClubTeam = body.isClubTeam;
-        if (Object.keys(changes).length) await updateTeam(initial.id, changes);
-        onSaved();
-      } else {
-        const created = await createTeam(body);
-        form.reset();
-        onSaved(created);
-      }
-    } catch (caught: unknown) { setError(caught); setErrors(mapFieldErrors(caught, ["name", "sportId", "isClubTeam"])); }
-    finally { setPending(false); }
-  };
-  return <form className="club-form" aria-label={initial ? "Upravit tým" : "Nový tým"} onSubmit={submit} aria-busy={pending}>
-    <FormField name="name" label="Název týmu" defaultValue={initial?.name} maxLength={120} required disabled={pending} error={errors.name} />
-    <SelectField name="sportId" label="Sport týmu" defaultValue={initial?.sportId ?? sportId ?? ""} required disabled={pending} error={errors.sportId}><option value="">Vyberte sport</option>{sports.filter((sport) => sport.active || sport.id === initial?.sportId).map((sport) => <option key={sport.id} value={sport.id}>{sport.name}{sport.active ? "" : " (neaktivní)"}</option>)}</SelectField>
-    <label className="checkbox-field"><input name="isClubTeam" type="checkbox" defaultChecked={initial?.isClubTeam ?? true} disabled={pending} /> Klubový tým</label>
-    <p className="field-hint">Pro soupeře z jiného klubu volbu odškrtněte.</p>
-    <FormError error={error} fieldErrors={errors} /><div className="actions"><button className="button" disabled={pending || !sports.some((sport) => sport.active || sport.id === initial?.sportId)}>{pending ? "Ukládám…" : initial ? "Uložit tým" : "Vytvořit tým"}</button>{onCancel && <button type="button" className="text-button" onClick={onCancel} disabled={pending}>Zrušit úpravy</button>}</div>
-  </form>;
-}
+const teamType = (isClubTeam: boolean) => isClubTeam ? "Klubový tým" : "Externí soupeř";
 
-function TeamCard({ team, sports, onSaved }: { team: TeamResponse; sports: SportResponse[]; onSaved: () => void }) {
-  const [editing, setEditing] = useState(false);
-  return <article className="detail-card" aria-label={team.name}><h3>{team.name}</h3><p>{team.sportName} · {team.isClubTeam ? "Klubový tým" : "Externí soupeř"}</p>{editing ? <TeamForm initial={team} sports={sports} onSaved={onSaved} onCancel={() => setEditing(false)} /> : <button className="text-button" onClick={() => setEditing(true)}>Upravit tým</button>}</article>;
-}
-
-function TeamSeasonForm({ teams, seasons, initialTeam, onSaved }: {
-  teams: TeamResponse[]; seasons: SeasonResponse[]; initialTeam: TeamResponse | null; onSaved: (team: TeamSeasonResponse) => void;
-}) {
-  const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null); const [errors, setErrors] = useState<Record<string, string>>({});
-  const openSeasons = seasons.filter((season) => !season.archived);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    const body = { teamId: String(data.get("teamId") ?? ""), seasonId: String(data.get("seasonId") ?? ""), displayName: String(data.get("displayName") ?? "").trim() };
-    if (!body.displayName) { setError(new Error("Name missing")); setErrors({ displayName: "Vyplňte sezónní název týmu." }); return; }
-    setPending(true); setError(null); setErrors({});
-    try { const team = await createTeamSeason(body); form.reset(); onSaved(team); }
-    catch (caught: unknown) { setError(caught); setErrors(mapFieldErrors(caught, ["displayName", "teamId", "seasonId"])); }
-    finally { setPending(false); }
-  };
-  return <form id="zaradit-tym" className="detail-card club-form admin-editor" aria-label="Tým do sezóny" onSubmit={submit} aria-busy={pending}><h3>Zařadit tým do sezóny</h3>
-    <SelectField name="teamId" label="Tým k zařazení" required defaultValue={initialTeam?.id ?? ""} disabled={pending} error={errors.teamId}><option value="">Vyberte tým</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.sportName}{team.isClubTeam ? "" : " · externí"}</option>)}</SelectField>
-    <SelectField name="seasonId" label="Sezóna pro tým" required defaultValue={openSeasons.length === 1 ? openSeasons[0].id : ""} disabled={pending} error={errors.seasonId}><option value="">Vyberte sezónu</option>{openSeasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}</SelectField>
-    <FormField name="displayName" label="Název týmu v sezóně" maxLength={120} defaultValue={initialTeam?.name} required disabled={pending} error={errors.displayName} />
-    <FormError error={error} fieldErrors={errors} />
-    {!teams.length && <p><a href="#novy-tym">Nejprve vytvořte tým</a>.</p>}
-    {!openSeasons.length && <p><Link href="/admin/seasons#nova-sezona">Založit sezónu</Link></p>}
-    <button className="button" disabled={pending || !teams.length || !openSeasons.length}>{pending ? "Ukládám…" : "Zařadit tým do sezóny"}</button>
-  </form>;
-}
-
-function TeamSeasonCard({ team, onSaved }: { team: TeamSeasonResponse; onSaved: () => void }) {
-  const [editing, setEditing] = useState(false); const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); const name = String(new FormData(event.currentTarget).get("displayName") ?? "").trim();
-    if (!name) return; setPending(true); setError(null);
-    try { if (name !== team.displayName) await renameTeamSeason(team.id, name); onSaved(); }
-    catch (caught: unknown) { setError(caught); } finally { setPending(false); }
-  };
-  return <article className="detail-card" aria-label={team.displayName}><h3>{team.displayName}</h3><p>{team.sportName} · {team.seasonName} · {team.isClubTeam ? "Klubový tým" : "Externí soupeř"}{team.archived ? " · archiv" : ""}</p><div className="actions"><Link className="button button-secondary button-small" href={`/teams/${team.id}`}>Zobrazit soupisku</Link>{team.isClubTeam && <Link className="button button-small" href={`/admin/teams/${team.id}`}>Spravovat členství</Link>}{!team.archived && <button className="text-button" onClick={() => setEditing(true)}>Upravit sezónní název</button>}</div>
-    {editing && !team.archived && <form className="club-form" onSubmit={submit}><FormField name="displayName" label="Nový sezónní název" defaultValue={team.displayName} maxLength={120} required disabled={pending} /><FormError error={error} /><button className="button button-small" disabled={pending}>Uložit sezónní název</button><button className="text-button" type="button" disabled={pending} onClick={() => setEditing(false)}>Zrušit úpravy</button></form>}
-  </article>;
+async function loadTeams() {
+  const [sports, seasons, teams, teamSeasons] = await Promise.all([
+    allPages(getSports), allPages(getSeasons), allPages(getTeams), allPages(getTeamSeasons),
+  ]);
+  return { sports, seasons: seasons.filter((season) => !season.archived), teams, teamSeasons };
 }
 
 function TeamsContent({ sportId }: { sportId?: string }) {
-  const [page, setPage] = useState(0); const [teamPage, setTeamPage] = useState(0); const [notice, setNotice] = useState<string | null>(null);
+  const notify = useSaveNotice();
   const [created, setCreated] = useState<TeamResponse | null>(null);
-  const [enrolled, setEnrolled] = useState<TeamSeasonResponse | null>(null);
-  const load = useCallback(async () => {
-    const [sports, seasons, allTeams, teams, teamSeasons] = await Promise.all([allPages(getSports), allPages(getSeasons), allPages(getTeams), getTeams(teamPage), getTeamSeasons(page)]);
-    return { sports, seasons, allTeams, teams, teamSeasons };
-  }, [page, teamPage]);
-  const { resource, reload } = useResource(load);
+  const { resource, reload } = useResource(loadTeams, null, true);
   const saved = (team?: TeamResponse) => {
     setCreated(team ?? null);
-    setEnrolled(null);
-    setNotice(team ? `Tým ${team.name} je založený.` : "Týmové údaje byly uloženy.");
+    if (team) notify(`Tým ${team.name} je založený.`, { label: "Zařadit nový tým do sezóny", href: "#zaradit-tym" });
+    else notify("Týmové údaje byly uloženy.");
     reload();
   };
   const assigned = (team: TeamSeasonResponse) => {
     setCreated(null);
-    setEnrolled(team);
-    setNotice(`Tým ${team.displayName} je zařazený do sezóny.`);
+    notify(`Tým ${team.displayName} je zařazený do sezóny.`, team.isClubTeam ? {
+      label: "Naplánovat akci pro tým", href: { pathname: "/calendar/new", query: { team: team.id } },
+    } : undefined);
     reload();
   };
-  return (
-    <section className="club-page">
-      <AdminPageHeader title="Správa týmů a členství" actions={[{ id: "novy-tym", label: "Nový tým" }, { id: "zaradit-tym", label: "Zařadit do sezóny" }]} />
-      {notice && <div className="message message-success" role="status">
-        <p>{notice}</p>
-        {created && <a className="text-button" href="#zaradit-tym">Zařadit nový tým do sezóny</a>}
-        {enrolled?.isClubTeam && <Link className="text-button" href={{ pathname: "/calendar/new", query: { team: enrolled.id } }}>Naplánovat akci pro tým</Link>}
-      </div>}
-      <ResourceView resource={resource} reload={reload}>{(data) => (
-        <>
-          <section className="club-section" aria-label="Týmy">
-            <h2>Základní týmy</h2>
-            <div className="admin-split">
-              <div className="club-stack">
-                {data.teams.items.length ? data.teams.items.map((team) => <TeamCard key={team.id} team={team} sports={data.sports} onSaved={saved} />) : <EmptyState>Zatím nejsou vytvořené žádné týmy.</EmptyState>}
-                <Pagination page={teamPage} result={data.teams} changePage={setTeamPage} />
-              </div>
-              <div id="novy-tym" className="detail-card admin-editor">
-                <h3>Nový tým</h3>
-                {!data.sports.some((sport) => sport.active) && <p><Link href="/admin/sports#novy-sport">Nejprve přidejte nebo aktivujte sport</Link>.</p>}
-                <TeamForm sports={data.sports} sportId={data.sports.find((sport) => sport.active && sport.id === sportId)?.id} onSaved={saved} />
-              </div>
-            </div>
-          </section>
-          <section className="club-section" aria-label="Týmy v sezónách">
-            <h2>Týmy v sezónách</h2>
-            <div className="admin-split">
-              <div className="club-stack">
-                {data.teamSeasons.items.length ? data.teamSeasons.items.map((team) => <TeamSeasonCard key={team.id} team={team} onSaved={saved} />) : <EmptyState>Zatím není žádný tým zařazený do sezóny.</EmptyState>}
-                <Pagination page={page} result={data.teamSeasons} changePage={setPage} />
-              </div>
-              <TeamSeasonForm teams={data.allTeams} seasons={data.seasons} initialTeam={created} onSaved={assigned} />
-            </div>
-          </section>
-        </>
-      )}</ResourceView>
-    </section>
-  );
+  async function saveTeam(data: GridValues, team: TeamResponse | null) {
+    const body: TeamRequest = { name: data.name.trim(), sportId: data.sportId, isClubTeam: data.isClubTeam === "true" };
+    const errors: Record<string, string> = {};
+    if (!body.name) errors.name = "Vyplňte název týmu.";
+    if (!body.sportId) errors.sportId = "Vyberte sport.";
+    if (Object.keys(errors).length) throw new GridValidationError(errors);
+    if (!team) {
+      saved(await createTeam(body));
+      return;
+    }
+    const changes: Partial<TeamRequest> = {};
+    if (body.name !== team.name) changes.name = body.name;
+    if (body.sportId !== team.sportId) changes.sportId = body.sportId;
+    if (body.isClubTeam !== team.isClubTeam) changes.isClubTeam = body.isClubTeam;
+    if (Object.keys(changes).length) await updateTeam(team.id, changes);
+    saved();
+  }
+
+  async function saveTeamSeason(data: GridValues, team: TeamSeasonResponse | null) {
+    const displayName = data.displayName.trim();
+    const errors: Record<string, string> = {};
+    if (!displayName) errors.displayName = "Vyplňte sezónní název týmu.";
+    if (!team && !data.teamId) errors.teamId = "Vyberte tým.";
+    if (!team && !data.seasonId) errors.seasonId = "Vyberte sezónu.";
+    if (Object.keys(errors).length) throw new GridValidationError(errors);
+    if (!team) {
+      assigned(await createTeamSeason({ displayName, teamId: data.teamId, seasonId: data.seasonId }));
+      return;
+    }
+    if (displayName !== team.displayName) await renameTeamSeason(team.id, displayName);
+    saved();
+  }
+
+  return <section className="club-page">
+    <AdminPageHeader title="Správa týmů a členství" />
+    <ResourceView resource={resource} reload={reload}>{({ sports, seasons, teams, teamSeasons }) => {
+      const hasSport = sports.some((sport) => sport.active);
+      return <div className="club-stack">
+        {!hasSport && <p className="resource-note"><Link href="/admin/sports#novy-sport">Přidejte nebo aktivujte sport</Link> pro založení týmu.</p>}
+        <DataTable title="Základní týmy" rows={teams} empty="Zatím nejsou vytvořené žádné týmy."
+          create={{ id: "novy-tym", label: "Nový tým", disabled: !hasSport }}
+          columns={[
+            { id: "name", label: "Název týmu", value: (team) => team.name,
+              edit: { label: "Název týmu", initial: (team) => team?.name ?? "", maxLength: 120 } },
+            { id: "sportId", label: "Sport", value: (team) => team.sportName,
+              edit: { label: "Sport týmu", initial: (team) => team?.sportId ?? sports.find((sport) => sport.active && sport.id === sportId)?.id ?? "",
+                options: (team) => [
+                  { value: "", label: "Vyberte sport" },
+                  ...sports.filter((sport) => sport.active || sport.id === team?.sportId)
+                    .map((sport) => ({ value: sport.id, label: sport.name + (sport.active ? "" : " (neaktivní)") })),
+                ] } },
+            { id: "isClubTeam", label: "Typ", value: (team) => teamType(team.isClubTeam), minWidth: 130,
+              edit: { label: "Typ týmu", initial: (team) => String(team?.isClubTeam ?? true),
+                options: () => [{ value: "true", label: "Klubový tým" }, { value: "false", label: "Externí soupeř" }] } },
+          ]}
+          edit={{ save: saveTeam, addLabel: "Vytvořit tým" }}
+        />
+        {!seasons.length && <p className="resource-note">Pro zařazení týmu <Link href="/admin/seasons#nova-sezona">založte otevřenou sezónu</Link>.</p>}
+        <DataTable title="Týmy v sezónách" rows={teamSeasons} empty="Zatím není žádný tým zařazený do sezóny."
+          create={{ id: "zaradit-tym", label: "Zařadit do sezóny", disabled: !teams.length || !seasons.length }}
+          columns={[
+            { id: "displayName", label: "Sezónní název", value: (team) => team.displayName, minWidth: 135,
+              edit: { label: "Název týmu v sezóně", maxLength: 120, when: (team) => !team?.archived,
+                initial: (team) => team?.displayName ?? created?.name ?? "" } },
+            { id: "teamId", label: "Sport", value: (team) => team.sportName,
+              edit: { label: "Tým k zařazení", initial: (team) => team?.teamId ?? created?.id ?? "", when: (team) => !team,
+                options: () => [{ value: "", label: "Vyberte tým" }, ...teams.map((team) => ({
+                  value: team.id, label: `${team.name} · ${team.sportName}${team.isClubTeam ? "" : " · externí"}`,
+                }))] } },
+            { id: "seasonId", label: "Sezóna", value: (team) => team.seasonName, minWidth: 125,
+              edit: { label: "Sezóna pro tým", initial: (team) => team?.seasonId ?? (seasons.length === 1 ? seasons[0].id : ""), when: (team) => !team,
+                options: () => [{ value: "", label: "Vyberte sezónu" }, ...seasons.map((season) => ({ value: season.id, label: season.name }))] } },
+            { id: "type", label: "Typ", minWidth: 130, value: (team) => teamType(team.isClubTeam) + (team.archived ? " · Archiv" : ""),
+              cell: (team) => <>{teamType(team.isClubTeam)}{team.archived && <span className="cell-meta">Archiv</span>}</> },
+          ]}
+          actions={(team) => <div className="data-actions">
+            <Link className="text-button" href={`/teams/${team.id}`}>Zobrazit soupisku</Link>
+            {team.isClubTeam && <Link className="text-button" href={`/admin/teams/${team.id}`}>Spravovat členství</Link>}
+          </div>}
+          edit={{ save: saveTeamSeason, addLabel: "Zařadit tým do sezóny" }}
+        />
+      </div>;
+    }}</ResourceView>
+  </section>;
 }
 
 export function TeamsManager({ sportId }: { sportId?: string }) {

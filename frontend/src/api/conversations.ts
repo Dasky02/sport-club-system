@@ -25,7 +25,7 @@ async function get<T>(url: string, page?: number, size?: number) {
   return (await apiClient.get<T>(url, { params: { page, size } })).data;
 }
 
-export const getConversations = (page: number) => get<PageResponse<Conversation>>(root, page);
+export const getConversations = (page: number, size?: number) => get<PageResponse<Conversation>>(root, page, size);
 export const getConversationTeams = (page: number, size: number) =>
   get<PageResponse<ConversationTeam>>(`${root}/teams`, page, size);
 export const getTeamCandidates = (teamId: string, page: number) =>

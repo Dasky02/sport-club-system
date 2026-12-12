@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
 import { createEvent, editEvent, getEventOptions, type ClubEvent, type EventOptions, type EventSchedule, type EventType } from "@/api/events";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { SelectField } from "@/components/club/Fields";
 import { FormField } from "@/components/FormField";
+import { ErrorNotice } from "@/components/SaveNotice";
 import { useAuth } from "@/context/AuthContext";
 import { clubDateTimeInput, clubInstant } from "./clubTime";
 import { typeLabels } from "./labels";
@@ -41,12 +42,9 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
   const [competition, setCompetition] = useState("");
   const [format, setFormat] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string } | null>(null);
   const [invalid, setInvalid] = useState<Record<string, string>>({});
-  const errorSummary = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (error) errorSummary.current?.focus();
-  }, [error, invalid]);
+  const reportError = (message: string) => setError({ message });
   const seasonTeams = options?.teams.filter((team) => team.seasonId === season) ?? [];
   const clubTeams = seasonTeams.filter((team) => team.clubTeam);
   const selectedSeason = options?.seasons.find(({ id }) => id === season);
@@ -80,25 +78,25 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
       if (!startsAt || !endsAt) throw new Error("Vyplňte začátek a konec akce.");
       schedule = { title: value("title"), description: value("description") || null, location: value("location") || null, startsAt, endsAt, availabilityDeadline: date("availabilityDeadline") };
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Zkontrolujte termín akce.");
+      reportError(error instanceof Error ? error.message : "Zkontrolujte termín akce.");
       return;
     }
     if (Date.parse(schedule.endsAt) <= Date.parse(schedule.startsAt)) {
       const message = "Konec musí následovat po začátku.";
-      setError(message);
+      reportError(message);
       setInvalid({ "schedule.endsAt": message });
       return;
     }
     if (schedule.availabilityDeadline && Date.parse(schedule.availabilityDeadline) > Date.parse(schedule.startsAt)) {
       const message = "Uzávěrka může být nejpozději při začátku akce.";
-      setError(message);
+      reportError(message);
       setInvalid({ "schedule.availabilityDeadline": message });
       return;
     }
     const isMatch = type === "MATCH";
-    if (!event && !isMatch && teams.length === 0) { setError("Vyberte alespoň jeden tým."); return; }
-    if (!event && isMatch && !(homeTeam && awayTeam && selectedFormat)) { setError("Vyberte strany a formát zápasu."); return; }
-    setError(""); setInvalid({}); setBusy(true);
+    if (!event && !isMatch && teams.length === 0) { reportError("Vyberte alespoň jeden tým."); return; }
+    if (!event && isMatch && !(homeTeam && awayTeam && selectedFormat)) { reportError("Vyberte strany a formát zápasu."); return; }
+    setError(null); setInvalid({}); setBusy(true);
     try {
       if (event) {
         await editEvent(event.id, event.version, schedule);
@@ -110,12 +108,12 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
         router.push(`/events/${result.event.id}`);
       }
     } catch (failure) {
-      setError(eventError(failure));
+      reportError(eventError(failure));
       setInvalid(mapFieldErrors(failure, fields));
     } finally { setBusy(false); }
   };
   return <form className="club-form" onSubmit={submit} aria-busy={busy}>
-    {error && <p className="message message-error form-error" role="alert" ref={errorSummary} tabIndex={-1}>{error}</p>}
+    {error && <ErrorNotice message={error.message} occurrence={error} />}
     <fieldset disabled={busy} className="event-fieldset">
       {!event && <section className="event-form-section">
         <h2>Zařazení akce</h2>

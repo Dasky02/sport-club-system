@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DataTable } from "@/components/club/DataTable";
 import type { RecordedStatistic, StatisticInput, StatisticOptions } from "@/api/statistics";
 
 function ValueField({ row, change }: { row: RecordedStatistic; change: (change: Partial<StatisticInput>) => void }) {
@@ -41,13 +42,21 @@ export function MatchStatisticsFields({ options, values, change }: {
   if (!options.definitions.length && !values.length) return null;
   return <fieldset className="detail-card">
     <legend>Statistiky hráčů</legend>
-    {values.map((row,index) => <div className="form-grid" key={`${row.value.playerId}:${row.value.statisticDefinitionId}`}>
-      <label className="field">{row.playerName} · {row.name}{row.unit ? ` (${row.unit})` : ""}
-        <ValueField row={row} change={(patch) => change(values.map((item,i) =>
-          i === index ? { ...item, value: { ...item.value,...patch } } : item))} />
-      </label>
-      <button type="button" className="text-button" onClick={() => change(values.filter((_,i) => i !== index))}>Odebrat {row.name} · {row.playerName}</button>
-    </div>)}
+    <DataTable title="Hodnoty statistik" rows={values.map((row, index) => ({ ...row, index, id: statisticKey(row) }))}
+      empty="Zatím nejsou přidány žádné hodnoty."
+      columns={[
+        { id: "player", label: "Hráč", cell: (row) => row.playerName },
+        { id: "name", label: "Statistika", cell: (row) => row.name },
+        { id: "value", label: "Hodnota", cell: (row) => <label className="field">
+          <span className="visually-hidden">{row.playerName} · {row.name}{row.unit ? ` (${row.unit})` : ""}</span>
+          <ValueField row={row} change={(patch) => change(values.map((item, index) =>
+            index === row.index ? { ...item, value: { ...item.value, ...patch } } : item))} />
+          {row.unit && <span className="cell-meta">{row.unit}</span>}
+        </label> },
+      ]}
+      actions={(row) => <button type="button" className="text-button" aria-label={`Odebrat ${row.name} · ${row.playerName}`}
+        onClick={() => change(values.filter((_, index) => index !== row.index))}>Odebrat</button>}
+    />
     {options.definitions.length > 0 && options.players.length > 0 ? <>
       <div className="form-grid">
         <label className="field">Statistika pro hráče<select value={playerId} onChange={(event) => setPlayer(event.target.value)}>
@@ -64,11 +73,21 @@ export function MatchStatisticsFields({ options, values, change }: {
   </fieldset>;
 }
 
+function statisticKey(row: RecordedStatistic) {
+  return `${row.value.playerId}:${row.value.statisticDefinitionId}`;
+}
+
 export function RecordedStatistics({ statistics }: { statistics?: RecordedStatistic[] }) {
   if (!statistics?.length) return null;
-  return <ul aria-label="Uložené statistiky">{statistics.map((row) => {
-    const value = row.value.booleanValue === null ? row.value.integerValue ?? row.value.decimalValue ?? row.value.textValue
-      : row.value.booleanValue ? "Ano" : "Ne";
-    return <li key={`${row.value.playerId}:${row.value.statisticDefinitionId}`}>{row.playerName} · {row.name}: {value}{row.unit ? ` ${row.unit}` : ""}</li>;
-  })}</ul>;
+  return <DataTable title="Uložené statistiky" rows={statistics.map((row) => ({ ...row, id: statisticKey(row) }))} empty="Žádné statistiky."
+    columns={[
+      { id: "player", label: "Hráč", value: (row) => row.playerName },
+      { id: "name", label: "Statistika", value: (row) => row.name },
+      { id: "value", label: "Hodnota", cell: (row) => {
+        const { booleanValue, integerValue, decimalValue, textValue } = row.value;
+        const value = booleanValue === null ? integerValue ?? decimalValue ?? textValue : booleanValue ? "Ano" : "Ne";
+        return <>{value}{row.unit ? ` ${row.unit}` : ""}</>;
+      } },
+    ]}
+  />;
 }

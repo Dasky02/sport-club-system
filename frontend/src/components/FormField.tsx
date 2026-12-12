@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes } from "react";
+import { HelpTip } from "./HelpTip";
 
 export function FormField({ name, label, hint, error, ...input }: {
   name: string;
@@ -7,11 +8,9 @@ export function FormField({ name, label, hint, error, ...input }: {
   error?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "id">) {
   const id = useId();
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
   return <div className="field">
-    <label htmlFor={id}>{label}</label>
-    <input {...input} id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy || undefined} />
-    {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
+    <div className="field-caption"><label htmlFor={id}>{label}</label>{hint && <HelpTip label={`Nápověda pro pole ${label}`}>{hint}</HelpTip>}</div>
+    <input {...input} id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
     {error && <span id={`${id}-error`} className="field-error">{error}</span>}
   </div>;
 }

@@ -1,4 +1,4 @@
-.event-page { display: grid; gap: 1.25rem; }
+.event-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .event-page h1, .event-page h2, .event-page h3, .event-page p { margin: 0; }
 .event-page > .back-link { justify-self: start; margin: 0; }
 .event-heading, .event-actions, .calendar-controls {
@@ -65,10 +65,10 @@
 .event-description + .event-actions { margin-block-start: 1rem; }
 .event-expand > summary { font-weight: 650; cursor: pointer; }
 .event-expand[open] > summary { margin-bottom: .9rem; }
-.match-results, .match-results article { display: grid; gap: .75rem; min-width: 0; }
+.match-results, .match-results article { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
 .match-results article + article { margin-top: 1rem; padding-top: 1rem; border-block-start: 1px solid var(--line); }
 .match-results fieldset { min-width: 0; margin: 0 0 1rem; }
-.event-participants { display: grid; gap: 1rem; }
+.event-participants { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .event-participant > header p { font-size: .85rem; }
 .event-part-columns { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); margin: 1rem 0; }
 .event-part-columns h4 { margin: 0 0 .4rem; }

@@ -1,11 +1,12 @@
 import MockAdapter from "axios-mock-adapter";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/api/api";
 import type { CompetitionConfiguration, CompetitionSeasonDetail } from "@/api/competitions";
 import type { AccountContext, UserResponse } from "@/api/types";
 import { AuthProvider } from "@/context/AuthContext";
+import { SaveNoticeProvider } from "../SaveNotice";
 import { adminContext, adminUser, completeUser, userContext } from "@/test/fixtures";
 import { CompetitionsManager } from "./CompetitionsManager";
 import { CompetitionSeasonManager } from "./CompetitionSeasonManager";
@@ -40,8 +41,8 @@ beforeEach(() => {
   mock.onGet("/team-seasons").reply(200, pageOf([{ id: "team", displayName: "Klub 2026", isClubTeam: true }]));
 });
 afterEach(() => { mock.restore(); vi.restoreAllMocks(); });
-const index = () => render(<AuthProvider><CompetitionsManager /></AuthProvider>);
-const detail = () => render(<AuthProvider><CompetitionSeasonManager id="cs" /></AuthProvider>);
+const index = () => render(<AuthProvider><SaveNoticeProvider><CompetitionsManager /></SaveNoticeProvider></AuthProvider>);
+const detail = () => render(<AuthProvider><SaveNoticeProvider><CompetitionSeasonManager id="cs" /></SaveNoticeProvider></AuthProvider>);
 
 describe("P4 soutěže a ročníky", () => {
   it.each(["STANDARD", "CHILD"] as const)("neoprávněný účet %s vůbec nespustí soutěžní dotazy", async (accountType) => {
@@ -52,13 +53,14 @@ describe("P4 soutěže a ročníky", () => {
   });
   it("vytvoří celý ročník jedním REST požadavkem s CSRF", async () => {
     mock.onPost("/competition-seasons").reply(201, { season, configuration });
-    const actor = userEvent.setup(); index(); const form = await screen.findByRole("form", { name: "Nový soutěžní ročník" });
+    const actor = userEvent.setup(); index(); await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
+    const form = await screen.findByRole("form", { name: "Nový soutěžní ročník" });
     await actor.selectOptions(within(form).getByLabelText("Soutěž ročníku"), "competition");
     await actor.selectOptions(within(form).getByLabelText("Sezóna ročníku"), "season");
     await actor.selectOptions(within(form).getByLabelText("Formát ročníku"), "format");
     for (let i = 0; i < 3; i++) {
-      const row = within(form).getByRole("region", { name: `Bodovací pravidlo ${i + 1}` });
-      const points = within(row).getByLabelText("Přidělené body"); await actor.clear(points); await actor.type(points, String([3, 1, 0][i]));
+      const row = within(form).getByRole("row", { name: `Bodovací pravidlo ${i + 1}` });
+      fireEvent.change(within(row).getByLabelText("Přidělené body"), { target: { value: String([3, 1, 0][i]) } });
     }
     await actor.click(within(form).getByRole("button", { name: "Vytvořit soutěžní ročník" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/competitions/cs"));
@@ -72,10 +74,10 @@ describe("P4 soutěže a ročníky", () => {
   it("smazání řádku a změna priorit neztratí rozepsané hodnoty jiných pravidel", async () => {
     let captured: CompetitionConfiguration | undefined;
     render(<form aria-label="Editor" onSubmit={(event) => { event.preventDefault(); captured = configurationFromForm(new FormData(event.currentTarget)); }}><CompetitionConfigurationFields initial={configuration} disabled={false} /><button>Odeslat editor</button></form>);
-    const actor = userEvent.setup(); const first = screen.getByRole("region", { name: "Bodovací pravidlo 1" });
-    const points = within(first).getByLabelText("Přidělené body"); await actor.clear(points); await actor.type(points, "9");
-    await actor.click(within(screen.getByRole("region", { name: "Bodovací pravidlo 2" })).getByRole("button", { name: "Odebrat bodovací pravidlo" }));
-    await actor.click(within(screen.getByRole("region", { name: "Kritérium 2" })).getByRole("button", { name: "Posunout výš" }));
+    const actor = userEvent.setup(); const first = screen.getByRole("row", { name: "Bodovací pravidlo 1" });
+    fireEvent.change(within(first).getByLabelText("Přidělené body"), { target: { value: "9" } });
+    await actor.click(within(screen.getByRole("row", { name: "Bodovací pravidlo 2" })).getByRole("button", { name: "Odebrat bodovací pravidlo" }));
+    await actor.click(within(screen.getByRole("row", { name: "Kritérium 2" })).getByRole("button", { name: "Posunout výš" }));
     await actor.click(screen.getByRole("button", { name: "Odeslat editor" }));
     expect(captured?.pointRules.map((r) => [r.outcome, r.points])).toEqual([["WIN", 9], ["LOSS", 0]]);
     expect(captured?.rankingCriteria).toEqual([{ priority: 1, metric: "HEAD_TO_HEAD_POINTS", direction: "DESC" }, { priority: 2, metric: "POINTS", direction: "DESC" }]);
@@ -91,29 +93,31 @@ describe("P4 soutěže a ročníky", () => {
     else mock.onPut("/competitions/competition").reply(reply);
     mock.onPost("/competition-seasons").reply(201, { season, configuration });
     const actor = userEvent.setup(); index();
+    await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
     const form = await screen.findByRole("form", { name: "Nový soutěžní ročník" });
     await actor.selectOptions(within(form).getByLabelText("Soutěž ročníku"), "competition");
     await actor.selectOptions(within(form).getByLabelText("Sezóna ročníku"), "season");
     await actor.selectOptions(within(form).getByLabelText("Formát ročníku"), "format");
-    const win = within(form).getByRole("region", { name: "Bodovací pravidlo 1" });
-    await actor.clear(within(win).getByLabelText("Přidělené body"));
-    await actor.type(within(win).getByLabelText("Přidělené body"), "9");
-    await actor.type(within(win).getByLabelText("Vlastní skóre od"), "2");
-    const forfeit = within(form).getByRole("region", { name: "Kontumace domácích" });
-    await actor.clear(within(forfeit).getByLabelText("Body hostů"));
-    await actor.type(within(forfeit).getByLabelText("Body hostů"), "7");
+    const win = within(form).getByRole("row", { name: "Bodovací pravidlo 1" });
+    fireEvent.change(within(win).getByLabelText("Přidělené body"), { target: { value: "9" } });
+    fireEvent.change(within(win).getByLabelText("Vlastní skóre od"), { target: { value: "2" } });
+    const forfeit = within(form).getByRole("row", { name: "Kontumace domácích" });
+    fireEvent.change(within(forfeit).getByLabelText("Body hostů"), { target: { value: "7" } });
     await actor.click(within(form).getByRole("button", { name: "Přidat kritérium" }));
-    await actor.selectOptions(within(within(form).getByRole("region", { name: "Kritérium 2" })).getByLabelText("Metrika"), "SCORE_DIFFERENCE");
+    await actor.selectOptions(within(within(form).getByRole("row", { name: "Kritérium 2" })).getByLabelText("Metrika"), "SCORE_DIFFERENCE");
     await actor.selectOptions(within(form).getByLabelText("Neúplné vzájemné zápasy"), "PLAYED_ONLY");
-    await actor.clear(within(form).getByLabelText("Počet vzájemných zápasů každé dvojice"));
-    await actor.type(within(form).getByLabelText("Počet vzájemných zápasů každé dvojice"), "3");
+    fireEvent.change(within(form).getByLabelText("Počet vzájemných zápasů každé dvojice"), { target: { value: "3" } });
     await actor.click(within(form).getByLabelText("Zopakovat vzájemná kritéria pro menší shodnou podskupinu"));
     const draft = configurationFromForm(new FormData(form as HTMLFormElement));
-    const competitionForm = screen.getByRole("form", { name: operation === "create" ? "Nová soutěž" : "Přejmenovat soutěž Liga" });
-    if (operation === "create") await actor.selectOptions(within(competitionForm).getByLabelText("Sport soutěže"), "football");
-    const name = within(competitionForm).getByLabelText(operation === "create" ? "Název soutěže" : "Nový název soutěže");
+    const competitionGrid = within(screen.getByRole("grid", { name: "Soutěže" }));
+    const competitionEdit = operation === "create" ? screen.getByRole("button", { name: "Založit soutěž" }) :
+      competitionGrid.getByRole("rowheader", { name: "Liga" });
+    await actor.click(competitionEdit);
+    if (operation === "create") await actor.selectOptions(await competitionGrid.findByLabelText("Sport soutěže"), "football");
+    const name = competitionGrid.getByLabelText("Název soutěže");
     await actor.clear(name); await actor.type(name, "Nová liga");
-    await actor.click(within(competitionForm).getByRole("button", { name: operation === "create" ? "Vytvořit soutěž" : "Přejmenovat soutěž" }));
+    if (operation === "create") await actor.click(screen.getByRole("button", { name: "Vytvořit soutěž" }));
+    else await actor.keyboard("{Enter}");
     await screen.findByRole("option", { name: "Nová liga · Fotbal" });
     const current = screen.getByRole("form", { name: "Nový soutěžní ročník" });
     expect(within(current).getByLabelText("Soutěž ročníku")).toHaveValue("competition");
@@ -128,7 +132,7 @@ describe("P4 soutěže a ročníky", () => {
     const mutation = (operation === "create" ? mock.history.post : mock.history.put).filter((r) => r.url === (operation === "create" ? "/competitions" : "/competitions/competition"));
     expect(mutation).toHaveLength(1);
     expect(mutation[0].headers?.["X-CSRF-TOKEN"]).toBe("csrf");
-  });
+  }, 30_000);
   it("ukládá vybraný formát s pravidly a při 409 zachová obojí", async () => {
     mock.onGet("/match-formats").reply(200, pageOf([{ id: "other-format", name: "Čtyři části", sportId: "football" }]));
     mock.onPut("/competition-seasons/cs").reply(409, { timestamp: "2026-11-06T10:00:00Z", code: "OPTIMISTIC_LOCK_CONFLICT", message: "private internal detail" });
@@ -138,8 +142,8 @@ describe("P4 soutěže a ročníky", () => {
     const matchFormat = await within(form).findByLabelText("Formát zápasu");
     expect(matchFormat).toHaveValue(season.matchFormatId);
     await actor.selectOptions(matchFormat, "other-format");
-    const points = within(within(form).getByRole("region", { name: "Bodovací pravidlo 1" })).getByLabelText("Přidělené body");
-    await actor.clear(points); await actor.type(points, "9");
+    const points = within(within(form).getByRole("row", { name: "Bodovací pravidlo 1" })).getByLabelText("Přidělené body");
+    fireEvent.change(points, { target: { value: "9" } });
     expect(screen.getByRole("button", { name: "Přihlásit tým" })).toBeDisabled();
     await actor.click(within(form).getByRole("button", { name: "Uložit pravidla ročníku" }));
     await within(form).findByRole("alert"); expect(points).toHaveValue(9);
@@ -162,9 +166,9 @@ describe("P4 soutěže a ročníky", () => {
       mock.onGet("/competition-seasons/cs").reply(200, { season: { ...season, version: "9007199254740995" }, configuration });
       mock.onGet("/competition-seasons/cs/entries").reply(200, pageOf([])); return [200, season];
     });
-    const actor = userEvent.setup(); detail(); const form = await screen.findByRole("form", { name: "Přihlásit tým" });
+    const actor = userEvent.setup(); detail(); await actor.click(await screen.findByRole("button", { name: "Přihlásit tým" }, { timeout: 5000 })); const form = await screen.findByRole("form", { name: "Přihlásit tým" });
     await actor.selectOptions(within(form).getByLabelText("Tým do soutěže"), "team"); await actor.click(within(form).getByRole("button", { name: "Přihlásit tým" }));
-    const entry = await screen.findByRole("article", { name: "Klub 2026" });
+    const entry = (await screen.findByRole("rowheader", { name: "Klub 2026" })).closest<HTMLElement>('[role="row"]')!;
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ teamSeasonId: "team", version: season.version });
     await actor.click(within(entry).getByRole("button", { name: "Odebrat přihlášku" }));
     await screen.findByText("Zatím nejsou přihlášené týmy.");

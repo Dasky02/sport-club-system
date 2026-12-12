@@ -26,8 +26,8 @@ export type Statistics = {
 };
 
 const path = "/statistic-definitions";
-export async function getDefinitions(page: number, sportId?: string) {
-  return (await apiClient.get<PageResponse<StatisticDefinition>>(path, { params: { page, sportId } })).data;
+export async function getDefinitions(page: number, size = 20, sportId?: string) {
+  return (await apiClient.get<PageResponse<StatisticDefinition>>(path, { params: { page, size, sportId } })).data;
 }
 export async function getDefinitionVersions(id: string, page: number) {
   return (await apiClient.get<PageResponse<DefinitionVersion>>(`${path}/${id}/versions`, { params: { page } })).data;

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow, draftRow } from "./dataTable";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
@@ -41,67 +42,110 @@ test("jediný správce, dva sporty, offline hráči a zachovaná historie člens
   expect((await onboardingDone).status()).toBe(201);
   await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).profileState).toBe("COMPLETE");
   await page.goto("/setup");
-  await page.getByLabel("Instalační token").fill(token!);
+  await page.getByLabel("Instalační token", { exact: true }).fill(token!);
   const setupDone = page.waitForResponse(response => response.url().endsWith("/club/setup") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Převzít správu klubu" }).click();
   expect((await setupDone).status()).toBe(200);
   await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).role).toBe("ADMIN");
   await page.goto("/admin/sports");
   for (let index = 0; index < names.length; index++) {
-    await page.getByLabel("Kód sportu").fill((index === 0 ? "FOOTBALL_" : "BASKETBALL_") + suffix.toUpperCase());
-    await page.getByLabel("Název sportu").fill(names[index]);
+    await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
+    await page.getByLabel("Kód sportu", { exact: true }).fill((index === 0 ? "FOOTBALL_" : "BASKETBALL_") + suffix.toUpperCase());
+    await page.getByLabel("Název sportu", { exact: true }).fill(names[index]);
     await page.getByRole("button", { name: "Přidat sport" }).click();
-    await expect(page.getByRole("article", { name: names[index], exact: true })).toBeVisible();
+    await expect(dataRow(page, names[index])).toBeVisible();
   }
   const sports = (await (await page.request.get(apiUrl + "/sports")).json()).items as { id: string; name: string }[];
 
   await page.goto("/admin/seasons");
-  await page.getByLabel("Název sezóny").fill(seasonName);
-  await page.getByLabel("Začátek sezóny").fill(startsOn);
-  await page.getByLabel("Konec sezóny").fill(endsOn);
+  await page.getByRole("button", { name: "Nová sezóna", exact: true }).click();
+  await page.getByLabel("Název sezóny", { exact: true }).fill(seasonName);
+  await page.getByLabel("Začátek sezóny", { exact: true }).fill(startsOn);
+  await page.getByLabel("Konec sezóny", { exact: true }).fill(endsOn);
   await page.getByRole("button", { name: "Vytvořit sezónu" }).click();
-  await expect(page.getByRole("article", { name: seasonName, exact: true })).toBeVisible();
+  await expect(dataRow(page, seasonName)).toBeVisible();
   const season = (await (await page.request.get(apiUrl + "/seasons")).json()).items[0] as { id: string };
   await page.goto("/admin/teams");
   for (let index = 0; index < teamNames.length; index++) {
-    const form = page.getByRole("form", { name: "Nový tým", exact: true });
+    await page.getByRole("button", { name: "Nový tým", exact: true }).click();
+    const form = draftRow(page);
     await form.getByLabel("Název týmu", { exact: true }).fill(teamNames[index]);
     await form.getByLabel("Sport týmu").selectOption(sports.find(sport => sport.name === names[index])!.id);
-    await form.getByRole("button", { name: "Vytvořit tým" }).click();
-    await expect(page.getByRole("article", { name: teamNames[index], exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Vytvořit tým" }).click();
+    await expect(dataRow(page, teamNames[index])).toBeVisible();
     const teams = (await (await page.request.get(apiUrl + "/teams")).json()).items as { id: string; name: string }[];
-    const seasonForm = page.getByRole("form", { name: "Tým do sezóny", exact: true });
+    await page.getByRole("button", { name: "Zařadit do sezóny", exact: true }).click();
+    const seasonForm = draftRow(page);
     await seasonForm.getByLabel("Tým k zařazení").selectOption(teams.find(team => team.name === teamNames[index])!.id);
     await seasonForm.getByLabel("Sezóna pro tým").selectOption(season.id);
     await seasonForm.getByLabel("Název týmu v sezóně").fill(displayNames[index]);
-    await seasonForm.getByRole("button", { name: "Zařadit tým do sezóny" }).click();
-    await expect(page.getByRole("article", { name: displayNames[index], exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Zařadit tým do sezóny" }).click();
+    await expect(dataRow(page, displayNames[index])).toBeVisible();
   }
   const teamSeasons = (await (await page.request.get(apiUrl + "/team-seasons")).json()).items as { id: string; teamId: string; displayName: string }[];
   const teamIds = displayNames.map(name => teamSeasons.find(team => team.displayName === name)!.id);
   await page.goto("/admin/players");
   for (const name of ["Alex", "Sam"]) {
+    await page.getByRole("button", { name: "Přidat hráče", exact: true }).click();
     const form = page.getByRole("form", { name: "Nový hráč", exact: true });
     await form.getByLabel("Jméno", { exact: true }).fill(name);
     await form.getByLabel("Příjmení", { exact: true }).fill("Testovací " + suffix);
-    await form.getByLabel("Datum narození").fill("2012-02-03");
+    await form.getByLabel("Datum narození", { exact: true }).fill("2012-02-03");
     await form.getByLabel("E-mail", { exact: true }).fill(name.toLowerCase() + "@example.test");
     await form.getByRole("button", { name: "Vytvořit hráče" }).click();
-    await expect(page.getByRole("region", { name: "Hráči", exact: true }).getByText(name + " Testovací " + suffix, { exact: true })).toBeVisible();
+    const assignment = page.getByRole("dialog", { name: /^Přiřadit do týmu/ });
+    await assignment.getByRole("button", { name: "Zavřít panel" }).click();
+    const row = page.getByRole("grid", { name: "Evidovaní hráči" }).getByRole("row", { name: name + " Testovací " + suffix, exact: true });
+    await expect(row.getByRole("gridcell", { name: name.toLowerCase() + "@example.test" })).toBeVisible();
   }
+  const firstPlayer = page.getByRole("grid", { name: "Evidovaní hráči" }).getByRole("row", { name: "Alex Testovací " + suffix, exact: true });
+  await firstPlayer.getByRole("rowheader").click();
+  const firstName = firstPlayer.getByRole("textbox", { name: "Jméno", exact: true });
+  await firstName.fill("");
+  const rowBeforeError = await firstPlayer.boundingBox();
+  await firstName.press("Enter");
+  const errorPopup = page.locator(".MuiSnackbar-anchorOriginTopCenter");
+  await expect(errorPopup.getByRole("alert")).toContainText("Vyplňte jméno.");
+  await expect(errorPopup).toHaveCSS("position", "fixed");
+  await expect(firstName).toHaveAttribute("aria-invalid", "true");
+  expect((await firstPlayer.boundingBox())?.height).toBe(rowBeforeError?.height);
+  await errorPopup.getByRole("button", { name: "Zavřít chybu" }).click();
+  await expect(errorPopup).toBeHidden();
+  await expect(firstName).toHaveValue("");
+  await firstName.press("Enter");
+  await expect(errorPopup.getByRole("alert")).toBeVisible();
+  await firstName.press("Escape");
+  await expect(errorPopup).toBeHidden();
+
+  await firstPlayer.getByRole("gridcell", { name: "alex@example.test" }).click();
+  const heading = page.getByRole("heading", { name: "Evidovaní hráči" });
+  const before = await heading.boundingBox();
+  await firstPlayer.getByLabel("E-mail", { exact: true }).fill("alex.upraveny@example.test");
+  await firstPlayer.getByLabel("E-mail", { exact: true }).press("Enter");
+  await expect(firstPlayer.getByRole("gridcell", { name: "alex.upraveny@example.test" })).toBeVisible();
+  const notice = page.getByRole("status").filter({ hasText: "Osobní údaje byly uloženy." });
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole("main").getByText("Osobní údaje byly uloženy.")).toHaveCount(0);
+  expect((await heading.boundingBox())?.y).toBe(before?.y);
+  await page.getByRole("button", { name: "Zavřít potvrzení" }).click();
+  await expect(notice).toBeHidden();
+  await page.reload();
+  await expect(firstPlayer.getByRole("gridcell", { name: "alex.upraveny@example.test" })).toBeVisible();
   const players = (await (await page.request.get(apiUrl + "/players")).json()).items as { id: string; firstName: string }[];
   const playerIds = ["Alex", "Sam"].map(name => players.find(player => player.firstName === name)!.id);
   const me = await (await page.request.get(apiUrl + "/auth/me")).json() as { id: string };
   for (let index = 0; index < teamIds.length; index++) {
     await page.goto("/admin/teams/" + teamIds[index]);
-    const coach = page.getByRole("form", { name: "Přidat trenérské přiřazení", exact: true });
+    await page.getByRole("button", { name: "Přidat trenéra", exact: true }).click();
+    const coach = draftRow(page);
     await coach.getByLabel("Trenér", { exact: true }).selectOption(me.id);
-    await coach.getByRole("button", { name: "Přidat trenéra", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Trenérská přiřazení", exact: true }).getByText("Testovací Trenér", { exact: true })).toBeVisible();
-    const form = page.getByRole("form", { name: "Přidat hráčské členství", exact: true });
+    await page.getByRole("button", { name: "Přidat trenéra", exact: true }).click();
+    await expect(dataRow(page, /Testovací Trenér/)).toBeVisible();
+    await page.getByRole("button", { name: "Přidat hráče", exact: true }).click();
+    const form = draftRow(page);
     await form.getByLabel("Hráč", { exact: true }).selectOption(playerIds[index]);
-    await form.getByRole("button", { name: "Přidat hráče do týmu" }).click();
-    await expect(page.getByRole("region", { name: "Hráčská členství", exact: true }).getByText(["Alex", "Sam"][index] + " Testovací " + suffix, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Přidat hráče do týmu" }).click();
+    await expect(dataRow(page, ["Alex", "Sam"][index] + " Testovací " + suffix)).toBeVisible();
   }
   const context = await (await page.request.get(apiUrl + "/me/context")).json();
   expect(context.teamContexts.map((team: { teamSeasonId: string }) => team.teamSeasonId).sort()).toEqual([...teamIds].sort());
@@ -110,28 +154,32 @@ test("jediný správce, dva sporty, offline hráči a zachovaná historie člens
 
   // A base-team rename must not overwrite the historic, separately stored season name.
   await page.goto("/admin/teams");
-  const football = page.getByRole("article", { name: teamNames[0], exact: true });
-  await football.getByRole("button", { name: "Upravit tým", exact: true }).click();
-  await football.getByLabel("Název týmu", { exact: true }).fill("Přejmenovaný " + teamNames[0]);
-  await football.getByRole("button", { name: "Uložit tým", exact: true }).click();
-  await expect(page.getByRole("article", { name: "Přejmenovaný " + teamNames[0], exact: true })).toBeVisible();
-  await expect(page.getByRole("article", { name: displayNames[0], exact: true })).toBeVisible();
+  const football = dataRow(page, teamNames[0]);
+  await football.getByRole("rowheader").click();
+  const teamName = page.getByLabel("Název týmu", { exact: true });
+  await teamName.fill("Přejmenovaný " + teamNames[0]);
+  await teamName.press("Enter");
+  await expect(dataRow(page, "Přejmenovaný " + teamNames[0])).toBeVisible();
+  await expect(dataRow(page, displayNames[0])).toBeVisible();
 
   // End the old membership today and create a current one in the other sport.
   await page.goto("/admin/teams/" + teamIds[0]);
-  const old = page.getByRole("region", { name: "Hráčská členství", exact: true }).getByRole("article", { name: "Alex Testovací " + suffix, exact: true });
-  await old.getByRole("button", { name: "Upravit interval", exact: true }).click();
-  await old.getByLabel("Konec členství").fill(today);
-  await old.getByRole("button", { name: "Uložit interval", exact: true }).click();
+  const old = dataRow(page, "Alex Testovací " + suffix);
+  await old.getByRole("gridcell", { name: "Konec sezóny", exact: true }).click();
+  const endDate = page.getByLabel("Konec členství", { exact: true });
+  await endDate.fill(today);
+  await endDate.press("Enter");
   await expect(old.getByText(today, { exact: false })).toBeVisible();
   await page.goto("/admin/teams/" + teamIds[1]);
-  const next = page.getByRole("form", { name: "Přidat hráčské členství", exact: true });
+  await page.getByRole("button", { name: "Přidat hráče", exact: true }).click();
+  const next = draftRow(page);
   await next.getByLabel("Hráč", { exact: true }).selectOption(playerIds[0]);
   await next.getByLabel("Začátek členství").fill(today);
-  await next.getByRole("button", { name: "Přidat hráče do týmu" }).click();
-  await expect(page.getByRole("region", { name: "Hráčská členství", exact: true }).getByText("Alex Testovací " + suffix, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Přidat hráče do týmu" }).click();
+  await expect(dataRow(page, "Alex Testovací " + suffix)).toBeVisible();
   await page.goto("/players/" + playerIds[0]);
-  await expect(page.getByRole("region", { name: "Historie členství", exact: true }).getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Alex Testovací " + suffix, level: 1 })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Historie členství" }).getByRole("rowheader")).toHaveCount(2);
   const basic = await (await page.request.get(apiUrl + "/players/" + playerIds[0])).json();
   expect(Object.keys(basic).sort()).toEqual(["firstName", "id", "lastName"]);
   await page.goto("/teams/" + teamIds[0]);
@@ -141,12 +189,12 @@ test("jediný správce, dva sporty, offline hráči a zachovaná historie člens
   await expect(page.getByRole("article", { name: "Alex Testovací " + suffix, exact: true })).toBeVisible();
 
   await page.goto("/admin/seasons");
-  const card = page.getByRole("article", { name: seasonName, exact: true });
+  const card = dataRow(page, seasonName);
   await card.getByRole("button", { name: "Archivovat sezónu" }).click();
-  await card.getByRole("button", { name: "Potvrdit archivaci" }).click();
+  await page.getByRole("dialog", { name: "Archivace sezóny" }).getByRole("button", { name: "Potvrdit archivaci" }).click();
   await expect(card.getByText("Archivovaná", { exact: true })).toBeVisible();
   await page.goto("/admin/teams/" + teamIds[1]);
-  await expect(page.getByText("Sezóna je archivovaná.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Archivovaná sezóna. Členství jsou dostupná ke čtení.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Přidat hráče do týmu" })).toHaveCount(0);
   const csrf = await (await page.request.get(apiUrl + "/auth/csrf")).json() as { headerName: string; token: string };
   const locked = await page.request.post(apiUrl + "/team-seasons/" + teamIds[1] + "/player-memberships", { headers: { [csrf.headerName]: csrf.token }, data: { playerId: playerIds[0], validFrom: today, validTo: null } });

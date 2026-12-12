@@ -125,11 +125,6 @@
   color: var(--muted);
 }
 
-.message-success {
-  color: var(--green);
-  background: #e7f3e9;
-}
-
 .profile-details {
   max-width: 650px;
 }
@@ -148,21 +143,13 @@
   color: var(--muted);
 }
 
-.sports-layout {
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-}
-
-.sports-list-section {
-  min-width: 0;
-}
-
-.list-heading,
-.sport-card-heading,
-.sport-actions {
+.list-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 15px;
+  margin-bottom: 20px;
 }
 
 .list-heading h2 {
@@ -170,61 +157,11 @@
   margin: 0;
 }
 
-.list-heading {
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.sports-list {
-  display: grid;
-  gap: .65rem;
-}
-
-.sport-card,
 .empty-state {
   padding: 24px;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-}
-
-.sport-card-heading {
-  align-items: flex-start;
-}
-
-.sport-card-heading > div {
-  min-width: 0;
-}
-
-.sport-card h3,
-.sport-code {
-  overflow-wrap: anywhere;
-}
-
-.sport-card h3 {
-  margin-bottom: 8px;
-}
-
-.sport-code {
-  font-size: .75rem;
-  color: var(--muted);
-  margin-bottom: 0;
-}
-
-.sport-actions {
-  justify-content: flex-start;
-  margin-top: 15px;
-  gap: 24px;
-}
-
-.sport-edit {
-  margin-top: 18px;
-}
-
-.sport-edit .actions {
-  margin: 12px 0 0;
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 .pill-inactive {
@@ -241,22 +178,44 @@
 
 .pagination {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  margin-top: 22px;
-  flex-wrap: wrap;
+  gap: .45rem;
+  min-block-size: 48px;
+  margin-block-start: .7rem;
+  border-block-start: 1px solid var(--line);
+  padding-inline: .75rem;
 }
 
-.pagination span,
-.result-count {
-  font-size: .8rem;
+.pagination-actions { display: flex; align-items: center; }
+.pagination-button {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--muted);
 }
+.pagination-button:hover:not(:disabled) { background: #e7f1e7; }
+.pagination-button .club-icon { width: 18px; height: 18px; }
+.pagination-button:first-child .club-icon { transform: rotate(180deg); }
+
+.pagination-range,
+.result-count {
+  font-size: .8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pagination-range { white-space: nowrap; text-align: end; }
 
 .result-count {
   display: block;
   margin-block-start: .7rem;
+  padding-inline: .75rem;
+  text-align: end;
 }
 
 .club-cards > :is(.pagination, .result-count) { grid-column: 1 / -1; }
@@ -271,12 +230,6 @@
 }
 .admin-page-heading h1 { margin-bottom: 0; }
 .admin-page-heading nav { display: flex; flex-wrap: wrap; gap: .55rem; }
-.admin-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 1fr);
-  align-items: start;
-  gap: clamp(1rem, 3vw, 1.8rem);
-}
 .admin-editor { scroll-margin-top: 1.25rem; border-top: 3px solid var(--green); }
 .admin-editor:target { outline: 2px solid var(--focus); outline-offset: 3px; }
 .admin-editor h3 { font-size: 1.22rem; }
@@ -287,13 +240,6 @@
 .admin-overview .navigation-list > li { min-width: 0; }
 .admin-page-heading + .message { margin-bottom: 1.25rem; }
 
-@media (min-width: 1121px) {
-  .admin-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-overview > section:first-child { grid-row: span 2; }
-}
-@media (max-width: 1040px) {
-  .admin-split { grid-template-columns: minmax(0, 1fr); }
-}
 
 .club-page > h2:not(:first-child), .club-page > .detail-card + .detail-card {
   margin-top: 1.5rem;
@@ -323,14 +269,10 @@
     gap: 0;
   }
 
-  .sport-card,
   .empty-state {
     padding: 20px;
   }
 
-  .pagination {
-    justify-content: flex-start;
-  }
 }
 .standings-scroll { max-width: 100%; overflow-x: auto; }
 .standings-table { width: 100%; border-collapse: collapse; }

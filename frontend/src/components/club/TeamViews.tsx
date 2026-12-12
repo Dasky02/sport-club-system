@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
-import { getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
+import { allPages, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons, type PlayerHistory } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
 import { FormField } from "../FormField";
 import { clubToday, intervalLabel } from "./Fields";
 import { TeamCompetitions } from "./CompetitionStandings";
+import { DataTable, type TableColumn } from "./DataTable";
 import { SportStatistics } from "./SportStatistics";
 import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
 
@@ -30,11 +31,49 @@ function RosterContent({ id }: { id: string }) {
 
 export function TeamRoster({ id }: { id: string }) { return <AccessGate completeProfile><RosterContent id={id} /></AccessGate>; }
 
+const membershipDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: "UTC" });
+type MembershipRow = PlayerHistory & { id: string };
+
 function PlayerContent({ id }: { id: string }) {
-  const { user, context } = useAuth(); const [page, setPage] = useState(0);
-  const load = useCallback(async () => { const [player, history] = await Promise.all([getPlayer(id), getPlayerHistory(id, page)]); return { player, history }; }, [id, page]);
-  const { resource, reload } = useResource(load, context);
-  return <section className="club-page"><h1>Profil a členství hráče</h1><ResourceView resource={resource} reload={reload}>{({ player, history }) => <><h2>{player.firstName} {player.lastName}</h2><p className="lead">Přehled zachovává povolenou historii členství. Kontaktní ani finanční údaje nejsou součástí tohoto základního profilu.</p><SportStatistics key={id} id={id} target="players" /><section className="club-stack" aria-label="Historie členství"><h2>Historie členství</h2>{history.items.length ? history.items.map((membership) => <article className="detail-card" key={membership.membershipId}><h3>{membership.displayName}</h3><p>{membership.sportName} · {membership.seasonName}</p><p>{intervalLabel(membership.validFrom, membership.validTo)}</p>{(user?.role === "ADMIN" || context?.teamContexts.some((team) => team.teamSeasonId === membership.teamSeasonId)) && <Link className="text-button" href={`/teams/${membership.teamSeasonId}`}>Zobrazit tým</Link>}</article>) : <EmptyState>V povoleném rozsahu nejsou evidovaná žádná členství.</EmptyState>}<Pagination page={page} result={history} changePage={setPage} /></section><div className="actions"><Link className="button button-secondary" href="/teams">Týmy a soupisky</Link>{context?.capabilities.includes("MANAGE_PLAYERS") && <Link className="text-button" href="/admin/players">Správa hráčů</Link>}</div></>}</ResourceView></section>;
+  const { user, context } = useAuth();
+  const load = useCallback(async () => {
+    const [player, history] = await Promise.all([
+      getPlayer(id),
+      allPages((page, size) => getPlayerHistory(id, page, size)),
+    ]);
+    return { player, history };
+  }, [id]);
+  const state = useResource(load, context);
+  const accessibleTeams = new Set(context?.teamContexts.map((team) => team.teamSeasonId));
+  const columns: TableColumn<MembershipRow>[] = [
+    { id: "team", label: "Tým", value: (row) => row.displayName, minWidth: 180,
+      cell: (row) => user?.role === "ADMIN" || accessibleTeams.has(row.teamSeasonId)
+        ? <Link className="text-button" href={`/teams/${row.teamSeasonId}`}>{row.displayName}</Link>
+        : row.displayName },
+    { id: "sport", label: "Sport", value: (row) => row.sportName },
+    { id: "season", label: "Sezóna", value: (row) => row.seasonName },
+    { id: "start", label: "Od", value: (row) => membershipDate.format(new Date(row.validFrom)), sortValue: (row) => row.validFrom },
+    { id: "end", label: "Do (bez tohoto dne)", minWidth: 168,
+      value: (row) => row.validTo ? membershipDate.format(new Date(row.validTo)) : "Do konce sezóny",
+      sortValue: (row) => row.validTo ?? "" },
+  ];
+
+  return <section className="club-page">
+    <Link className="back-link" href="/teams">← Týmy a soupisky</Link>
+    <ResourceView {...state}>{({ player, history }) => <>
+      <header className="detail-card player-profile-heading">
+        <span className="player-profile-initials" aria-hidden="true">{player.firstName.slice(0, 1)}{player.lastName.slice(0, 1)}</span>
+        <div>
+          <p>Profil hráče</p>
+          <h1>{player.firstName} {player.lastName}</h1>
+        </div>
+        {context?.capabilities.includes("MANAGE_PLAYERS") && <Link className="button button-secondary" href="/admin/players">Správa hráčů</Link>}
+      </header>
+      <DataTable title="Historie členství" rows={history.map((row) => ({ ...row, id: row.membershipId }))}
+        columns={columns} empty="Zatím tu nejsou žádná dostupná členství." />
+      <SportStatistics key={id} id={id} target="players" />
+    </>}</ResourceView>
+  </section>;
 }
 
 export function PlayerProfile({ id }: { id: string }) { return <AccessGate completeProfile><PlayerContent id={id} /></AccessGate>; }

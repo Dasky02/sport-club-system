@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { dataRow } from "./dataTable";
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 const password = "E2e-guardian-test-2026";
 
@@ -30,26 +31,33 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     await expect(p).toHaveURL(/\/dashboard$/);
   };
   const account = (username: string) => page.getByRole("article", { name: username, exact: true });
+  const openAccount = async (username: string) => {
+    await dataRow(page, username).getByRole("button", { name: username, exact: true }).click();
+    return account(username);
+  };
   const activate = async (username: string) => {
-    await page.goto("/admin/accounts"); const card = account(username);
-    await card.getByLabel("Odůvodnění změny přístupu").fill("Ověřené podmínky testovací aktivace");
+    await page.goto("/admin/accounts"); const card = await openAccount(username);
+    await card.getByLabel("Odůvodnění změny přístupu", { exact: true }).fill("Ověřené podmínky testovací aktivace");
     await card.getByRole("button", { name: "Aktivovat dětský účet", exact: true }).click();
-    await expect(card.getByRole("button", { name: "Zakázat účet", exact: true })).toBeVisible();
+    await expect(dataRow(page, username).getByText("Povolený", { exact: true })).toBeVisible();
   };
   const grant = async (playerId: string, parentPersonId: string) => {
     await page.goto(`/admin/players/${playerId}/guardians`);
+    await page.getByRole("button", { name: "Schválit rodiče", exact: true }).click();
     const form = page.getByRole("form", { name: "Schválit rodičovskou vazbu", exact: true });
-    await form.getByLabel("Ověřený rodič nebo zástupce").selectOption(parentPersonId);
-    await form.getByLabel("Odůvodnění schválení").fill("Ověřená testovací rodinná vazba");
+    await form.getByLabel("Ověřený rodič nebo zástupce", { exact: true }).selectOption(parentPersonId);
+    await form.getByLabel("Odůvodnění schválení", { exact: true }).fill("Ověřená testovací rodinná vazba");
     await form.getByRole("button", { name: "Schválit rodičovskou vazbu", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Rodičovská vazba byla schválena." })).toBeVisible();
   };
   const revoke = async (playerId: string, parentName: string) => {
-    await page.goto(`/admin/players/${playerId}/guardians`); const card = page.getByRole("article", { name: parentName, exact: true });
-    await card.getByLabel("Odůvodnění odvolání").fill("Test výslovného odvolání vazby");
+    await page.goto(`/admin/players/${playerId}/guardians`);
+    await dataRow(page, parentName).getByRole("button", { name: parentName, exact: true }).click();
+    const card = page.getByRole("form", { name: `Odvolání vazby ${parentName}` });
+    await card.getByLabel("Odůvodnění odvolání", { exact: true }).fill("Test výslovného odvolání vazby");
     await card.getByRole("button", { name: "Odvolat rodičovskou vazbu", exact: true }).click();
-    await card.getByRole("button", { name: "Potvrdit odvolání vazby" }).click();
-    await expect(card.getByText("Odvolaná vazba", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Potvrdit odvolání vazby" }).click();
+    await expect(dataRow(page, parentName).getByText("Odvolaná vazba", { exact: true })).toBeVisible();
   };
   try {
     await page.goto("/register"); await page.getByLabel("Uživatelské jméno").fill(names.admin);
@@ -62,7 +70,7 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
   await page.getByRole("button", { name: "Uložit osobní údaje" }).click();
   expect((await onboardingDone).status()).toBe(201);
     await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).profileState).toBe("COMPLETE");
-    await page.goto("/setup"); await page.getByLabel("Instalační token").fill(token!);
+    await page.goto("/setup"); await page.getByLabel("Instalační token", { exact: true }).fill(token!);
     const setupDone = page.waitForResponse(response => response.url().endsWith("/club/setup") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Převzít správu klubu" }).click();
   expect((await setupDone).status()).toBe(200);
@@ -83,7 +91,9 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     }
     const parentPersons: string[] = [];
     for (const firstName of ["První", "Druhý"]) {
-      await page.goto("/admin/accounts"); const form = page.getByRole("form", { name: "Nová osoba pro účet" });
+      await page.goto("/admin/accounts");
+      await page.getByRole("button", { name: "Přidat osobu", exact: true }).click();
+      const form = page.getByRole("form", { name: "Nová osoba pro účet" });
       await form.getByLabel("Jméno", { exact: true }).fill(firstName); await form.getByLabel("Příjmení", { exact: true }).fill("Rodič " + suffix);
       await form.getByRole("button", { name: "Vytvořit osobu", exact: true }).click();
       await expect.poll(async () => (await (await page.request.get(apiUrl + "/persons")).json()).items.some((p: { firstName: string }) => p.firstName === firstName)).toBe(true);
@@ -92,18 +102,21 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     }
     const accountRows = [[names.parent1, parentPersons[0], "STANDARD"], [names.parent2, parentPersons[1], "STANDARD"], [names.child1, players[0].personId, "CHILD"], [names.child2, players[1].personId, "CHILD"]];
     for (const [username, personId, type] of accountRows) {
-      await page.goto("/admin/accounts"); const form = page.getByRole("form", { name: "Nový přístupový účet", exact: true });
+      await page.goto("/admin/accounts");
+      await page.getByRole("button", { name: "Přidat účet", exact: true }).click();
+      const form = page.getByRole("form", { name: "Nový přístupový účet", exact: true });
       await form.getByLabel("Ověřená osoba", { exact: true }).selectOption(personId); await form.getByLabel("Uživatelské jméno").fill(username);
-      await form.getByLabel("První heslo").fill(password); await form.getByLabel("Typ nového účtu").selectOption(type);
+      await form.getByLabel("První heslo", { exact: true }).fill(password); await form.getByLabel("Typ nového účtu", { exact: true }).selectOption(type);
       await form.getByRole("button", { name: "Vytvořit přístupový účet", exact: true }).click();
-      await expect(account(username)).toBeVisible(); await expect(page.getByLabel("První heslo")).toHaveValue("");
+      await expect(dataRow(page, username)).toBeVisible(); await expect(page.getByLabel("První heslo", { exact: true })).toHaveCount(0);
     }
     const accounts = (await (await page.request.get(apiUrl + "/admin/users")).json()).items as { id: string; username: string; enabled: boolean }[];
     const child1Id = accounts.find(a => a.username === names.child1)!.id;
     const child2Id = accounts.find(a => a.username === names.child2)!.id;
     const childState = async (id: string) => (await (await page.request.get(apiUrl + "/admin/users/" + id)).json()).enabled;
     expect(await childState(child1Id)).toBe(false);
-    await account(names.child1).getByLabel("Odůvodnění změny přístupu").fill("Pokus před schválením rodiče");
+    await openAccount(names.child1);
+    await account(names.child1).getByLabel("Odůvodnění změny přístupu", { exact: true }).fill("Pokus před schválením rodiče");
     await account(names.child1).getByRole("button", { name: "Aktivovat dětský účet", exact: true }).click();
     await expect(account(names.child1).getByRole("alert")).toBeVisible(); expect(await childState(child1Id)).toBe(false);
     await grant(players[0].id, parentPersons[0]); await grant(players[0].id, parentPersons[1]); await grant(players[1].id, parentPersons[0]);
@@ -144,23 +157,23 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     await activate(names.child1); expect((await get(unused, "/auth/me")).status()).toBe(401);
     await login(childPage, names.child1);
 
-    await page.goto("/admin/accounts"); let parentCard = account(names.parent1);
-    await parentCard.getByLabel("Odůvodnění změny přístupu").fill("Test zákazu posledního aktivního rodiče");
+    await page.goto("/admin/accounts"); let parentCard = await openAccount(names.parent1);
+    await parentCard.getByLabel("Odůvodnění změny přístupu", { exact: true }).fill("Test zákazu posledního aktivního rodiče");
     await parentCard.getByRole("button", { name: "Zakázat účet", exact: true }).click();
     await parentCard.getByRole("button", { name: "Potvrdit zákaz účtu", exact: true }).click();
-    await expect(parentCard.getByRole("button", { name: "Povolit účet", exact: true })).toBeVisible();
+    await expect(dataRow(page, names.parent1).getByText("Zakázaný", { exact: true })).toBeVisible();
     expect(await childState(child1Id)).toBe(false); expect(await childState(child2Id)).toBe(false);
     // Reactivating the parent must neither enable the children nor revive the parent's old cookie.
-    parentCard = account(names.parent1); await parentCard.getByLabel("Odůvodnění změny přístupu").fill("Obnovení ověřeného rodičovského účtu");
+    parentCard = await openAccount(names.parent1); await parentCard.getByLabel("Odůvodnění změny přístupu", { exact: true }).fill("Obnovení ověřeného rodičovského účtu");
     await parentCard.getByRole("button", { name: "Povolit účet", exact: true }).click();
-    await expect(parentCard.getByRole("button", { name: "Zakázat účet", exact: true })).toBeVisible();
+    await expect(dataRow(page, names.parent1).getByText("Povolený", { exact: true })).toBeVisible();
     expect(await childState(child1Id)).toBe(false); expect((await get(parent1, "/auth/me")).status()).toBe(401);
     await activate(names.child1); expect((await get(child, "/auth/me")).status()).toBe(401);
     await login(parentPage, names.parent1); await login(childPage, names.child1);
 
     // The only administrator cannot accidentally remove the club's last admin access.
-    await page.goto("/admin/accounts"); const owner = account(names.admin);
-    await owner.getByLabel("Systémová role").selectOption("USER"); await owner.getByLabel("Odůvodnění změny role").fill("Test ochrany posledního správce");
+    await page.goto("/admin/accounts"); const owner = await openAccount(names.admin);
+    await owner.getByLabel("Systémová role").selectOption("USER"); await owner.getByLabel("Odůvodnění změny role", { exact: true }).fill("Test ochrany posledního správce");
     await owner.getByRole("button", { name: "Uložit roli", exact: true }).click(); await expect(owner.getByRole("alert")).toBeVisible();
     expect((await (await page.request.get(apiUrl + "/auth/me")).json()).role).toBe("ADMIN");
     await parentPage.goto("/my-children"); await expect(parentPage.getByRole("article")).toHaveCount(2);
@@ -173,6 +186,6 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     await expect(childPage.getByRole("link", { name: "Moje děti", exact: true })).toHaveCount(0);
     expect(await childPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await childPage.screenshot({ path: testInfo.outputPath("child-roster.png"), fullPage: true });
-    await page.goto("/admin/accounts"); await expect(page.getByRole("form", { name: "Nový přístupový účet", exact: true })).toBeVisible(); await page.screenshot({ path: testInfo.outputPath("accounts.png"), fullPage: false });
+    await page.goto("/admin/accounts"); await expect(page.getByRole("grid", { name: "Evidované účty" })).toBeVisible(); await page.screenshot({ path: testInfo.outputPath("accounts.png"), fullPage: false });
   } finally { await Promise.all(contexts.map(context => context.close())); }
 });

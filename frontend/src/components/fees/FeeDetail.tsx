@@ -2,33 +2,49 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { cancelFee, getFee, type FeeDetail as Detail } from "@/api/fees";
-import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
+import { cancelFee, getFee, type FeeDetail as Detail, type FeePayment } from "@/api/fees";
+import { DataTable, type TableColumn } from "@/components/club/DataTable";
+import { RecordDrawer } from "@/components/club/RecordDrawer";
+import { ResourceView, useResource } from "@/components/club/Resource";
 import { FormError } from "@/components/club/Fields";
 import { displayDateTime } from "@/components/events/clubTime";
 import { useAuth } from "@/context/AuthContext";
-import { feeDate, feeMoney, feeStatus } from "./FeeOverview";
+import { useSaveNotice } from "@/components/SaveNotice";
+import { feeDate, feeMoney, feeMoneySort, feeStatus } from "./FeeOverview";
 import { FeeForm } from "./FeeForm";
 import { CancelPaymentForm, PaymentForm } from "./PaymentForms";
 
 function FeeContent({ detail, administrator, reload }: { detail: Detail; administrator: boolean; reload: () => void }) {
   const { assessment: fee, payments } = detail;
   const { user } = useAuth();
+  const notify = useSaveNotice();
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [paymentToCancel, setPaymentToCancel] = useState<string | null>(null);
+  const [paymentToCancel, setPaymentToCancel] = useState<FeePayment | null>(null);
   const [busy, setBusy] = useState(false);
   const [paymentUnresolved, setPaymentUnresolved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const canEdit = administrator && fee.status !== "CANCELLED";
   const money = (amount: string) => feeMoney(amount, fee.currency);
+  const saved = (message: string) => { notify(message); reload(); };
+  const columns: TableColumn<FeePayment>[] = [
+    { id: "paidOn", label: "Datum přijetí", value: (payment) => feeDate(payment.paidOn), sortValue: (payment) => payment.paidOn, minWidth: 140 },
+    { id: "amount", label: "Částka", value: (payment) => money(payment.amount), sortValue: (payment) => feeMoneySort(payment.amount, fee.currency), minWidth: 130 },
+    { id: "status", label: "Stav", value: (payment) => payment.cancelledAt ? "Stornováno" : "Evidováno", minWidth: 150,
+      cell: (payment) => payment.cancelledAt ? <><span className="pill pill-inactive">Stornováno</span>
+        <time className="cell-meta" dateTime={payment.cancelledAt}>{displayDateTime(payment.cancelledAt)}</time></> : <span className="pill">Evidováno</span> },
+  ];
+  if (administrator) columns.push(
+    { id: "reference", label: "Reference", value: (payment) => payment.reference ?? "—", minWidth: 130 },
+    { id: "reason", label: "Důvod storna", value: (payment) => payment.cancellationReason ?? "—", minWidth: 160 },
+  );
 
   async function cancel() {
     setBusy(true);
     setError(null);
     try {
       await cancelFee(fee.id, fee.version);
-      reload();
+      saved("Předpis byl zrušen.");
     } catch (failure) {
       setError(failure);
     } finally {
@@ -59,27 +75,24 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
         <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>Potvrdit zrušení předpisu</button>
       </div>}
     </section>
-    {editing && !paymentUnresolved && <section className="club-section"><h2>Úprava předpisu</h2><FeeForm fee={fee} onSaved={reload} /></section>}
+    <RecordDrawer title="Úprava předpisu" open={editing && !paymentUnresolved} onClose={() => setEditing(false)}>
+      {editing && <FeeForm fee={fee} onSaved={() => { setEditing(false); saved("Předpis byl uložen."); }} />}
+    </RecordDrawer>
     {canEdit && fee.status !== "PAID" && <section className="club-section detail-card">
       <h2>Nová úhrada</h2>
-      <PaymentForm fee={fee} onSaved={reload} onUnresolvedChange={setPaymentUnresolved} />
+      <PaymentForm fee={fee} onSaved={() => saved("Úhrada byla zapsána.")} onUnresolvedChange={setPaymentUnresolved} />
     </section>}
     <section className="club-section">
-      <h2>Historie úhrad</h2>
-      {payments.length ? <div className="club-cards">{payments.map((payment) => (
-        <article className="detail-card" key={payment.id}>
-          <h3>{money(payment.amount)}</h3>
-          <p>Přijato <time dateTime={payment.paidOn}>{feeDate(payment.paidOn)}</time></p>
-          {payment.reference && <p>Reference {payment.reference}</p>}
-          {payment.cancelledAt ? <>
-            <p>Stornováno <time dateTime={payment.cancelledAt}>{displayDateTime(payment.cancelledAt)}</time></p>
-            {payment.cancellationReason && <p>Důvod storna: {payment.cancellationReason}</p>}
-          </> : canEdit && <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} aria-expanded={paymentToCancel === payment.id}
-            onClick={() => setPaymentToCancel((current) => current === payment.id ? null : payment.id)}>Stornovat úhradu</button>}
-          {paymentToCancel === payment.id && !paymentUnresolved && <CancelPaymentForm payment={payment} version={fee.version} onSaved={reload} />}
-        </article>
-      ))}</div> : <EmptyState>Zatím nebyla evidována žádná úhrada.</EmptyState>}
+      <DataTable title="Historie úhrad" rows={payments} columns={columns} empty="Zatím nebyla evidována žádná úhrada."
+        actions={canEdit ? (payment, busy) => !payment.cancelledAt &&
+          <button type="button" className="text-button" disabled={busy || paymentUnresolved}
+            onClick={() => setPaymentToCancel(payment)}>Stornovat úhradu</button> : undefined} />
     </section>
+    <RecordDrawer title="Storno úhrady" open={paymentToCancel !== null} onClose={() => setPaymentToCancel(null)}>
+      {paymentToCancel && <><p>{money(paymentToCancel.amount)} · {feeDate(paymentToCancel.paidOn)}</p>
+        <CancelPaymentForm payment={paymentToCancel} version={fee.version} onSaved={() => { setPaymentToCancel(null); saved("Úhrada byla stornována."); }} />
+      </>}
+    </RecordDrawer>
   </>;
 }
 

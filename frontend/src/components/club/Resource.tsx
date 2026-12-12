@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ResourceError } from "../ResourceError";
+import { ClubIcon } from "../ClubIcon";
 import type { PageResponse } from "@/api/types";
 
 export type Resource<T> = { state: "loading" } | { state: "ready"; data: T } | { state: "error"; error: unknown };
 
-export function useResource<T>(load: () => Promise<T>, scope: unknown = null) {
+export function useResource<T>(load: () => Promise<T>, scope: unknown = null, retainOnReload = false) {
   const [revision, setRevision] = useState(0);
   const [stored, setStored] = useState<{ load: typeof load; scope: unknown; resource: Resource<T> }>({ load, scope, resource: { state: "loading" } });
   const sequence = useRef(0);
@@ -21,9 +22,11 @@ export function useResource<T>(load: () => Promise<T>, scope: unknown = null) {
   }, [load, revision, scope]);
   const reload = useCallback(() => {
     sequence.current += 1;
-    setStored({ load, scope, resource: { state: "loading" } });
+    setStored((current) => retainOnReload && current.load === load && current.scope === scope && current.resource.state === "ready"
+      ? current
+      : { load, scope, resource: { state: "loading" } });
     setRevision((value) => value + 1);
-  }, [load, scope]);
+  }, [load, scope, retainOnReload]);
   const resource: Resource<T> = stored.load === load && stored.scope === scope ? stored.resource : { state: "loading" };
   return { resource, reload };
 }
@@ -34,11 +37,26 @@ export function ResourceView<T>({ resource, reload, children }: { resource: Reso
   return children(resource.data);
 }
 
+const countFormat = new Intl.NumberFormat("cs-CZ");
+
 export function Pagination({ page, result, changePage }: { page: number; result: PageResponse<unknown>; changePage: (page: number) => void }) {
   if (page === 0 && result.totalPages <= 1) {
     return result.totalPages === 1 ? <span className="result-count">Celkem {result.totalElements}</span> : null;
   }
-  return <nav className="pagination" aria-label="Stránkování"><button type="button" className="button button-secondary button-small" disabled={page === 0} onClick={() => changePage(page - 1)}>Předchozí stránka</button><span aria-live="polite">Stránka {page + 1}{result.totalPages > page ? ` z ${result.totalPages}` : ""} · Celkem {result.totalElements}</span><button type="button" className="button button-secondary button-small" disabled={page + 1 >= result.totalPages} onClick={() => changePage(page + 1)}>Další stránka</button></nav>;
+  const offset = result.page * result.size;
+  const start = result.items.length ? offset + 1 : 0;
+  const end = result.items.length ? offset + result.items.length : 0;
+  return <nav className="pagination" aria-label="Stránkování">
+    <span className="pagination-range" aria-live="polite">{countFormat.format(start)}–{countFormat.format(end)} z {countFormat.format(BigInt(result.totalElements))}</span>
+    <div className="pagination-actions">
+      <button type="button" className="pagination-button" aria-label="Předchozí stránka" disabled={page === 0} onClick={() => changePage(page - 1)}>
+        <ClubIcon name="chevron" />
+      </button>
+      <button type="button" className="pagination-button" aria-label="Další stránka" disabled={page + 1 >= result.totalPages} onClick={() => changePage(page + 1)}>
+        <ClubIcon name="chevron" />
+      </button>
+    </div>
+  </nav>;
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
