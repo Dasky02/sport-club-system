@@ -12,6 +12,7 @@ import { GuardiansManager } from "./GuardiansManager";
 import { ChildProfile, MyChildren } from "./ChildrenViews";
 import { PersonProfile } from "../PersonProfile";
 import { Dashboard } from "../Dashboard";
+import { SiteHeader } from "../SiteHeader";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/admin/accounts" }));
 let mock: MockAdapter; let identity: UserResponse; let context: AccountContext;
@@ -75,9 +76,15 @@ describe("P3 formuláře a omezení", () => {
     const actor = userEvent.setup(); view(<AccountsManager />); const card = await openAccount(actor, adminUser.username); const form = within(card).getByRole("form", { name: `Role účtu ${adminUser.username}` }); await actor.selectOptions(within(form).getByLabelText("Systémová role"), "USER"); await actor.type(within(form).getByLabelText("Odůvodnění změny role"), "Správu převezme jiný správce"); await actor.click(within(form).getByRole("button", { name: "Uložit roli" })); await screen.findByRole("heading", { name: "Pro přístup se přihlaste." }); expect(screen.queryByRole("rowheader", { name: adminUser.username })).not.toBeInTheDocument(); expect(screen.queryByRole("form", { name: "Nový přístupový účet" })).not.toBeInTheDocument();
   });
   it("nepropojený účet zachová identitu při výslovném výběru existující osoby", async () => {
-    mock.onGet("/persons").reply(200, pageOf([parentPerson])); mock.onGet("/admin/users").reply(200, pageOf([{ ...child, id: "pending", username: "pending-parent", accountType: "STANDARD", personId: null, profileState: "PENDING", firstName: null, lastName: null }])); mock.onPost("/admin/users/pending/person-link").reply(200, {});
+    const account = { ...child, id: "pending", username: "pending-parent", accountType: "STANDARD", personId: null, profileState: "PENDING", firstName: null, lastName: null };
+    mock.onGet("/persons").reply(200, pageOf([parentPerson]));
+    mock.onGet("/admin/users").replyOnce(200, pageOf([account]));
+    mock.onGet("/admin/users").reply(() => new Promise(() => {}));
+    mock.onPost("/admin/users/pending/person-link").reply(200, { ...account, personId: parentPerson.id, firstName: parentPerson.firstName, lastName: parentPerson.lastName, profileState: "COMPLETE" });
     const actor = userEvent.setup(); view(<AccountsManager />); const card = await openAccount(actor, "pending-parent"); const form = within(card).getByRole("form", { name: "Propojení osoby pending-parent" }); await actor.selectOptions(within(form).getByLabelText("Osoba pro propojení"), parentPerson.id); await actor.type(within(form).getByLabelText("Odůvodnění propojení"), "Identita ověřena"); await actor.click(within(form).getByRole("button", { name: "Propojit ověřenou osobu" }));
     await waitFor(() => expect(mock.history.post).toHaveLength(1)); expect(mock.history.post[0].url).toBe("/admin/users/pending/person-link"); expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ personId: parentPerson.id, reason: "Identita ověřena" });
+    expect(await screen.findByRole("gridcell", { name: "Jana Testovací" })).toBeVisible();
+    expect(screen.queryByText("Načítám data…")).not.toBeInTheDocument();
   });
   it("správce schválí explicitní osobu a odvolá přesný složený klíč rodičovské vazby", async () => {
     const guardian = { guardianPersonId: parentPerson.id, playerId: "player", firstName: parentPerson.firstName, lastName: parentPerson.lastName, grantedBy: adminUser.id, grantedAt: "2026-10-27T10:00:00Z", revokedAt: null };
@@ -90,7 +97,15 @@ describe("P3 formuláře a omezení", () => {
     await screen.findByRole("heading", { name: "Eliška Testovací" }); expect(screen.queryByRole("textbox")).not.toBeInTheDocument(); expect(screen.queryByRole("link", { name: "Nastavení klubu" })).not.toBeInTheDocument(); expect(mock.history.get.every(request => !/fee|payment|finance/.test(request.url ?? ""))).toBe(true);
   });
   it("dětský dashboard nabízí vlastní sportovní profil a nemá rodičovskou ani správní navigaci", async () => {
-    identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" }; view(<Dashboard />); await screen.findByRole("heading", { name: "Ahoj, child." }); expect(screen.getByRole("link", { name: "Profil a členství" })).toHaveAttribute("href", "/players/player"); expect(screen.queryByRole("link", { name: "Moje děti" })).not.toBeInTheDocument(); expect(screen.queryByRole("link", { name: "Administrace klubu" })).not.toBeInTheDocument();
+    identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" };
+    mock.onGet("/notifications").reply(200, empty);
+    mock.onGet("/events").reply(200, empty);
+    view(<><SiteHeader /><Dashboard /></>);
+    await screen.findByRole("heading", { name: "Ahoj, child." });
+    expect(screen.getByRole("link", { name: "Profil a členství" })).toHaveAttribute("href", "/players/player");
+    expect(await screen.findByText("Zatím nemáte žádná oznámení.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Moje děti" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Administrace" })).not.toBeInTheDocument();
   });
   it("rodič načte dvě schválené děti bez filtru cizí identity a bez soukromých údajů", async () => {
     identity = completeUser; context = { ...userContext, children: [{ playerId: "first", displayName: "Eliška Testovací", capabilities: ["READ_CHILD"] }, { playerId: "second", displayName: "Adam Testovací", capabilities: ["READ_CHILD"] }] };
@@ -113,6 +128,6 @@ describe("P3 formuláře a omezení", () => {
     mock.onGet("/auth/me").reply(401); view(<Dashboard />); await screen.findByRole("heading", { name: "Pro přístup se přihlaste." }); expect(screen.queryByText("child")).not.toBeInTheDocument(); expect(mock.history.get.map(request => request.url)).not.toContain("/me/context");
   });
   it("BCrypt limit se ověří před zasláním přístupového hesla", async () => {
-    mock.onGet("/persons").reply(200, pageOf([childPerson])); mock.onGet("/admin/users").reply(200, empty); const actor = userEvent.setup(); view(<AccountsManager />); await actor.click(await screen.findByRole("button", { name: "Přidat účet" })); const form = await screen.findByRole("form", { name: "Nový přístupový účet" }); await actor.selectOptions(within(form).getByLabelText("Ověřená osoba"), childPerson.id); await actor.type(within(form).getByLabelText("Uživatelské jméno"), "tester"); fireEvent.change(within(form).getByLabelText("První heslo"), { target: { value: "ě".repeat(40) } }); await actor.click(within(form).getByRole("button", { name: "Vytvořit přístupový účet" })); expect(await within(form).findByText("Heslo může mít nejvýše 72 bajtů.")).toBeInTheDocument(); expect(mock.history.post).toHaveLength(0);
+    mock.onGet("/persons").reply(200, pageOf([childPerson])); mock.onGet("/admin/users").reply(200, empty); const actor = userEvent.setup(); view(<AccountsManager />); await actor.click(await screen.findByRole("button", { name: "Přidat účet" })); const form = await screen.findByRole("form", { name: "Nový přístupový účet" }); await actor.selectOptions(within(form).getByLabelText("Ověřená osoba"), childPerson.id); await actor.type(within(form).getByLabelText("Uživatelské jméno"), "tester"); fireEvent.change(within(form).getByLabelText("První heslo"), { target: { value: "ě".repeat(40) } }); await actor.click(within(form).getByRole("button", { name: "Vytvořit přístupový účet" })); expect(await within(form).findByText(/Heslo je příliš dlouhé/)).toBeInTheDocument(); expect(mock.history.post).toHaveLength(0);
   });
 });

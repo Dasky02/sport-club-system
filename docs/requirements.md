@@ -20,6 +20,8 @@ Předpisy a historie úhrad pro R07 používají MUI X Data Grid. Správce můž
 
 Profil hráče používá tabulky MUI X pro historii členství a výsledky statistik (R01, R15, R16). Přehled tréninků používá MUI X Charts a existující data o dostupnosti a docházce (R03, R04, R06). Součty jsou dostupné u zveřejněných a dokončených tréninků v rozsahu správy potvrzeném serverem.
 
+Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Nápověda v aplikaci popisuje postupy všech klubových rolí (R02, T14). Profil nabízí odhlášení přes stávající serverovou relaci. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
+
 ## Funkční požadavky ODT
 
 | ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P8 |

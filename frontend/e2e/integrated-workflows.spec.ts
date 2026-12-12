@@ -53,8 +53,10 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
     const card = page.getByRole("article", { name: member.username });
     await expect(card.getByText("Čeká na ověření žádosti o propojení.")).toBeVisible();
     await card.getByLabel("Odůvodnění zamítnutí žádosti", { exact: true }).fill("Chybí ověření člena");
+    const position = await page.evaluate(() => ({ document: performance.timeOrigin, scroll: window.scrollY }));
     await card.getByRole("button", { name: "Zamítnout žádost" }).click();
     await expect(row.getByText("Zamítnutá", { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => ({ document: performance.timeOrigin, scroll: window.scrollY }))).toEqual(position);
     await memberPage.getByRole("button", { name: "Obnovit stav žádosti" }).click();
     await expect(memberPage.getByText(/Správce žádost zamítl/)).toBeVisible();
     await request.click();
@@ -73,7 +75,7 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
     const newPassword = randomUUID();
     await openAccount();
     await card.getByText("Obnovit heslo", { exact: true }).click();
-    await card.getByLabel("Nové heslo").fill(newPassword);
+    await card.getByLabel("Nové heslo", { exact: true }).fill(newPassword);
     await card.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
     const [reset] = await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/password-reset") && response.request().method() === "POST"),

@@ -45,15 +45,15 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
     await page.getByLabel("Kód sportu", { exact: true }).fill("P4_" + i + "_" + suffix.toUpperCase());
-    await page.getByLabel("Název sportu").fill(sports[i]);
+    await page.getByLabel("Název sportu", { exact: true }).fill(sports[i]);
     await page.getByRole("button", { name: "Přidat sport" }).click();
     await expect(dataRow(page, sports[i])).toBeVisible();
   }
   const sportRows = (await (await page.request.get(apiUrl + "/sports")).json()).items as { id: string; name: string }[];
   await page.goto("/admin/seasons");
   await page.getByRole("button", { name: "Nová sezóna", exact: true }).click();
-  await page.getByLabel("Název sezóny").fill(seasonName);
-  await page.getByLabel("Začátek sezóny").fill("2026-01-01");
+  await page.getByLabel("Název sezóny", { exact: true }).fill(seasonName);
+  await page.getByLabel("Začátek sezóny", { exact: true }).fill("2026-01-01");
   await page.getByLabel("Konec sezóny", { exact: true }).fill("2027-01-01");
   await page.getByRole("button", { name: "Vytvořit sezónu" }).click();
   await expect(dataRow(page, seasonName)).toBeVisible();

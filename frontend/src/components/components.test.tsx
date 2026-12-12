@@ -1,15 +1,17 @@
-import { completeUser, userContext } from "@/test/fixtures";
+import { completeUser, person, userContext } from "@/test/fixtures";
 import MockAdapter from "axios-mock-adapter";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/api/api";
 import { AuthProvider } from "@/context/AuthContext";
 import { AuthForm } from "./AuthForm";
 import { Dashboard } from "./Dashboard";
+import { PersonProfile } from "./PersonProfile";
+import { loginDestination } from "./loginDestination";
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ replace }) }));
 
 let mock: MockAdapter;
 const user = completeUser;
@@ -18,6 +20,8 @@ beforeEach(() => {
   mock.onGet("/auth/me").reply(401);
   mock.onGet("/me/context").reply(200, userContext);
   mock.onGet("/auth/csrf").reply(200, { token: "token", headerName: "X-CSRF-TOKEN", parameterName: "_csrf" });
+  mock.onGet("/events").reply(200, { items: [], totalPages: 0 });
+  mock.onGet("/notifications").reply(200, { items: [], totalPages: 0 });
 });
 afterEach(() => { mock.restore(); });
 
@@ -33,7 +37,7 @@ describe("Czech UI integration", () => {
     await screen.findByRole("heading", { name: "Účet je připravený." });
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ username: "tester", password: "test-password" });
     expect(screen.getByRole("link", { name: "Přejít k přihlášení" })).toHaveAttribute("href", "/login");
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("validuje shodu hesel a BCrypt limit UTF-8 před odesláním", async () => {
@@ -51,8 +55,15 @@ describe("Czech UI integration", () => {
     fireEvent.change(screen.getByLabelText("Heslo", { exact: true }), { target: { value: "ě".repeat(40) } });
     fireEvent.change(screen.getByLabelText("Heslo znovu"), { target: { value: "ě".repeat(40) } });
     await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("nejvýše 72 bajtů");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Heslo je příliš dlouhé.");
     expect(mock.history.post).toHaveLength(0);
+    mock.onPost("/auth/register").reply(201, user);
+    const accepted = "ě".repeat(36);
+    fireEvent.change(screen.getByLabelText("Heslo", { exact: true }), { target: { value: accepted } });
+    fireEvent.change(screen.getByLabelText("Heslo znovu"), { target: { value: accepted } });
+    await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
+    await screen.findByRole("heading", { name: "Účet je připravený." });
+    expect(JSON.parse(mock.history.post[0].data as string)).toMatchObject({ password: accepted });
   });
 
   it("zobrazí odmítnutí loginu a umožní další pokus", async () => {
@@ -65,7 +76,7 @@ describe("Czech UI integration", () => {
     await actor.click(screen.getByRole("button", { name: /Přihlásit se/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Zkontrolujte jméno a heslo");
     await actor.click(screen.getByRole("button", { name: /Přihlásit se/ }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(mock.history.post).toHaveLength(2);
   });
 
@@ -85,11 +96,53 @@ describe("Czech UI integration", () => {
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {
     mock.onGet("/auth/me").reply(200, user);
     mock.onGet("/events").reply(200, { items: [], totalPages: 0 });
-    mock.onGet("/notifications/unread-count").reply(200, { count: 0 });
+    mock.onGet("/notifications").reply(200, { items: [], totalPages: 0 });
     mock.onPost("/auth/logout").networkError();
     render(<AuthProvider><Dashboard /></AuthProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Odhlásit se" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
     expect(screen.getByRole("heading", { name: "Ahoj, tester." })).toBeInTheDocument();
+  });
+
+  it.each(["COMPLETE", "PENDING"] as const)("z profilu %s lze po neúspěšném pokusu odhlášení zopakovat", async (profileState) => {
+    mock.onGet("/auth/me").reply(200, { ...user, profileState });
+    mock.onGet("/me/person").reply(200, person);
+    mock.onGet("/me/person-link-request").reply(200, { linked: false, requestState: "NONE" });
+    mock.onPost("/auth/logout").networkErrorOnce();
+    mock.onPost("/auth/logout").reply(204);
+    render(<AuthProvider><PersonProfile /></AuthProvider>);
+    const button = await screen.findByRole("button", { name: "Odhlásit se" });
+    fireEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
+    fireEvent.click(button);
+    await screen.findByRole("heading", { name: "Pro přístup se přihlaste." });
+    expect(mock.history.post.map(({ url }) => url)).toEqual(["/auth/logout", "/auth/logout"]);
+    expect(screen.queryByRole("heading", { name: `${person.firstName} ${person.lastName}` })).not.toBeInTheDocument();
+  });
+
+  it("na přehledu zobrazí poslední oznámení ze schránky v pořadí od nejnovějšího", async () => {
+    const body = "Změnil se čas tréninku.";
+    const newest = { id: "latest", eventId: "first", title: "Nový termín", body, type: "EVENT_CHANGED", deliveredAt: "2026-12-12T12:00:00Z", readAt: null };
+    const older = { ...newest, id: "older", eventId: "second", title: "Předchozí akce", deliveredAt: "2026-12-11T12:00:00Z", readAt: "2026-12-12T12:00:00Z" };
+    mock.onGet("/auth/me").reply(200, user);
+    mock.onGet("/notifications").reply(200, { items: [newest, older], totalPages: 1 });
+    render(<AuthProvider><Dashboard /></AuthProvider>);
+    const preview = await screen.findByRole("region", { name: "Poslední oznámení" });
+    const entries = await within(preview).findAllByRole("listitem");
+    expect(entries[0]).toHaveTextContent("Nový termín");
+    expect(entries[0]).toHaveTextContent(body);
+    expect(entries[0]).toHaveTextContent("Nepřečteno");
+    expect(entries[0].querySelector("time")).toHaveAttribute("datetime", newest.deliveredAt);
+    expect(entries[1]).toHaveTextContent("Přečteno");
+    expect(within(preview).getByRole("link", { name: "Všechna oznámení" })).toHaveAttribute("href", "/notifications");
+    expect(mock.history.get.find(({ url }) => url === "/notifications")?.params).toEqual({ page: 0, size: 5 });
+    expect(screen.queryByRole("heading", { name: "Zkratky" })).not.toBeInTheDocument();
+  });
+
+  it("po přihlášení používá pouze povolené místní cíle", () => {
+    const origin = "https://club.example.test";
+    expect(loginDestination("/calendar?month=2026-12#termin", origin)).toBe("/calendar?month=2026-12#termin");
+    expect(loginDestination("https://elsewhere.example.test/profile", origin)).toBe("/dashboard");
+    expect(loginDestination("/login?next=/teams", origin)).toBe("/dashboard");
   });
 });

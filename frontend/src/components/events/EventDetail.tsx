@@ -183,9 +183,11 @@ function ParticipantsTable({ event, participants, teams, admin, now, busy, run, 
       if (field === "nomination") return nominate;
       if (field === "attendance") return attendance;
       return field === "player" && (availability || nominate || attendance || change);
-    }, render: (p, close) => p ?
-      <ParticipantEditor key={p.version} event={event} p={p} admin={admin} now={now} busy={busy} run={run} close={close} /> :
-      canAdd && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={run} close={close} /> }}
+    }, render: (p, close) => {
+      const saveAndClose: Run = (operation, message) => run(async () => { await operation(); close(); }, message);
+      return p ? <ParticipantEditor key={p.version} event={event} p={p} admin={admin} now={now} busy={busy} run={saveAndClose} close={close} />
+        : canAdd && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={saveAndClose} close={close} />;
+    } }}
   />;
 }
 
@@ -211,11 +213,14 @@ function PublishMatchForm({ event, teams, busy, run }: { event: ClubEvent; teams
   </form>}</ResourceView>;
 }
 
-function EventContent({ details, reload, admin }: { details: EventDetails; reload: (message?: string) => void; admin: boolean }) {
+function EventContent({ details, reload, admin, refreshing }: {
+  details: EventDetails; reload: (message?: string) => void; admin: boolean; refreshing: boolean;
+}) {
   const router = useRouter();
   const { event, teams, match, participants } = details;
   const { schedule } = event;
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = saving || refreshing;
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
   const [cancellingLate, setCancellingLate] = useState(false);
@@ -229,17 +234,18 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
   const draft = event.status === "DRAFT";
   const canEdit = event.canManage && (draft || (published && !started));
   const pendingNomination = participants.some((p) => !p.withdrawn && p.nomination !== p.publishedNomination);
+  const participationVersion = match ? participants.map(({ playerId, version }) => `${playerId}:${version}`).join(",") : "";
   const run: Run = async (operation, text) => {
-    setBusy(true); setError("");
+    setSaving(true); setError("");
     try { await operation(); reload(text); }
     catch (failure) { setError(eventError(failure)); }
-    finally { setBusy(false); }
+    finally { setSaving(false); }
   };
   const discard = async () => {
     if (!window.confirm("Zahodit koncept akce?")) return;
-    setBusy(true); setError("");
+    setSaving(true); setError("");
     try { await discardEventDraft(event.id, event.version); router.push("/calendar"); }
-    catch (failure) { setError(eventError(failure)); setBusy(false); }
+    catch (failure) { setError(eventError(failure)); setSaving(false); }
   };
   const action = (name: Parameters<typeof eventAction>[1], text: string) => void run(() => eventAction(event.id, name, event.version), text);
   return <>
@@ -275,7 +281,7 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
     {published && started && event.canManage && cancellingLate && <form className="detail-card club-form" onSubmit={(submission) => {
       submission.preventDefault();
       const reason = String(new FormData(submission.currentTarget).get("reason") ?? "").trim();
-      void run(() => cancelEvent(event.id, event.version, reason), "Akce byla zrušena a účastníci dostali oznámení.");
+      void run(async () => { await cancelEvent(event.id, event.version, reason); setCancellingLate(false); }, "Akce byla zrušena a účastníci dostali oznámení.");
     }}>
       <p>Označte akci za neodehranou pouze tehdy, když se skutečně nekonala.</p>
       <ReasonField label="Důvod zrušení akce" disabled={busy} />
@@ -283,7 +289,8 @@ function EventContent({ details, reload, admin }: { details: EventDetails; reloa
     </form>}
     {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary><EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} /></details>}
     {error && <ErrorNotice message={error} action={<button className="text-button" type="button" onClick={() => reload()}>Obnovit údaje</button>} />}
-    {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match} onChange={reload} />}
+    {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
+      participationVersion={participationVersion} onChange={reload} />}
     {event.type === "TRAINING" && event.canManage && (published || event.status === "COMPLETED") &&
       <section className="detail-card" aria-labelledby="training-attendance-title">
         <h2 id="training-attendance-title">{started ? "Docházka na trénink" : "Odpovědi na trénink"}</h2>
@@ -302,9 +309,11 @@ export function EventDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const notify = useSaveNotice();
   const load = useCallback(() => getEvent(id), [id]);
-  const state = useResource(load, user?.id);
+  const state = useResource(load, user?.id, true);
   return <section className="club-page event-page">
     <Link className="back-link" href="/calendar">← Kalendář</Link>
-    <ResourceView {...state}>{(details) => <EventContent details={details} reload={(message) => { if (message) notify(message); state.reload(); }} admin={user?.role === "ADMIN"} />}</ResourceView>
+    <ResourceView {...state}>{(details) => <EventContent details={details}
+      refreshing={state.resource.state === "ready" && state.resource.refreshing === true}
+      reload={(message) => { if (message) notify(message); state.reload(); }} admin={user?.role === "ADMIN"} />}</ResourceView>
   </section>;
 }

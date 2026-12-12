@@ -53,6 +53,31 @@
 .dashboard-banner .button { border-color: var(--accent); background: var(--accent); color: var(--nav); }
 .dashboard-banner .button:hover:not(:disabled) { background: white; border-color: white; color: var(--nav); }
 .dashboard-grid > section > h2 { margin-bottom: .8rem; }
+.notice-preview { gap: 0; margin-top: .5rem; }
+.notice-preview .notice { padding: .8rem 0; border-top: 1px solid var(--line); }
+.notice-preview .notice-unread { border-left: 0; }
+.notice-preview .notice h3 { margin: .25rem 0; font-size: 1rem; }
+.notice-preview .notice-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.notice-unread-label { font-weight: 700; }
+.profile-actions { margin-top: 1.25rem; }
+.help-layout { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); gap: 1.25rem; align-items: start; }
+.help-contents { position: sticky; top: 1rem; }
+.help-contents ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+.help-contents a { display: block; padding-block: .4rem; }
+.help-chapter { scroll-margin-block-start: 5rem; }
+.help-chapter ol { padding-inline-start: 1.4rem; margin-block-end: 0; }
+.help-chapter li + li { margin-block-start: .65rem; }
+.help-chapter details { padding-block: .7rem; border-bottom: 1px solid var(--line); }
+.help-chapter details:last-child { border-bottom: 0; }
+@media (max-width: 760px) {
+  .help-layout { grid-template-columns: minmax(0, 1fr); }
+  .help-contents { position: static; }
+}
 .training-dashboard { grid-column: 1 / -1; min-width: 0; }
 .training-select { max-width: 36rem; }
 .training-select select { width: 100%; }

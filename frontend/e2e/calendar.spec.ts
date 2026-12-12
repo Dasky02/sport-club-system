@@ -118,17 +118,20 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   const month = clubDateKey(startsAt).slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   const event = page.getByRole("link", { name: /Večerní trénink/ });
-  await expect(event).toBeVisible();
+  await expect(event.first()).toBeVisible();
   await page.getByLabel("Typ akce").selectOption("MATCH");
   await expect(page).toHaveURL(/type=MATCH/);
   await expect(event).toHaveCount(0);
   await page.goBack();
-  await expect(event).toBeVisible();
+  await expect(event.first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("calendar.png"), fullPage: true });
 
   await page.goto("/dashboard");
-  await expect(page.getByRole("main").getByRole("link", { name: /Večerní trénink/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nejbližší akce" }).getByRole("link", { name: /Večerní trénink/ })).toBeVisible();
+  const notices = page.getByRole("region", { name: "Poslední oznámení" });
+  await expect(notices.getByRole("listitem").first()).toContainText("Večerní trénink");
+  await expect(notices.getByRole("listitem").first()).toContainText("Nepřečteno");
   const attendance = page.getByRole("region", { name: "Účast na tréninku" });
   const replyCounts = attendance.locator("dl > div");
   await expect(replyCounts.filter({ hasText: /^Přijdou/ })).toHaveText("Přijdou1");
@@ -136,7 +139,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(attendance.getByRole("figure")).toBeVisible();
   await expect(attendance.getByRole("link", { name: /Detail tréninku/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
-  await page.getByRole("main").getByRole("link", { name: /Oznámení/ }).click();
+  await notices.getByRole("link", { name: "Všechna oznámení" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 1")).toBeVisible();
   await page.getByRole("button", { name: "Označit jako přečtené" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 0")).toBeVisible();

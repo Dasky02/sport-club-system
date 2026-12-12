@@ -132,26 +132,29 @@ function DraftForm({ history, match, busy, run, eventId }: {
   </form>;
 }
 
-function ResultPanel({ id, history, match, page, changePage, refresh, onChange }: {
+function ResultPanel({ id, history, match, page, changePage, refresh, onChange, refreshing }: {
   id: string; history: ResultHistory; match: MatchDetails; page: number; changePage: (page: number) => void;
   refresh: () => void; onChange: (message: string) => void;
+  refreshing: boolean;
 }) {
   const { active, draft, matchVersion, latestFinalRevisionId } = history;
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = saving || refreshing;
   const [error, setError] = useState("");
   const [annulReason, setAnnulReason] = useState("");
   const run: Run = async (action, message) => {
-    setBusy(true);
+    setSaving(true);
     setError("");
     try {
       await action();
+      refresh();
       onChange(message);
     } catch (failure) {
       setError(failure instanceof ApiError
         ? failure.body?.fieldErrors?.[0]?.message ?? failure.body?.message ?? "Výsledek se nepodařilo uložit."
         : "Výsledek se nepodařilo uložit.");
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
@@ -200,14 +203,18 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange }
   </>;
 }
 
-export function MatchResults({ id, match, onChange }: { id: string; match: MatchDetails; onChange: (message: string) => void }) {
+export function MatchResults({ id, match, participationVersion, onChange }: {
+  id: string; match: MatchDetails; participationVersion: string; onChange: (message: string) => void;
+}) {
   const [page, setPage] = useState(0);
   const load = useCallback(() => getMatchResults(id, page), [id, page]);
-  const state = useResource(load);
+  const state = useResource(load, participationVersion, true);
   return <section id="vysledek" className="detail-card match-results">
     <h2>Výsledek zápasu</h2>
     <ResourceView {...state}>{(history) =>
-      <ResultPanel id={id} history={history} match={match} page={page} changePage={setPage} refresh={state.reload} onChange={onChange} />}
+      <ResultPanel key={history.matchVersion ?? "result"} id={id} history={history} match={match} page={page}
+        refreshing={state.resource.state === "ready" && state.resource.refreshing === true}
+        changePage={setPage} refresh={state.reload} onChange={onChange} />}
     </ResourceView>
   </section>;
 }

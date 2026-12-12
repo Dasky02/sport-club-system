@@ -29,6 +29,8 @@ Override zabuduje `https://PUBLIC_HOST/api` do frontendu, nastaví přesný CORS
 
 4. Ověřte HTTPS redirect, platnost certifikátu a `/api/actuator/health`. V prohlížeči projděte registraci/login/refresh/logout; cookie musí být HttpOnly, Secure, SameSite=Lax a Path=/api. Chybný CSRF nebo cizí origin musí selhat. Lokální integrační testy nenahrazují tento produkční smoke test.
 
+Next.js přidává dokumentům `Cache-Control: private, no-store` a vlastní `Content-Security-Policy`. Produkční skripty spuštěné při vykreslení dokumentu používají nonce vytvořený pro konkrétní požadavek. CSP zakazuje vkládání portálu do rámců, omezuje síťová připojení na stejný origin a nakonfigurované API a kvůli komponentám MUI povoluje inline styly. Caddy nad HTTPS přidává HSTS. Při kontrole nasazení ověřte, že dopředná proxy zachová CSP i cache hlavičky a statické soubory mají své vlastní cache hlavičky.
+
 Samotná registrace poskytuje USER/STANDARD/PENDING. P1–P3 mají setup, sporty, sezóny, týmy, hráče/členství a ověřené účty/role/rodiče s omezeným CHILD loginem. První heslo ADMIN předává soukromě oprávněné osobě, u dítěte ověřenému rodiči; obnovu hesla po ověření poskytuje správce v přístupových účtech. Odůvodnění security změn neobsahují hesla nebo osobní údaje. Předběžný CHILD zákaz finančních a notifikačních cest není funkční finanční agenda; události, výsledky/statistiky, příspěvky, schránka a komunikace ještě implementované nejsou. Tento rozsah není dokončený klubový provoz. Dev ani produkce nemá účet s výchozím heslem. Dokumenty podmínek a soukromí v informačním API jsou pracovní texty skeletonu, před ostrým provozem je doplní provozovatel.
 
 ## Obnova přístupu jediného správce

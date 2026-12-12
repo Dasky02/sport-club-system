@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ApiError } from "@/api/api";
+import { mapErrorToMessage } from "@/api/errorMapper";
 import { ResourceError } from "../ResourceError";
 import { ClubIcon } from "../ClubIcon";
+import { ErrorNotice } from "../SaveNotice";
 import type { PageResponse } from "@/api/types";
 
-export type Resource<T> = { state: "loading" } | { state: "ready"; data: T } | { state: "error"; error: unknown };
+export type Resource<T> =
+  | { state: "loading" }
+  | { state: "ready"; data: T; refreshing?: boolean; refreshError?: unknown }
+  | { state: "error"; error: unknown };
 
 export function useResource<T>(load: () => Promise<T>, scope: unknown = null, retainOnReload = false) {
   const [revision, setRevision] = useState(0);
@@ -16,25 +22,41 @@ export function useResource<T>(load: () => Promise<T>, scope: unknown = null, re
     let active = true;
     void load().then(
       (data) => { if (active && ticket === sequence.current) setStored({ load, scope, resource: { state: "ready", data } }); },
-      (error: unknown) => { if (active && ticket === sequence.current) setStored({ load, scope, resource: { state: "error", error } }); },
+      (error: unknown) => {
+        if (!active || ticket !== sequence.current) return;
+        const accessChanged = error instanceof ApiError && [401, 403, 404].includes(error.status);
+        setStored((current) => retainOnReload && !accessChanged && current.load === load && current.scope === scope && current.resource.state === "ready"
+          ? { load, scope, resource: { state: "ready", data: current.resource.data, refreshError: error } }
+          : { load, scope, resource: { state: "error", error } });
+      },
     );
     return () => { active = false; };
-  }, [load, revision, scope]);
+  }, [load, revision, scope, retainOnReload]);
   const reload = useCallback(() => {
     sequence.current += 1;
     setStored((current) => retainOnReload && current.load === load && current.scope === scope && current.resource.state === "ready"
-      ? current
+      ? { load, scope, resource: { state: "ready", data: current.resource.data, refreshing: true } }
       : { load, scope, resource: { state: "loading" } });
     setRevision((value) => value + 1);
   }, [load, scope, retainOnReload]);
+  const update = useCallback((apply: (data: T) => T) => {
+    setStored((current) => current.load === load && current.scope === scope && current.resource.state === "ready"
+      ? { load, scope, resource: { ...current.resource, data: apply(current.resource.data) } }
+      : current);
+  }, [load, scope]);
   const resource: Resource<T> = stored.load === load && stored.scope === scope ? stored.resource : { state: "loading" };
-  return { resource, reload };
+  return { resource, reload, update };
 }
 
 export function ResourceView<T>({ resource, reload, children }: { resource: Resource<T>; reload: () => void; children: (data: T) => ReactNode }) {
   if (resource.state === "loading") return <p className="resource-loading" role="status">Načítám data…</p>;
   if (resource.state === "error") return <ResourceError error={resource.error} onRetry={reload} />;
-  return children(resource.data);
+  return <>
+    {children(resource.data)}
+    {resource.refreshError != null && <ErrorNotice occurrence={resource.refreshError}
+      message={`Údaje se nepodařilo obnovit. ${mapErrorToMessage(resource.refreshError)}`}
+      action={<button className="text-button" type="button" onClick={reload}>Zkusit znovu</button>} />}
+  </>;
 }
 
 const countFormat = new Intl.NumberFormat("cs-CZ");

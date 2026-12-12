@@ -4,11 +4,15 @@
 
 ## Orientace v portálu
 
-Po přihlášení otevřete **Přehled**. S dokončeným profilem uvidíte nejbližší akce a odkazy do částí dostupných vašemu účtu. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
+Po přihlášení otevřete **Přehled**. S dokončeným profilem uvidíte poslední oznámení a nejbližší akce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
 **Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. Správce otevře jednotlivé oblasti přes **Administraci**.
 
 Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Rozpracované údaje se při zavření bez uložení zahodí.
+
+V hlavní navigaci otevřete **Nápověda**. Najdete v ní postupy pro běžný účet, správce, trenéra, hráče, rodiče i dítě. Pokud máte více klubových vazeb, můžete použít všechny odpovídající kapitoly.
+
+**Přehled** zobrazuje pět nejnovějších oznámení z vaší schránky spolu s časem a stavem přečtení. Přes **Všechna oznámení** otevřete celou schránku. Tlačítko **Odhlásit se** je v Přehledu a dole v **Osobních údajích**, včetně stránky pro doplnění profilu.
 
 Osobní údaje hráčů, sporty, sezóny, týmy, členství a názvy soutěží upravujete přímo v tabulce. Klikněte na hodnotu nebo vyberte buňku šipkami a stiskněte **Enter**. **Tab** přesune kurzor dál, **Enter** uloží hodnoty v řádku a **Esc** je vrátí. Kliknutí mimo upravovaný existující řádek změnu také uloží. Nový záznam přidáte tlačítkem v záhlaví tabulky. Rozpracovaný nový řádek uložte výslovně nebo zrušte. Kliknutím na zvýrazněný název otevřete podrobnosti. Formulář pro založení hráče, přiřazení do týmu nebo správu účtu se otevře v panelu vpravo. Na telefonu lze širší tabulku posouvat vodorovně. Tlačítko **?** otevře nápovědu.
 
@@ -46,7 +50,7 @@ Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané h
 
 Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. Veřejnou HTTPS adresu poskytne provozovatel až po skutečném nasazení.
 
-1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Heslo má 6–72 znaků a nejvýše 72 UTF-8 bajtů; diakritika může spotřebovat více bajtů. Registrace vytvoří USER/STANDARD/PENDING, sama nepřihlašuje a nepřiděluje správu klubu.
+1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Použijte nejméně šest znaků. Pokud formulář vyzve ke zkrácení hesla, zkraťte ho v obou polích a odešlete znovu. Potom se přihlaste běžným účtem a dokončete profil.
 2. Přihlaste se na `/login`. **Můj účet** zobrazuje skutečně ověřený účet. Neúplný účet nabídne **Doplnit osobní údaje**.
 3. Pokud vás klub již eviduje, před vytvořením další osoby požádejte ADMIN o ověřené propojení účtu. Shodné jméno nebo e-mail osoby automaticky nespojí. Pokud záznam nemáte, na `/profile` vyplňte **Jméno**, **Příjmení**, případně datum narození, e-mail a telefon; potvrďte **Uložit osobní údaje**. Jméno i příjmení mají nejvýše 100 znaků, datum nesmí být v budoucnosti.
 4. Po potvrzení **Váš profil je dokončený.** se zobrazí vlastní údaje ke čtení. Jejich opravu provádí ADMIN po ověření. Dokončení osoby samo nevytváří hráčský profil, týmové členství ani rodičovskou vazbu.
@@ -113,7 +117,7 @@ Soupiska obsahuje jména a intervaly, bez kontaktů, data narození a financí. 
 
 ## Hráč: vlastní profil a historie — dostupné
 
-Přihlášený hráč je účet propojený přes stejnou osobu s vlastním hráčským profilem. Registrace samotná toto propojení nevytváří. Na dashboardu otevřete **Můj hráčský profil** nebo **Profil a členství**. Vlastní členská historie zůstává dostupná i po přestupu. **Týmy** nabízejí jen dnešní vlastní členství. Opravu údajů a intervalů řeší ADMIN; profil bez účtu lze nadále vést offline.
+Přihlášený hráč je účet propojený přes stejnou osobu s vlastním hráčským profilem. Registrace samotná toto propojení nevytváří. V nabídce účtu otevřete **Profil a členství**. Vlastní členská historie zůstává dostupná i po přestupu. **Týmy** nabízejí jen dnešní vlastní členství. Opravu údajů a intervalů řeší ADMIN; profil bez účtu lze nadále vést offline.
 
 V profilu můžete hledat a řadit **Historii členství** podle týmu, sportu, sezóny nebo data. Kliknutím na odkaz v názvu dostupného týmu otevřete jeho soupisku. Sportovní statistiky můžete filtrovat podle sezóny.
 
@@ -129,7 +133,7 @@ Po zákazu účtu nebo ztrátě posledního aktivního rodiče se znovu nepřihl
 
 Přihlaste se vlastním povoleným STANDARD účtem na osobě schváleného zástupce. Systémová role PARENT se neuděluje. Dítě vlastní účet mít nemusí.
 
-1. V navigaci nebo dashboardu otevřete **Moje děti** (`/my-children`). Seznam i počty obsahují jen schválené děti této osoby; při přímém otevření bez vazeb je seznam prázdný. Chybějící dítě řešte s ADMIN, dosazení cizího ID právo nezaloží.
+1. V hlavní navigaci otevřete **Moje děti** (`/my-children`). Seznam obsahuje schválené děti tohoto účtu. Chybějící dítě řešte se správcem klubu.
 2. U konkrétního dítěte otevřete **Profil dítěte**. Uvidíte základní jméno a **Historie členství**, bez kontaktů, data narození nebo finančních údajů.
 3. **Zobrazit tým** je dostupné pro dnešní oprávněný sezónní tým. V **Týmy** vidíte sjednocení dnešních týmů schválených dětí, případně vlastních a trenérských přiřazení. Minulá historie dítěte sama nedává dnešní týmový přístup. Obecný profil cizího spoluhráče může server odmítnout, i když vidíte jeho jméno na soupisce dítěte.
 4. Odvolání vztahu odstraní další přístup k tomuto dítěti; jiné platné děti a oprávnění zůstanou. Dvěma rodičům se práva vyhodnocují samostatně. CHILD účet rodičovský přehled nemá.

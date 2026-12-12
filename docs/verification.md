@@ -1,5 +1,12 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Frontendové issues #39, #40, #42, #45, #46 a #47
+
+- Produkční Linuxový obraz Next.js 16.5.1 prošel čistou instalací npm a sestavením. Audit všech zamčených závislostí hlásil 0 nálezů ve Windows i v Linuxovém buildu. Vitest ověřil **125 testů** včetně limitu hesla s diakritikou, pořadí oznámení, odhlášení u obou stavů profilu a okamžité aktualizace účtu při pomalém načítání seznamu.
+- V izolované sestavě Caddy, Next.js, Spring a PostgreSQL ověřil Node certifikát vůči testovací CA a přítomnost HSTS. Kompilované klientské soubory prošly kontrolou vůči jednorázovým hodnotám pro databázi a nastavení klubu.
+- Chromium na skutečném HTTPS ověřilo nápovědu, bezpečné vykreslení textu, čerstvé CSRF u přihlášení a doplnění profilu, HttpOnly a Secure cookie, zákaz rámců, samostatný nonce pro každý dokument a `no-store` u dokumentu i profilu z API. Odhlášení ve druhé záložce odstranilo předchozí údaje i z první. Ověřený běžný účet dostal 403 u správy účtů. Po skutečném vypršení minutové relace dostal prohlížeč 401 a ani historie navigace neobnovila profil předchozí relace.
+- ESLint, TypeScript, produkční build a kontrola tří konfigurací Compose prošly. Izolované průchody Playwright ověřily přehled oznámení z kalendáře, výběr hráče ve statistikách po uložení docházky a zachování dokumentu a posunu po správní změně účtu. Prošly také mobilní průchody soutěžemi včetně souběžné úpravy pravidel, členstvím a úhradami a desktopové týmové zprávy.
+
 ## 12. 12. 2026 — Klubový přehled, profily a správa v tabulkách
 
 - Po začlenění `bc52332` prošlo backendové Maven `verify` s Java 17 a izolovaným PostgreSQL 16. Prošlo **203 testů** a sestavení JAR.

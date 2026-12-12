@@ -18,6 +18,7 @@ const paths = {
   refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",
   send: "m3 4 18 8-18 8 4-8-4-8Zm4 8h14",
   back: "m12 6-6 6 6 6m-6-6h14",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-13-3a3 3 0 1 1 4.7 2.5c-1.1.7-1.7 1.4-1.7 2.5m0 3h.01",
 } as const;
 
 export type ClubIconName = keyof typeof paths;

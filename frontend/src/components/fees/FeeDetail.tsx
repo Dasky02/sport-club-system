@@ -99,8 +99,8 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
 export function FeeDetail({ id, administrator = false }: { id: string; administrator?: boolean }) {
   const { user } = useAuth();
   const load = useCallback(() => getFee(id), [id]);
-  const result = useResource(load, user?.id);
+  const result = useResource(load, user?.id, true);
   return <section className="club-page">
-    <ResourceView {...result}>{(detail) => <FeeContent detail={detail} administrator={administrator} reload={result.reload} />}</ResourceView>
+    <ResourceView {...result}>{(detail) => <FeeContent key={detail.assessment.version} detail={detail} administrator={administrator} reload={result.reload} />}</ResourceView>
   </section>;
 }

@@ -9,6 +9,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "true",
+    launchOptions: process.env.E2E_TLS_SPKI ? { args: [`--ignore-certificate-errors-spki-list=${process.env.E2E_TLS_SPKI}`] } : undefined,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

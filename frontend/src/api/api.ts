@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import type {
   ApiErrorBody,
   CsrfResponse,
@@ -55,10 +55,34 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
+let sessionGeneration = 0;
+const requestGenerations = new WeakMap<InternalAxiosRequestConfig, number>();
+const sessionExpired = new Set<() => void>();
+
+export function advanceSessionGeneration() {
+  sessionGeneration += 1;
+}
+
+export function subscribeToSessionExpiry(listener: () => void) {
+  sessionExpired.add(listener);
+  return () => { sessionExpired.delete(listener); };
+}
+
+apiClient.interceptors.request.use((config) => {
+  requestGenerations.set(config, sessionGeneration);
+  return config;
+}, undefined, { synchronous: true });
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<unknown>) => {
     if (error.response) {
+      const request = error.config;
+      if (error.response.status === 401 && request && !request.url?.startsWith("/auth/")
+        && requestGenerations.get(request) === sessionGeneration) {
+        advanceSessionGeneration();
+        sessionExpired.forEach((listener) => listener());
+      }
       const body = parseApiErrorBody(error.response.data);
       return Promise.reject(new ApiError(
         error.response.status,

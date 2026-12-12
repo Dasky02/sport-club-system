@@ -4,6 +4,7 @@ import Snackbar from "@mui/material/Snackbar";
 import Link, { type LinkProps } from "next/link";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { ClubIcon } from "./ClubIcon";
+import { useAuth } from "@/context/AuthContext";
 
 type NoticeAction = { label: string; href: LinkProps["href"] };
 type Notify = (message: string, action?: NoticeAction) => void;
@@ -50,6 +51,11 @@ export function SaveNoticeProvider({ children }: { children: ReactNode }) {
         ? <a href={action.href} onClick={dismiss}>{action.label}</a>
         : <Link href={action.href} onClick={dismiss}>{action.label}</Link>)} />}
   </SaveNoticeContext.Provider>;
+}
+
+export function SessionNoticeProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <SaveNoticeProvider key={user?.id}>{children}</SaveNoticeProvider>;
 }
 
 export function useSaveNotice(): Notify {

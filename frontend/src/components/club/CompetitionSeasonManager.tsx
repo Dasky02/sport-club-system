@@ -109,7 +109,7 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
     </div></>;
 }
 function Content({ id }: { id: string }) {
-  const load = useCallback(() => getCompetitionSeason(id), [id]); const detail = useResource(load);
+  const load = useCallback(() => getCompetitionSeason(id), [id]); const detail = useResource(load, null, true);
   return <section className="club-page"><ResourceView resource={detail.resource} reload={detail.reload}>{(data) => <Detail key={`${data.season.id}:${data.season.version}`} detail={data} reload={detail.reload} />}</ResourceView></section>;
 }
 export function CompetitionSeasonManager({ id }: { id: string }) { return <AccessGate completeProfile capability="MANAGE_CLUB"><Content id={id} /></AccessGate>; }

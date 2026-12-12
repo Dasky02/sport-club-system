@@ -11,41 +11,43 @@ import { useSaveNotice } from "../SaveNotice";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable } from "./DataTable";
 import { FormField } from "../FormField";
+import { passwordLengthError, passwordLengthHint } from "../passwordLength";
 import { FormError, PersonFields, personFromForm, ReasonField, SelectField } from "./Fields";
 import { ResourceView, useResource } from "./Resource";
 
-function NewPerson({ saved, close }: { saved: () => void; close: () => void }) {
+function NewPerson({ saved, close }: { saved: (person: PersonResponse) => void; close: () => void }) {
   const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null); const [errors, setErrors] = useState<Record<string, string>>({});
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = event.currentTarget; const body = personFromForm(new FormData(form));
     setPending(true); setError(null); setErrors({});
-    try { await createPerson(body); form.reset(); saved(); }
+    try { const person = await createPerson(body); form.reset(); saved(person); }
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["firstName", "lastName", "birthDate", "email", "phone"])); }
     finally { setPending(false); }
   };
   return <form className="detail-card club-form" aria-label="Nová osoba pro účet" onSubmit={submit} aria-busy={pending}><PersonFields disabled={pending} errors={errors} /><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit osobu"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></form>;
 }
 
-function NewAccount({ persons, saved, close }: { persons: PersonResponse[]; saved: () => void; close: () => void }) {
+function NewAccount({ persons, saved, close }: { persons: PersonResponse[]; saved: (account: AdminAccount) => void; close: () => void }) {
   const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null); const [errors, setErrors] = useState<Record<string, string>>({});
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); const password = String(data.get("password") ?? "");
+    const message = passwordLengthError(password);
+    if (message) { setError(null); setErrors({ password: message }); return; }
     const passwordInput = form.elements.namedItem("password"); if (passwordInput instanceof HTMLInputElement) passwordInput.value = "";
-    if (new TextEncoder().encode(password).length > 72) { setErrors({ password: "Heslo může mít nejvýše 72 bajtů." }); return; }
     setPending(true); setError(null); setErrors({});
-    try { await createAccount({ personId: String(data.get("personId") ?? ""), username: String(data.get("username") ?? "").trim(), password, accountType: String(data.get("accountType")) as AccountType }); form.reset(); saved(); }
+    try { const account = await createAccount({ personId: String(data.get("personId") ?? ""), username: String(data.get("username") ?? "").trim(), password, accountType: String(data.get("accountType")) as AccountType }); form.reset(); saved(account); }
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["personId", "username", "password", "accountType"])); }
     finally { const input = form.elements.namedItem("password"); if (input instanceof HTMLInputElement) input.value = ""; setPending(false); }
   };
-  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending} error={errors.personId}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} maxLength={72} required disabled={pending} error={errors.password} hint="Předejte soukromě oprávněné osobě; u dětského účtu ověřenému rodiči. Heslo se po odeslání vymaže z formuláře." /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending} error={errors.accountType} hint="Dětský účet vzniká zakázaný. Aktivujte jej po vytvoření hráčského profilu a schválení aktivního rodiče."><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></form>;
+  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending} error={errors.personId}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={errors.password} hint={`${passwordLengthHint} Heslo předejte soukromě oprávněné osobě nebo ověřenému rodiči.`} /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending} error={errors.accountType} hint="Dětský účet vzniká zakázaný. Aktivujte jej po vytvoření hráčského profilu a schválení aktivního rodiče."><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></form>;
 }
 
-function AccountEditor({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: () => void }) {
+function AccountEditor({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: (account: AdminAccount) => void }) {
   const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null);
   const [passwordError, setPasswordError] = useState("");
-  const [confirmation, setConfirmation] = useState<{ title: string; description: string; action: () => Promise<unknown> } | null>(null);
-  const run = async (action: () => Promise<unknown>) => { setPending(true); setError(null); setConfirmation(null); try { await action(); saved(); } catch (caught) { setError(caught); } finally { setPending(false); } };
-  const submit = (event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<unknown>) => { event.preventDefault(); const data = new FormData(event.currentTarget); void run(() => action(data)); };
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; action: () => Promise<AdminAccount | void> } | null>(null);
+  const run = async (action: () => Promise<AdminAccount | void>) => { setPending(true); setError(null); setConfirmation(null); try { saved((await action()) ?? account); } catch (caught) { setError(caught); } finally { setPending(false); } };
+  const submit = (event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<AdminAccount>) => { event.preventDefault(); const data = new FormData(event.currentTarget); void run(() => action(data)); };
   const confirmType = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const data = new FormData(event.currentTarget); const type = String(data.get("accountType")) as AccountType; const reason = String(data.get("reason") ?? "").trim();
     setConfirmation({ title: "Potvrdit změnu typu účtu", description: "Změna typu odvolá dosavadní přihlášení. Účet zůstane zakázaný a jeho přístup bude nutné samostatně povolit nebo aktivovat. Historie hráče zůstane zachována.", action: () => setAccountType(account.id, type, reason) });
@@ -60,14 +62,12 @@ function AccountEditor({ account, persons, saved }: { account: AdminAccount; per
     const form = event.currentTarget;
     const values = new FormData(form);
     const password = String(values.get("newPassword") ?? "");
+    const message = password.trim() ? passwordLengthError(password) : "Zadejte neprázdné heslo.";
+    setPasswordError(message ?? "");
+    setError(null);
+    if (message) return;
     const input = form.elements.namedItem("newPassword");
     if (input instanceof HTMLInputElement) input.value = "";
-    setPasswordError("");
-    setError(null);
-    if (!password.trim() || new TextEncoder().encode(password).length > 72) {
-      setPasswordError("Zadejte neprázdné heslo o délce nejvýše 72 bajtů.");
-      return;
-    }
     void run(() => resetAccountPassword(account.id, password, String(values.get("reason") ?? "").trim()));
   }
 
@@ -96,7 +96,7 @@ function AccountEditor({ account, persons, saved }: { account: AdminAccount; per
       <summary>Obnovit heslo</summary>
       <form className="club-form" aria-label={`Obnova hesla pro ${account.username}`} onSubmit={resetPassword}>
         <p className="field-hint">Ověřte identitu člena a nové heslo předejte soukromě. Tato změna ukončí jeho dosavadní přihlášení.</p>
-        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} maxLength={72} required disabled={pending} error={passwordError} />
+        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={passwordError} hint={passwordLengthHint} />
         <ReasonField label="Odůvodnění obnovy hesla" disabled={pending} />
         <button className="button button-secondary button-small" disabled={pending}>Nastavit nové heslo</button>
       </form>
@@ -119,8 +119,24 @@ const createdDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", time
 function AccountsContent() {
   const { user, context, refreshUser } = useAuth();
   const notify = useSaveNotice();
-  const { resource, reload } = useResource(loadAccounts, context, true);
-  const saved = (changedUserId?: string) => { notify("Správa osob a účtů byla uložena."); reload(); if (changedUserId === user?.id) void refreshUser(); };
+  const { resource, reload, update } = useResource(loadAccounts, context, true);
+
+  function saveAccount(account: AdminAccount) {
+    update((data) => ({
+      accounts: data.accounts.some(({ id }) => id === account.id)
+        ? data.accounts.map((row) => row.id === account.id ? account : row)
+        : [...data.accounts, account],
+      persons: data.persons.filter(({ id }) => id !== account.personId),
+    }));
+    notify("Účet byl uložen.");
+    if (account.id === user?.id) void refreshUser();
+    else reload();
+  }
+
+  function savePerson(person: PersonResponse) {
+    update((data) => ({ ...data, persons: [...data.persons, person] }));
+    notify("Osoba byla vytvořena.");
+  }
   return <section className="club-page">
     <AdminPageHeader title="Správa přístupových účtů" />
     <ResourceView resource={resource} reload={reload}>{({ accounts, persons }) => <div className="club-stack">
@@ -143,8 +159,8 @@ function AccountsContent() {
         ]}
         detail={{ panelTitle: (account) => account ? `Přístupový účet · ${account.username}` : "Nový přístupový účet",
           canOpen: (_account, field) => field === "username", render: (account, close) => account ?
-          <AccountEditor account={account} persons={persons} saved={() => { close(); saved(account.id); }} /> :
-          <NewAccount persons={persons} saved={() => { close(); saved(); }} close={close} /> }}
+          <AccountEditor account={account} persons={persons} saved={(updated) => { close(); saveAccount(updated); }} /> :
+          <NewAccount persons={persons} saved={(created) => { close(); saveAccount(created); }} close={close} /> }}
       />
       <DataTable title="Osoby bez účtu" rows={persons} empty="Před přidáním účtu založte nebo vyberte ověřenou osobu."
         create={{ id: "nova-osoba", label: "Přidat osobu" }}
@@ -152,7 +168,7 @@ function AccountsContent() {
           { id: "person", label: "Osoba", value: (person) => `${person.firstName} ${person.lastName}` },
           { id: "birthDate", label: "Datum narození", value: (person) => person.birthDate ?? "—" },
         ]}
-        detail={{ panelTitle: () => "Nová osoba pro účet", render: (_person, close) => <NewPerson saved={() => { close(); saved(); }} close={close} /> }}
+        detail={{ panelTitle: () => "Nová osoba pro účet", render: (_person, close) => <NewPerson saved={(created) => { close(); savePerson(created); }} close={close} /> }}
       />
     </div>}</ResourceView>
   </section>;
