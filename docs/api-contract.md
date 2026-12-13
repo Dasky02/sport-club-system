@@ -17,7 +17,7 @@ Všechny cesty jsou relativní k `/api`: `/auth/me` znamená `/api/auth/me`. Bro
 | `GET /info/release-notes`, `/info/terms-of-service`, `/info/privacy-policy` | 200 `{content}` |
 | `GET /actuator/health` | Minimální veřejný health |
 
-Username má 3–50 znaků, heslo 6–72 znaků a současně nejvýše 72 UTF-8 bajtů. Request neuděluje role, typ účtu ani person ID. P1 UserResponse obsahuje explicitně nullable personId a nikdy hash, legacy_role nebo setup token:
+Username má 3–50 znaků, nové heslo alespoň 6 Unicode znaků a nejvýše 72 UTF-8 bajtů. Přihlášení přijímá i dříve uložená hesla, která splňovala původní minimum počítané v UTF-16. Request neuděluje role, typ účtu ani person ID. P1 UserResponse obsahuje explicitně nullable personId a nikdy hash, legacy_role nebo setup token:
 
 ```json
 {"id":"00000000-0000-0000-0000-000000000001","username":"clen","role":"USER","accountType":"STANDARD","personId":null,"profileState":"PENDING","createdAt":"2026-10-27T10:00:00Z"}
@@ -130,6 +130,8 @@ STANDARD children obsahuje jen vlastní neodvolané vazby `{playerId,displayName
 | ADMIN GET/POST `/teams`; PATCH `/teams/{id}` | GET filtr sportId; POST `{sportId,name,isClubTeam}`, PATCH změněná pole. Response navíc id/sportName. Nový sport musí být aktivní, název 1–120; po prvním TeamSeason sport/typ neměnné. Základní rename nemění sezónní displayName. |
 | GET `/team-seasons?seasonId&sportId`; GET `/team-seasons/{id}` | ADMIN všechny, ostatní pouze dnešní vlastní/trenérské vztahy nebo členství schválených dětí k přesnému team_season. Bez vztahu seznam 403; cizí detail 404. |
 | ADMIN POST `/team-seasons`; PATCH `/team-seasons/{id}` | POST `{teamId,seasonId,displayName}` → 201, PATCH `{displayName}` → 200. Jedinečná dvojice, otevřená sezóna a aktivní sport; identity neměnné. |
+| ADMIN GET `/team-seasons/{id}/rollover-options?on=YYYY-MM-DD` | Náhled klubové soupisky `{sourceOn,players,coaches}` k vybranému dni. Bez `on` se použije poslední den zdrojové sezóny. Nabízí hráče a právě způsobilé trenérské účty se členstvím v tento den. Povolí i archivovaný zdroj. |
+| ADMIN POST `/team-seasons/{id}/rollover` | `{seasonId,sourceOn,displayName,playerIds,coachUserIds}` → 201 s novým TeamSeasonResponse. Cílová otevřená sezóna začíná nejdřív v den konce zdrojové sezóny. Seznamy vyžadují různé způsobilé identifikátory z náhledu a mohou být prázdné. V jedné transakci vytvoří sezónní tým a vybraná členství od začátku cílové sezóny do jejího konce. Opakování do stejné sezóny vrací 409. |
 | GET `/team-seasons/{id}/players?on=YYYY-MM-DD` | Minimální roster `{playerId,firstName,lastName,membershipId,validFrom,validTo}`. Žádné personId, kontakty či datum narození ani pro ADMIN. on výchozí dnešek Europe/Prague, jiné datum jen ADMIN. |
 | ADMIN GET/POST `/persons`; GET/PUT `/persons/{id}` | P1 PersonRequest/Response. PUT nahrazuje všechna osobní pole; datum narození nelze vymazat u osoby s hráčem. Identity se nepřepojují. |
 | ADMIN GET/POST `/players` | Response seznamu/vytvoření `{id,personId,firstName,lastName,birthDate}`. POST právě jedna varianta `{personId}` nebo `{person:{firstName,lastName,birthDate,email?,phone?}}`; druhá atomicky založí osobu i hráče. DOB povinné, nebudoucí; jedna osoba nejvýše jeden profil. Žádný povinný účet nebo rodič. |
@@ -153,7 +155,7 @@ Všechny cesty v této tabulce kromě GET `/me/children` a GET `/me/children/{pl
 | Metoda/cesta | Payload, výsledek a podmínky |
 | --- | --- |
 | GET `/admin/users`, GET `/admin/users/{id}` | Page AccountResponse nebo detail; žádná hesla ani libovolné přepínání cílové osoby |
-| POST `/admin/users` | `{personId,username,password,accountType}` → 201 AccountResponse. Existující ověřená osoba bez účtu, username 3–50, heslo 6–72 znaků a nejvýše 72 UTF-8 bajtů. Vždy USER; STANDARD enabled=true, CHILD enabled=false s vlastním hráčským profilem. |
+| POST `/admin/users` | `{personId,username,password,accountType}` → 201 AccountResponse. Existující ověřená osoba bez účtu, username 3–50, nové heslo alespoň 6 Unicode znaků a nejvýše 72 UTF-8 bajtů. Vždy USER; STANDARD enabled=true, CHILD enabled=false s vlastním hráčským profilem. |
 | POST `/admin/users/{id}/person-link` | `{personId,reason}` → 200 AccountResponse. Jen dosud personId=null a osoba bez jiného účtu; zachová UUID, hash a createdAt. Žádné automatické matching jmen nebo přepojení existující identity. |
 | POST `/admin/users/{id}/person-link-request/decline` | `{reason}` → 200 AccountResponse. Zamítne otevřenou žádost. Pole `personLinkRequestState` ve správním výpisu a detailu má `REQUESTED`, `DECLINED` nebo `null`. |
 | PATCH `/admin/users/{id}/role` | `{role,reason}` → 200; ADMIN jen STANDARD, jeho správní činnosti vyžadují dokončenou osobu; CHILD vždy USER |
@@ -189,7 +191,7 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | --- | --- |
 | `/calendar`, `/events/[eventId]` | `GET /events?teamSeasonId&from&to&type&page&size`, `GET /events/{id}`. Interval se překrývá s dobou akce, horní mez je exkluzivní. Časy jsou ISO 8601 s offsetem. |
 | `/calendar/new` | `GET /events/options` pro STANDARD. `POST /events` přijímá `{seasonId,type,teamSeasonIds,schedule,match}` a vrací 201 s detailem. |
-| Úprava a životní cyklus | `PATCH /events/{id} {version,schedule}`, `POST .../publish`, `.../cancel`, `.../complete` s `{version}`. `DELETE /events/{id} {version}` zahodí výhradně koncept a vrací 204. |
+| Úprava a životní cyklus | `PATCH /events/{id} {version,schedule,match?}`, `POST .../publish`, `.../cancel`, `.../complete` s `{version}`. `DELETE /events/{id} {version}` zahodí výhradně koncept a vrací 204. |
 | Neodehraná akce | `POST /events/{id}/cancel {version,reason?}`. Od plánovaného začátku vyžaduje důvod (`409 EVENT_CANCELLATION_REASON_REQUIRED`) a odmítne akci s přítomností, nastoupením nebo uloženou výsledkovou revizí (`409 EVENT_HAS_RECORDED_PROGRESS`). Zrušení zachová historii, zapíše audit a rozešle oznámení. |
 | Dostupnost | `PUT /events/{id}/participants/{playerId}/availability {version,availability,availabilityComment,reason?}`. Hodnoty UNKNOWN/AVAILABLE/UNAVAILABLE. |
 | Nominace | `PUT /events/{id}/nomination {version,entries:[{playerId,version,nomination}]}`, `POST .../nomination/publish {version}`. NOT_SELECTED/SELECTED/RESERVE. |
@@ -198,7 +200,7 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | Hráč na obou soupiskách | Správce zápasu před zveřejněním načte `GET /events/{id}/participant-side-choices`. Položky mají `{playerId,name,teamSeasonIds}`. Při zveřejnění doplní do těla `participantSides:[{playerId,teamSeasonId}]` pro všechny nabídnuté hráče. Chybějící volba vrací `409 MATCH_PARTICIPANT_SIDE_REQUIRED`. |
 | `/notifications` | `GET /notifications?page&size`, `GET /notifications/unread-count`, `GET /notifications/{id}`, `POST /notifications/{id}/read` → 204. |
 
-`schedule` obsahuje `title,description,startsAt,endsAt,location,availabilityDeadline`. `match` je pro MATCH povinný a obsahuje `homeTeamSeasonId,awayTeamSeasonId,matchFormatId,competitionSeasonId`. Pro přátelský zápas je ročník null. Sezóna, typ a strany jsou po vytvoření pevné. Detaily vracejí `{event,teams,match,participants}` a pro zápas odvozené názvy stran, formátu a soutěže. Pro trénink a klubovou akci je třeba alespoň jeden klubový tým.
+`schedule` obsahuje `title,description,startsAt,endsAt,location,availabilityDeadline`. `match` je pro MATCH povinný a obsahuje `homeTeamSeasonId,awayTeamSeasonId,matchFormatId,competitionSeasonId`. Pro přátelský zápas je ročník null. Sezóna a typ jsou po vytvoření pevné. Volitelné pole `match` v PATCH nahradí strany, soutěžní ročník a formát pouze u konceptu zápasu. Vynechání pole ponechá zápasové údaje beze změny. Server ověří právo spravovat dosavadní i nové klubové strany, znovu odvodí klubové týmy a zapíše změny v jedné transakci s verzí akce. Po zveřejnění požadavek s `match` vrátí 409. Detaily vracejí `{event,teams,match,participants}` a pro zápas odvozené názvy stran, formátu a soutěže. Pro trénink a klubovou akci je třeba alespoň jeden klubový tým.
 
 U zápasu backend odvodí `teamSeasonIds` z klubových stran. U soutěžního zápasu odvodí také `match.matchFormatId` z `competitionSeasonId`. Klient může odvozená pole vynechat. Dříve povinné hodnoty lze dál poslat, pokud odpovídají údajům odvozeným serverem. U přátelského zápasu zůstává `match.matchFormatId` povinný. Oprávnění trenéra se ověřuje pro všechny klubové strany. Zápas dvou externích týmů může založit správce.
 

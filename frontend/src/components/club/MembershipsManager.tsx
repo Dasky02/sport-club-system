@@ -1,5 +1,7 @@
 "use client";
 
+import { TeamRollover } from "./TeamRollover";
+
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
@@ -105,6 +107,7 @@ function MembershipContent({ id, playerId, saved, onSaved }: { id: string; playe
       <AdminPageHeader title={team.displayName} />
       <p className="subtle">{team.sportName} · {team.seasonName}</p>
       <div className="record-links"><Link href="/admin/teams">Zpět na správu týmů</Link><Link href={`/teams/${team.id}`}>Zobrazit soupisku</Link></div>
+      {team.isClubTeam && <TeamRollover key={team.id} team={team} />}
       {team.isClubTeam ? <MembershipLists team={team} playerId={saved ? undefined : playerId} onSaved={onSaved} /> :
         <EmptyState>Externí soupeř nemá interní hráčská ani trenérská členství.</EmptyState>}
     </>}</ResourceView>

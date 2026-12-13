@@ -100,6 +100,11 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 - První pokus o `npm test` se ve Windows zastavil při startu Vitest kvůli chybějícímu nativnímu modulu Rolldown. Po spuštění `npm ci --include=optional` přímo pod projektovým Node 24.14.0 se modul nainstaloval a `npm test` prošlo se **113 testy v 15 souborech**, včetně testu opakování zápisu platby po výpadku. `package.json` a `package-lock.json` zůstaly beze změny. Tím je validace P7 uzavřena.
 - Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Databázové kontroly proběhly výhradně v dočasných testovacích kontejnerech.
 
+## 12. 12. 2026 — Tabulkový zápis statistik hráčů
+
+- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
+- Playwright `match-results.spec.ts` prošel na desktopu proti Spring API, produkčnímu Next.js a čerstvé izolované PostgreSQL 16. Ověřil zápis tabulkové hodnoty, potvrzení a opravu výsledku i výsledný statistický souhrn.
+
 ## 10. 12. 2026 — plovoucí chyby při ukládání
 
 - Chromium nad obnoveným izolovaným demem ověřil chybu nahoře uprostřed na šířkách 1280 a 320 px, polohu upravovaného řádku, označení neplatné buňky, zachování rozepsané hodnoty po zavření hlášky a zobrazení chyby při opakovaném pokusu. V bočním panelu ověřil také hlášku při simulovaném konfliktu API. Potvrzení úspěchu se zobrazilo vpravo dole a samo zmizelo.
@@ -187,6 +192,12 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 ## 10. 12. 2026 — Uzavření neodehraných akcí a archivace sezóny
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. Nový HTTP scénář ověřil seznam blokujících akcí, zamítnutí předčasné archivace, důvod a oznámení při pozdním zrušení, ochranu evidované účasti a výsledku i archivaci po uzavření akcí.
+
+## 12. 12. 2026 — Úprava konceptu zápasu
+
+- Cílené Maven `verify` s `EventsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 23 testy. Nové HTTP scénáře kontrolují derivaci formátu, obě sady oprávnění, odmítnutí jiného sportu, souběh se zveřejněním a běžnou změnu termínu po zveřejnění.
+- Prošly lint, typecheck a původních 115 testů Vitest. Po přidání regresního testu formuláře znovu prošel typecheck a cílené dva testy `EventDetail.test.tsx`.
+- Oba nové scénáře změny konceptu prošly také na izolovaném PostgreSQL 16 s migrací V18 z PR #74 přidanou jako samostatná lokace Flyway.
 
 ## 19. 11. 2026 — P5 kalendář, účast a sportovní schránka
 
@@ -310,6 +321,12 @@ Historické ověření E0 z 5. 10. 2026 nad novým samostatným `sport-club-syst
 
 Testcontainers na macOS použil Docker socket `unix://$HOME/.docker/run/docker.sock`; Docker 28.5.1, Compose 2.40.2. Node 24.14.0 je shodný lokálně, v CI i Dockerfile. Není použit žádný produkční default účet.
 
+## 12. 12. 2026 — Soutěžní průchod fotbalu a basketbalu
+
+- Playwright `two-sport-competition-flow.spec.ts` prošel na desktopu i v mobilním rozměru. Každý běh použil vlastní novou PostgreSQL 16, skutečné Spring API a produkční Next.js. Prošly také lint a typecheck.
+- Jeden klub v každém běhu nastavil dva sporty s odlišnými formáty, bodováním a statistikami. Trenér zveřejnil soutěžní zápasy a nominaci, hráč zapsal dostupnost a trenér zapsal nastoupení, potvrdil a opravil výsledek. REST kontroly ověřily přepočet tabulek a hráčských i týmových statistik. Browser zobrazil obě tabulky a hráčské statistiky po archivaci.
+- Reprodukce z `frontend/`: připravte novou izolovanou DB, nastavte `E2E_BASE_URL`, `E2E_API_URL` a shodný soukromý instalační token v backendu a `E2E_SETUP_TOKEN`. Pro desktop spusťte `npm run test:e2e -- two-sport-competition-flow.spec.ts --project=desktop --workers=1`. Pro mobil použijte další čistou DB a nastavte `E2E_SETUP_PROJECT=mobile` i `--project=mobile`.
+
 ## Browserové testy zopakovat
 
 Po `docker compose up --build -d --wait` z kořene:
@@ -342,6 +359,11 @@ Nad výchozím `main` `c0b52d6` byl doplněn [pracovní plán](implementation-pl
 - **PASS:** porovnání migračního plánu s DBML pokrývá všech 38 tabulek právě jednou. Prověřeny závislosti fee tabulek před notifikacemi a dodatečného vytvoření cyklického FK aktivní výsledkové revize. Jde o kontrolu návrhu, nikoli provedenou migraci.
 - **Ověřeno prostředí:** dostupná Java 17.0.15 a Maven Wrapper 3.9.12; výchozí shell má Java 25.0.2, proto je nutná volba JDK 17 pro projekt. Node 24.14.0, npm 11.15.0, Python 3.12.5, běžící Docker daemon 28.5.1. PostgreSQL image nebyla v lokální cache; stav běžící aplikace ani vývojové DB tato kontrola nepotvrzuje.
 - **Neprovedeno v této změně:** nové backend/frontend testy, browserové průchody, audit závislostí, produkční nasazení a restore. Změněna je pouze dokumentace; před prvním implementačním balíčkem se obnoví technický baseline podle pracovního plánu.
+
+## 12. 12. 2026 — Jednotná validace nových hesel (#39)
+
+- Cílené unit a HTTP testy ověřily minimum v Unicode znacích, hranici BCrypt, registraci, založení účtu, reset a lokální obnovu správce. Zahrnují pole chyb, zachování aktivní relace po odmítnutí resetu, zneplatnění po úspěšném resetu a přihlášení s historicky platným heslem. HTTP běželo na Java 17 a izolovaném PostgreSQL 16.
+- Prošly cílené testy obou dotčených formulářů ve Vitest na Node 24.11.0. Předepsaný Node 24.14.0 používá GitHub CI.
 
 ## 10. 12. 2026 — Obnova hesla člena a jediného správce
 
@@ -383,6 +405,11 @@ Pro jiné porty přidejte `E2E_BASE_URL` a `E2E_API_URL`. Token nikdy nepatří 
 
 **Neprovedeno pro P1:** nové sestavení celých Docker images, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore, nový audit závislostí a GitHub CI této lokální větve. Produkční runtime byl ověřen jako sestavený JAR + Next standalone, Compose jako konfigurace. Staré HTTPS ověření E0 zůstává historickým výsledkem. Žádný plánovaný týmový, finanční nebo sportovní výsledkový scénář se tímto neoznačuje za hotový.
 
+
+## 12. 12. 2026 — Převod klubového týmu do nové sezóny
+
+- Cílené Maven `verify` s `TeamsAndMembershipsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 11 testy. Nový průchod ověřuje archivovaný zdroj, filtr intervalů, rozsah ADMIN, odmítnutí duplicit, rollback zápisu členství i opakování.
+- Prošly lint, typecheck a 116 testů Vitest. Komponentový test ověřuje odeslání jen vybraných hráčů a trenérů a odkaz na novou soupisku.
 
 ## Publikace P1 a ověření P2 — 27. 10. 2026
 

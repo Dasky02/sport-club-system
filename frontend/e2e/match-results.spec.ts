@@ -74,9 +74,6 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await attendance.getByRole("button", { name: "Uložit docházku" }).click();
   await expect(page.getByText("Docházka uložena.", { exact: true })).toBeVisible();
-  await result.getByLabel("Statistika pro hráče").selectOption(player.id);
-  await result.getByLabel("Definice statistiky").selectOption({ label: "Góly" });
-  await result.getByRole("button", { name: "Přidat statistiku hráče" }).click();
   await result.getByLabel("Testovací Hráč · Góly").fill("2");
   await result.getByRole("button", { name: "Přidat část" }).click();
   await result.getByRole("button", { name: "Přidat část" }).click();

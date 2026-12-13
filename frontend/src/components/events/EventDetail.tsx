@@ -14,7 +14,7 @@ import { ReasonField } from "@/components/club/Fields";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { DataTable, type TableColumn } from "@/components/club/DataTable";
 import { displayDateTime } from "./clubTime";
-import { EventForm, eventError } from "./EventForm";
+import { DraftMatchForm, EventForm, eventError } from "./EventForm";
 import { attendanceLabels, availabilityLabels, nominationLabels, statusLabels, typeLabels } from "./labels";
 import { MatchResults } from "./MatchResults";
 import { TrainingAttendance } from "./TrainingAttendance";
@@ -287,7 +287,9 @@ function EventContent({ details, reload, admin, refreshing }: {
       <ReasonField label="Důvod zrušení akce" disabled={busy} />
       <button className="button" disabled={busy}>Potvrdit zrušení akce</button>
     </form>}
-    {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary><EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} /></details>}
+    {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary>{event.status === "DRAFT" && match
+      ? <DraftMatchForm key={event.version} event={event} match={match} onSaved={() => reload("Údaje akce uloženy.")} />
+      : <EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} />}</details>}
     {error && <ErrorNotice message={error} action={<button className="text-button" type="button" onClick={() => reload()}>Obnovit údaje</button>} />}
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
       participationVersion={participationVersion} onChange={reload} />}

@@ -35,7 +35,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setFieldErrors({ passwordConfirmation: "Hesla se neshodují." });
       return;
     }
-    const message = passwordLengthError(password);
+    const message = passwordLengthError(password, isRegister);
     if (message) {
       setError(message);
       setFieldErrors({ password: message });
