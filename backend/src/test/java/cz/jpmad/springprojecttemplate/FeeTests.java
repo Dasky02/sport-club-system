@@ -455,6 +455,44 @@ class FeeTests {
                 .containsExactly(field);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void fullPaymentAndReminderUseTheBalanceAtTheirCommitOrder(boolean paymentFirst) throws Exception {
+        Browser member = account(person("Člen"), "USER", "STANDARD");
+        String path = create(member.person, "100", "CZK", "2026-12-01");
+        UUID fee = UUID.fromString(path.substring("/fees/".length()));
+        UUID payment = UUID.randomUUID();
+
+        if (paymentFirst) {
+            DatabaseRace.commitFirst(jdbc, transactions, () -> fees.record(admin.id, fee,
+                    new PaymentRequest(payment, "100", LocalDate.parse("2026-11-29"), "Doklad", "0")),
+                    () -> {
+                        reminders.deliver();
+                        return null;
+                    });
+        } else {
+            DatabaseRace.commitFirst(jdbc, transactions, reminders::deliver,
+                    () -> admin.post(path + "/payments", payment(payment, "100", "0"), 201));
+        }
+
+        clock.at("2026-12-03T08:00:00Z");
+        reminders.deliver();
+        reminders.deliver();
+        var detail = admin.get(path, 200);
+        assertThat(detail.path("assessment").path("status").asText()).isEqualTo("PAID");
+        assertThat(detail.path("assessment").path("balance").asText()).isEqualTo("0.00");
+        assertThat(detail.path("payments").valueStream().map(row -> row.path("id").asText()))
+                .containsExactly(payment.toString());
+
+        var notices = member.get("/notifications", 200).path("items").valueStream().toList();
+        assertThat(notices).hasSize(paymentFirst ? 0 : 1);
+        assertThat(notices).allSatisfy(notice -> {
+            assertThat(notice.path("type").asText()).isEqualTo("FEE_DUE_SOON");
+            assertThat(notice.path("feeAssessmentId").asText()).isEqualTo(fee.toString());
+        });
+        assertThat(unread(member)).isEqualTo(notices.size());
+    }
+
     @Test
     void remindsAtPragueDateDeduplicatesAndCatchesUpAfterDowntime() throws Exception {
         Browser parent = account(person("Příjemce"), "USER", "STANDARD");
@@ -559,44 +597,6 @@ class FeeTests {
                                 .map(row -> row.path("type").asText())
                                 .toList())
                 .containsExactly("FEE_OVERDUE");
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void fullPaymentAndReminderUseTheBalanceAtTheirCommitOrder(boolean paymentFirst) throws Exception {
-        Browser member = account(person("Člen"), "USER", "STANDARD");
-        String path = create(member.person, "100", "CZK", "2026-12-01");
-        UUID fee = UUID.fromString(path.substring("/fees/".length()));
-        UUID payment = UUID.randomUUID();
-
-        if (paymentFirst) {
-            DatabaseRace.commitFirst(jdbc, transactions, () -> fees.record(admin.id, fee,
-                    new PaymentRequest(payment, "100", LocalDate.parse("2026-11-29"), "Doklad", "0")),
-                    () -> {
-                        reminders.deliver();
-                        return null;
-                    });
-        } else {
-            DatabaseRace.commitFirst(jdbc, transactions, reminders::deliver,
-                    () -> admin.post(path + "/payments", payment(payment, "100", "0"), 201));
-        }
-
-        clock.at("2026-12-03T08:00:00Z");
-        reminders.deliver();
-        reminders.deliver();
-        var detail = admin.get(path, 200);
-        assertThat(detail.path("assessment").path("status").asText()).isEqualTo("PAID");
-        assertThat(detail.path("assessment").path("balance").asText()).isEqualTo("0.00");
-        assertThat(detail.path("payments").valueStream().map(row -> row.path("id").asText()))
-                .containsExactly(payment.toString());
-
-        var notices = member.get("/notifications", 200).path("items").valueStream().toList();
-        assertThat(notices).hasSize(paymentFirst ? 0 : 1);
-        assertThat(notices).allSatisfy(notice -> {
-            assertThat(notice.path("type").asText()).isEqualTo("FEE_DUE_SOON");
-            assertThat(notice.path("feeAssessmentId").asText()).isEqualTo(fee.toString());
-        });
-        assertThat(unread(member)).isEqualTo(notices.size());
     }
 
     private long unread(Browser browser) throws Exception {
