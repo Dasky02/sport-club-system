@@ -374,6 +374,11 @@ Pro jiné porty přidejte `E2E_BASE_URL` a `E2E_API_URL`. Token nikdy nepatří 
 **Neprovedeno pro P1:** nové sestavení celých Docker images, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore, nový audit závislostí a GitHub CI této lokální větve. Produkční runtime byl ověřen jako sestavený JAR + Next standalone, Compose jako konfigurace. Staré HTTPS ověření E0 zůstává historickým výsledkem. Žádný plánovaný týmový, finanční nebo sportovní výsledkový scénář se tímto neoznačuje za hotový.
 
 
+## 12. 12. 2026 — Převod klubového týmu do nové sezóny
+
+- Cílené Maven `verify` s `TeamsAndMembershipsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 11 testy. Nový průchod ověřuje archivovaný zdroj, filtr intervalů, rozsah ADMIN, odmítnutí duplicit, rollback zápisu členství i opakování.
+- Prošly lint, typecheck a 116 testů Vitest. Komponentový test ověřuje odeslání jen vybraných hráčů a trenérů a odkaz na novou soupisku.
+
 ## Publikace P1 a ověření P2 — 27. 10. 2026
 
 P1 commit `192dd6a` je publikovaný v [PR #23](https://github.com/Dasky02/sport-club-system/pull/23), základ `main` `c0b52d6`. GitHub CI tohoto PR má tři úspěšné joby: Backend verify, Frontend checks, Public content and Compose ([běh](https://github.com/Dasky02/sport-club-system/actions/runs/40494184203)). PR nebyl automaticky sloučen. P2 je na samostatné větvi `feat/teams-and-memberships` nad P1, bez změny zdrojového template.
