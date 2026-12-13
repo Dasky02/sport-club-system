@@ -52,6 +52,11 @@ describe("Czech UI integration", () => {
     expect(summary).toHaveFocus();
     await actor.click(screen.getByRole("link", { name: "Hesla se neshodují." }));
     expect(screen.getByLabelText("Heslo znovu")).toHaveFocus();
+    for (const label of ["Heslo", "Heslo znovu"]) {
+      fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value: "🏀".repeat(5) } });
+    }
+    await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Heslo musí mít alespoň 6 znaků.");
     fireEvent.change(screen.getByLabelText("Heslo", { exact: true }), { target: { value: "ě".repeat(40) } });
     fireEvent.change(screen.getByLabelText("Heslo znovu"), { target: { value: "ě".repeat(40) } });
     await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
