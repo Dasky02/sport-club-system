@@ -103,10 +103,20 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   }
   await page.getByRole("button", { name: "Obnovit zprávy" }).click();
   await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
+  await history.evaluate((element) => { element.scrollTop = 0; });
+  const firstVisible = history.getByText("Zpráva 1", { exact: true });
+  const previousTop = await firstVisible.evaluate((element) => element.getBoundingClientRect().top);
   await history.getByRole("button", { name: "Načíst starší zprávy" }).click();
   await expect(history.getByRole("listitem")).toHaveCount(22);
   await expect(history.getByRole("listitem").first()).toContainText("Odpověď hráče");
   await expect(history.getByRole("listitem").last()).toContainText("Zpráva 20");
+  await expect.poll(async () => Math.abs(
+    await firstVisible.evaluate((element) => element.getBoundingClientRect().top) - previousTop,
+  )).toBeLessThan(2);
+  await history.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await mutate(`/conversations/${conversationId}/messages`, { id: randomUUID(), body: "Zpráva po návratu dolů" });
+  await expect(history.getByText("Zpráva po návratu dolů")).toBeVisible({ timeout: 20_000 });
+  await expect(history.getByRole("listitem")).toHaveCount(23);
   if ((page.viewportSize()?.width ?? 0) <= 760) {
     await expect(page.getByRole("complementary", { name: "Seznam konverzací" })).toBeHidden();
     await page.getByRole("link", { name: "Zpět na zprávy" }).click();

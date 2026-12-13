@@ -199,7 +199,7 @@ Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po 
 ## Týmové zprávy
 
 1. V **Zprávách** vyhledejte konverzaci podle názvu, týmu nebo sezóny. Tlačítkem **Nová konverzace** otevřete boční panel, vyberte sezónní tým, zadejte název a přidejte alespoň jednoho oprávněného účastníka.
-2. Na počítači zůstává seznam vedle otevřené konverzace. Na telefonu se do něj vrátíte šipkou v záhlaví. Zprávu napište dole a odešlete tlačítkem nebo klávesou **Enter**. **Shift+Enter** vloží nový řádek. Nejnovější zprávy se v aktivním chatu průběžně obnovují. V záhlaví je také tlačítko **Obnovit zprávy** a na začátku historie volba **Načíst starší zprávy**, pokud jsou dostupné. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři znovu odeslat stejný text. Zpráva se v historii zobrazí jednou.
+2. Na počítači zůstává seznam vedle otevřené konverzace. Na telefonu se do něj vrátíte šipkou v záhlaví. Zprávu napište dole a odešlete tlačítkem nebo klávesou **Enter**. **Shift+Enter** vloží nový řádek. Volba **Načíst starší zprávy** zachová místo, kde čtete. Když se vrátíte na konec aktivního chatu, nové zprávy se opět načítají automaticky. V záhlaví můžete kdykoli použít **Obnovit zprávy**. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři znovu odeslat stejný text. Zpráva se v historii zobrazí jednou.
 3. Zakladatel může v panelu **Účastníci konverzace** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
 4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
 

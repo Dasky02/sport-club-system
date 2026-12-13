@@ -32,7 +32,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const pages = useRef(1);
-  const restoreOffset = useRef<number | null>(null);
+  const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
   const sending = useRef(false);
   const load = useCallback(async () => {
     const first = await getMessages(id, 0);
@@ -41,38 +41,44 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     for (let page = 1; page < loadedPages; page++) {
       for (const item of (await getMessages(id, page)).items) messages.set(item.id, item);
     }
-    return { items: [...messages.values()].reverse(), hasOlder: first.totalPages > loadedPages };
+    return { items: [...messages.values()].reverse(), hasOlder: first.totalPages > loadedPages, loadedPages };
   }, [id]);
   const { resource, reload } = useResource(load, user?.id, true);
-  const [pendingHistory, setPendingHistory] = useState<typeof resource | null>(null);
+  const refreshing = resource.state === "ready" && !!resource.refreshing;
 
   useEffect(() => {
     if (refresh) reload();
   }, [refresh, reload]);
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly || refreshing) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible" && newer.current && pages.current === 1 && !sending.current) reload();
+      if (document.visibilityState === "visible" && newer.current && !sending.current) reload();
     }, 12000);
     return () => window.clearInterval(timer);
-  }, [readOnly, reload]);
+  }, [readOnly, refreshing, reload]);
 
   useLayoutEffect(() => {
     const region = scroller.current;
+    // Retained data is rendered once more while the older page is in flight.
+    if (refreshing) return;
+    const previous = anchor.current;
+    anchor.current = null;
     if (resource.state !== "ready" || !region) return;
-    if (restoreOffset.current !== null) {
-      region.scrollTop = region.scrollHeight - restoreOffset.current;
-      restoreOffset.current = null;
+    pages.current = Math.max(1, resource.data.loadedPages);
+    if (resource.refreshError) return;
+    if (previous && region.contains(previous.element)) {
+      region.scrollTop += previous.element.getBoundingClientRect().top - previous.top;
     } else if (newer.current) {
       region.scrollTop = region.scrollHeight;
     }
-  }, [resource]);
-  const loadingMore = pendingHistory === resource;
+  }, [resource, refreshing]);
+
   function loadOlder() {
     const region = scroller.current;
-    if (loadingMore || !region) return;
-    setPendingHistory(resource);
-    restoreOffset.current = region.scrollHeight - region.scrollTop;
+    if (refreshing || !region) return;
+    // Keep the text in place even when a day heading or the older button disappears.
+    const element = region.querySelector<HTMLElement>("ol li p[data-message]");
+    if (element) anchor.current = { element, top: element.getBoundingClientRect().top };
     pages.current += 1;
     reload();
   }
@@ -92,7 +98,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
       reloadList();
       setDraft("");
       newer.current = true;
-      restoreOffset.current = null;
+      anchor.current = null;
       reload();
     } catch (failure) {
       if (failure instanceof ApiError && (failure.status === 404 || failure.code === "CONVERSATION_READ_ONLY")) {
@@ -115,8 +121,8 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
       newer.current = scrollHeight - scrollTop - clientHeight < 70;
     }}>
       <ResourceView resource={resource} reload={reload}>{({ items, hasOlder }) => <>
-        {hasOlder && <button className={`button button-secondary button-small ${styles.older}`} type="button" disabled={loadingMore}
-          onClick={loadOlder}>{loadingMore ? "Načítám…" : "Načíst starší zprávy"}</button>}
+        {hasOlder && <button className={`button button-secondary button-small ${styles.older}`} type="button" disabled={refreshing}
+          onClick={loadOlder}>{refreshing ? "Načítám…" : "Načíst starší zprávy"}</button>}
         {items.length > 0 ? <ol className={styles.history}>{items.map((message, index) => {
           const own = message.authorId === user?.id;
           const previous = items[index - 1];
@@ -128,7 +134,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
               {!own && <span className={styles.messageAvatar}>{newGroup && <ChatAvatar name={message.authorName} />}</span>}
               <div className={styles.messageContent}>
                 {newGroup && <strong className={styles.author}>{own ? "Vy" : message.authorName}</strong>}
-                <p className={styles.message}>{message.body}</p>
+                <p data-message className={styles.message}>{message.body}</p>
                 <time dateTime={message.sentAt} title={displayDateTime(message.sentAt)}>{displayTime(message.sentAt)}</time>
               </div>
             </div>
