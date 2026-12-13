@@ -98,6 +98,11 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 - První pokus o `npm test` se ve Windows zastavil při startu Vitest kvůli chybějícímu nativnímu modulu Rolldown. Po spuštění `npm ci --include=optional` přímo pod projektovým Node 24.14.0 se modul nainstaloval a `npm test` prošlo se **113 testy v 15 souborech**, včetně testu opakování zápisu platby po výpadku. `package.json` a `package-lock.json` zůstaly beze změny. Tím je validace P7 uzavřena.
 - Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Databázové kontroly proběhly výhradně v dočasných testovacích kontejnerech.
 
+## 12. 12. 2026 — Tabulkový zápis statistik hráčů
+
+- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
+- Playwright `match-results.spec.ts` prošel na desktopu proti Spring API, produkčnímu Next.js a čerstvé izolované PostgreSQL 16. Ověřil zápis tabulkové hodnoty, potvrzení a opravu výsledku i výsledný statistický souhrn.
+
 ## 29. 11. 2026 — P6 individuální a týmové statistiky
 
 - Na Java 17 prošlo `mvnw.cmd -B -ntp verify` s **98 testy** a sestavením JAR. Testcontainers použil izolovanou PostgreSQL 16. Čistý start aplikoval V1–V11 a migrační test ověřil upgrade V10 → V11 a zachování výsledkových dat.
