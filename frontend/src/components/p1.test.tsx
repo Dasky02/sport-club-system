@@ -9,6 +9,7 @@ import { adminContext, adminUser, completeUser, pendingUser, person, userContext
 import { PersonProfile } from "./PersonProfile";
 import { ClubSetup } from "./ClubSetup";
 import { SportsManager } from "./SportsManager";
+import { SaveNoticeProvider } from "./SaveNotice";
 import { SiteHeader } from "./SiteHeader";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
@@ -17,6 +18,7 @@ let mock: MockAdapter;
 let identity: UserResponse;
 let context: AccountContext;
 const emptyPage = { items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 };
+const renderSports = () => render(<AuthProvider><SaveNoticeProvider><SportsManager /></SaveNoticeProvider></AuthProvider>);
 beforeEach(() => {
   mock = new MockAdapter(apiClient);
   identity = { ...pendingUser };
@@ -164,7 +166,7 @@ describe("P1 sports administration", () => {
   ])("zabrání neoprávněnému načtení sportů pro $user.role/$user.accountType/$user.profileState", async ({ user, ctx, heading }) => {
     identity = user;
     context = ctx;
-    render(<AuthProvider><SportsManager /></AuthProvider>);
+    renderSports();
     await screen.findByRole("heading", { name: heading });
     expect(mock.history.get.filter((request) => request.url === "/sports")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Přidat sport" })).not.toBeInTheDocument();
@@ -174,10 +176,10 @@ describe("P1 sports administration", () => {
     identity = adminUser; context = adminContext;
     mock.onGet("/sports").networkErrorOnce();
     mock.onGet("/sports").reply(200, emptyPage);
-    render(<AuthProvider><SportsManager /></AuthProvider>);
+    renderSports();
     await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }));
-    await screen.findByRole("heading", { name: "Zatím nejsou evidované žádné sporty." });
+    await screen.findByText("Zatím nejsou evidované žádné sporty.");
     expect(screen.queryByRole("navigation", { name: "Stránkování" })).not.toBeInTheDocument();
   });
 
@@ -188,27 +190,30 @@ describe("P1 sports administration", () => {
     mock.onPost("/sports").reply((request) => { sports = [{ id: "sport-1", ...JSON.parse(request.data as string), active: true }]; return [201, sports[0]]; });
     mock.onPatch("/sports/sport-1").reply((request) => { sports = [{ ...sports[0], ...JSON.parse(request.data as string) }]; return [200, sports[0]]; });
     const actor = userEvent.setup();
-    render(<AuthProvider><SportsManager /></AuthProvider>);
-    await screen.findByRole("heading", { name: "Zatím nejsou evidované žádné sporty." });
+    renderSports();
+    await screen.findByText("Zatím nejsou evidované žádné sporty.");
+    await actor.click(screen.getByRole("button", { name: "Přidat sport" }));
     await actor.type(screen.getByLabelText("Kód sportu"), "football");
     await actor.type(screen.getByLabelText("Název sportu"), "Fotbal");
     await actor.click(screen.getByRole("button", { name: "Přidat sport" }));
-    let card = await screen.findByRole("article", { name: "Fotbal" });
+    let card = (await screen.findByRole("rowheader", { name: "Fotbal" })).closest<HTMLElement>('[role="row"]')!;
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ code: "FOOTBALL", name: "Fotbal" });
-    await actor.click(within(card).getByRole("button", { name: "Upravit" }));
-    await actor.clear(within(card).getByLabelText("Nový název sportu"));
-    await actor.type(within(card).getByLabelText("Nový název sportu"), "Fotbal mládež");
-    await actor.click(within(card).getByRole("button", { name: "Uložit změny" }));
-    card = await screen.findByRole("article", { name: "Fotbal mládež" });
-    await actor.click(within(card).getByRole("button", { name: "Deaktivovat" }));
-    card = await screen.findByRole("article", { name: "Fotbal mládež" });
-    expect(within(card).getByText("Neaktivní")).toBeInTheDocument();
+    await actor.click(within(card).getByRole("rowheader", { name: "Fotbal" }));
+    await actor.clear(screen.getByLabelText("Název sportu"));
+    await actor.type(screen.getByLabelText("Název sportu"), "Fotbal mládež");
+    await actor.keyboard("{Enter}");
+    card = (await screen.findByRole("rowheader", { name: "Fotbal mládež" })).closest<HTMLElement>('[role="row"]')!;
+    await actor.click(within(card).getByText("Aktivní", { exact: true }));
+    await actor.selectOptions(screen.getByLabelText("Stav sportu"), "false");
+    await actor.keyboard("{Enter}");
+    card = (await screen.findByRole("rowheader", { name: "Fotbal mládež" })).closest<HTMLElement>('[role="row"]')!;
+    await within(card).findByText("Neaktivní", { selector: "span" });
     expect(JSON.parse(mock.history.patch[0].data as string)).toEqual({ name: "Fotbal mládež" });
     expect(JSON.parse(mock.history.patch[1].data as string)).toEqual({ active: false });
     expect(mock.history.delete).toHaveLength(0);
   });
 
-  it("deaktivace ze staré karty nepřepíše mezitím změněný název sportu", async () => {
+  it("změna stavu ve starém řádku nepřepíše mezitím změněný název sportu", async () => {
     identity = adminUser; context = adminContext;
     let serverSport: SportResponse = { id: "sport-1", code: "FOOTBALL", name: "Fotbal", active: true };
     mock.onGet("/sports").reply(() => [200, { ...emptyPage, items: [serverSport], totalElements: "1", totalPages: 1 }]);
@@ -217,36 +222,40 @@ describe("P1 sports administration", () => {
       return [200, serverSport];
     });
     const actor = userEvent.setup();
-    render(<AuthProvider><SportsManager /></AuthProvider>);
-    const card = await screen.findByRole("article", { name: "Fotbal" });
+    renderSports();
+    const card = (await screen.findByRole("rowheader", { name: "Fotbal" })).closest<HTMLElement>('[role="row"]')!;
     serverSport = { ...serverSport, name: "Fotbal – změna druhým správcem" };
-    await actor.click(within(card).getByRole("button", { name: "Deaktivovat" }));
-    const updated = await screen.findByRole("article", { name: "Fotbal – změna druhým správcem" });
+    await actor.click(within(card).getByText("Aktivní", { exact: true }));
+    await actor.selectOptions(screen.getByLabelText("Stav sportu"), "false");
+    await actor.keyboard("{Enter}");
+    const updated = (await screen.findByRole("rowheader", { name: "Fotbal – změna druhým správcem" })).closest<HTMLElement>('[role="row"]')!;
     expect(within(updated).getByText("Neaktivní")).toBeInTheDocument();
     expect(JSON.parse(mock.history.patch[0].data as string)).toEqual({ active: false });
     expect(serverSport.name).toBe("Fotbal – změna druhým správcem");
   });
 
-  it("stránkuje od nuly s velikostí 20 a nezobrazuje předchozí stránku jako novou", async () => {
+  it("stránkuje načtený seznam po dvaceti bez dalšího požadavku", async () => {
     identity = adminUser; context = adminContext;
     const sports = Array.from({ length: 20 }, (_, index) => ({ id: `sport-${index}`, code: `SPORT_${index}`, name: `Sport ${index}`, active: true }));
-    mock.onGet("/sports").reply((request) => request.params.page === 0
-      ? [200, { items: sports, page: 0, size: 20, totalElements: "21", totalPages: 2 }]
-      : [200, { items: [{ id: "basketball", code: "BASKETBALL", name: "Basketbal", active: true }], page: 1, size: 20, totalElements: "21", totalPages: 2 }]);
+    mock.onGet("/sports").reply(200, {
+      items: [...sports, { id: "basketball", code: "BASKETBALL", name: "Basketbal", active: true }],
+      page: 0, size: 100, totalElements: "21", totalPages: 1,
+    });
     const actor = userEvent.setup();
-    render(<AuthProvider><SportsManager /></AuthProvider>);
-    await screen.findByRole("article", { name: "Sport 0" });
-    await actor.click(screen.getByRole("button", { name: "Další stránka" }));
-    await screen.findByRole("article", { name: "Basketbal" });
-    expect(screen.queryByRole("article", { name: "Sport 0" })).not.toBeInTheDocument();
-    expect(mock.history.get.filter((request) => request.url === "/sports").map((request) => request.params)).toEqual([{ page: 0, size: 20 }, { page: 1, size: 20 }]);
-    expect(screen.getByRole("button", { name: "Další stránka" })).toBeDisabled();
+    renderSports();
+    await screen.findByRole("rowheader", { name: "Sport 0" });
+    const next = screen.getByRole("button", { name: "Jít na další stránku" });
+    await actor.click(next);
+    await screen.findByRole("rowheader", { name: "Basketbal" });
+    expect(screen.queryByRole("rowheader", { name: "Sport 0" })).not.toBeInTheDocument();
+    expect(mock.history.get.filter((request) => request.url === "/sports").map((request) => request.params)).toEqual([{ page: 0, size: 100 }]);
+    expect(next).toBeDisabled();
   });
 
   it("403 po odebrání práv skryje formulář a dovolí obnovit aktuální kontext bez retry mutace", async () => {
     identity = adminUser; context = adminContext;
     mock.onGet("/sports").reply(403, { timestamp: "2026-10-27T10:00:00Z", code: "FORBIDDEN", message: "Forbidden" });
-    render(<AuthProvider><SportsManager /></AuthProvider>);
+    renderSports();
     await screen.findByRole("alert");
     expect(screen.queryByLabelText("Kód sportu")).not.toBeInTheDocument();
     identity = completeUser; context = userContext;
@@ -261,8 +270,8 @@ describe("P1 sports administration", () => {
     mock.onGet("/sports").reply(200, emptyPage);
     mock.onPost("/sports").reply(409, { timestamp: "2026-10-27T10:00:00Z", code: "DUPLICATE_RESOURCE", message: "SQL secret" });
     const actor = userEvent.setup();
-    render(<AuthProvider><SportsManager /></AuthProvider>);
-    await screen.findByLabelText("Kód sportu");
+    renderSports();
+    await actor.click(await screen.findByRole("button", { name: "Přidat sport" }));
     await actor.type(screen.getByLabelText("Kód sportu"), "FOOTBALL");
     await actor.type(screen.getByLabelText("Název sportu"), "Fotbal");
     await actor.click(screen.getByRole("button", { name: "Přidat sport" }));

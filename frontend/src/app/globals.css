@@ -1,19 +1,21 @@
 :root {
-  --ink: #19281f;
-  --green: #255b3d;
-  --green-dark: #19432c;
-  --muted: #526257;
-  --line: #d8e1d9;
-  --control: #899a8e;
-  --paper: #f3f6f3;
+  --ink: #172b22;
+  --green: #17573f;
+  --green-dark: #0e3c2a;
+  --muted: #52665a;
+  --line: #dce5dd;
+  --control: #8ca094;
+  --paper: #f5f7f4;
   --white: #fff;
   --danger: #9e282e;
-  --focus: #137a81;
-  --nav: #142c20;
-  --nav-text: #f1f8f1;
-  --radius: 8px;
-  --gutter: clamp(1rem, 4vw, 3.5rem);
-  --sidebar: 15.5rem;
+  --focus: #146d75;
+  --nav: #102820;
+  --nav-text: #eaf4ed;
+  --accent: #d9f99d;
+  --radius: 14px;
+  --gutter: clamp(1.05rem, 3.4vw, 3rem);
+  --sidebar: 15.25rem;
+  --panel-shadow: 0 6px 24px #172b2208;
 }
 
 * { box-sizing: border-box; }
@@ -23,7 +25,7 @@ body {
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font: 1rem/1.55 "Segoe UI", system-ui, sans-serif;
+  font: .9375rem/1.55 "Inter Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 button, input, select, textarea { font: inherit; }
@@ -38,8 +40,8 @@ button:disabled { opacity: .58; cursor: not-allowed; }
 }
 h1, h2, h3, p { margin: 0 0 1rem; }
 h1, h2, h3 { line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
-h1 { font-size: clamp(2rem, 3.4vw, 3.15rem); letter-spacing: -.045em; font-weight: 720; }
-h2 { font-size: clamp(1.25rem, 2.1vw, 1.65rem); letter-spacing: -.025em; font-weight: 680; }
+h1 { font-size: clamp(2rem, 3.6vw, 2.75rem); letter-spacing: -.045em; font-weight: 720; }
+h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; font-weight: 680; }
 h3 { font-size: 1.12rem; letter-spacing: -.015em; font-weight: 670; }
 p { overflow-wrap: anywhere; }
 .club-icon { flex: none; }

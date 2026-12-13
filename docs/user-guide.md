@@ -4,9 +4,21 @@
 
 ## Orientace v portálu
 
-Po přihlášení otevřete **Přehled**. S dokončeným profilem uvidíte nejbližší akce a odkazy do částí dostupných vašemu účtu. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
+Po přihlášení otevřete **Přehled**. S dokončeným profilem uvidíte poslední oznámení a nejbližší akce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
 **Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. Správce otevře jednotlivé oblasti přes **Administraci**.
+
+Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Rozpracované údaje se při zavření bez uložení zahodí.
+
+V hlavní navigaci otevřete **Nápověda**. Najdete v ní postupy pro běžný účet, správce, trenéra, hráče, rodiče i dítě. Pokud máte více klubových vazeb, můžete použít všechny odpovídající kapitoly.
+
+**Přehled** zobrazuje pět nejnovějších oznámení z vaší schránky spolu s časem a stavem přečtení. Přes **Všechna oznámení** otevřete celou schránku. Tlačítko **Odhlásit se** je v Přehledu a dole v **Osobních údajích**, včetně stránky pro doplnění profilu.
+
+Osobní údaje hráčů, sporty, sezóny, týmy, členství a názvy soutěží upravujete přímo v tabulce. Klikněte na hodnotu nebo vyberte buňku šipkami a stiskněte **Enter**. **Tab** přesune kurzor dál, **Enter** uloží hodnoty v řádku a **Esc** je vrátí. Kliknutí mimo upravovaný existující řádek změnu také uloží. Nový záznam přidáte tlačítkem v záhlaví tabulky. Rozpracovaný nový řádek uložte výslovně nebo zrušte. Kliknutím na zvýrazněný název otevřete podrobnosti. Formulář pro založení hráče, přiřazení do týmu nebo správu účtu se otevře v panelu vpravo. Na telefonu lze širší tabulku posouvat vodorovně. Tlačítko **?** otevře nápovědu.
+
+Klikáním na záhlaví sloupce přepínáte mezi vzestupným řazením, sestupným řazením a původním pořadím záznamů. Šipka v záhlaví ukazuje směr. Pole **Hledat v tabulce** prohledává všechny dostupné stránky. Stačí zadat část názvu a můžete psát bez diakritiky, například **zofie** pro **Žofie**. Velikost stránky, aktuální rozsah řádků a šipky pro listování najdete v jedné řádce pod tabulkou.
+
+Potvrzení o uložení se krátce zobrazí v pravém dolním rohu a samo zmizí. Po založení některých záznamů nabízí také odkaz na další krok. Chyby při ukládání se zobrazí nahoře uprostřed obrazovky. Hlášku můžete zavřít křížkem. Pole k opravě zůstanou označená a zadané hodnoty zůstanou v editoru.
 
 Pro vyzkoušení ve vlastní databázi použijte [návod k lokální ukázce](demo-setup.md).
 
@@ -14,21 +26,21 @@ Pro vyzkoušení ve vlastní databázi použijte [návod k lokální ukázce](de
 
 Stránka **Formáty zápasu** (`/admin/match-formats`) je dostupná dokončenému aktivnímu STANDARD ADMIN přes správní navigaci. Vyžaduje schéma po Flyway V5. Běžný uživatel, rodič, trenér bez ADMIN ani CHILD k této správě přístup nemají. Výsledky lokálních kontrol uvádí [ověření](verification.md).
 
-Vyberte existující aktivní sport, název formátu, vyhodnocení a označení částí. **Součet skóre** dovoluje například dva poločasy s remízou nebo čtyři čtvrtiny bez remízy s prodloužením. **Počet vyhraných částí** potřebuje povinnou evidenci částí a počet potřebných vítězství; nepovoluje remízu, prodloužení, nájezdy ani pevný počet částí. Prázdný počet částí znamená neomezený počet. Skóre přátelské kontumace musí určit vítěze; soutěžní body se zde nenastavují.
+Zvolte **Nový formát** a vyberte existující aktivní sport, název formátu, vyhodnocení a označení částí. **Součet skóre** dovoluje například dva poločasy s remízou nebo čtyři čtvrtiny bez remízy s prodloužením. **Počet vyhraných částí** potřebuje povinnou evidenci částí a počet potřebných vítězství; nepovoluje remízu, prodloužení, nájezdy ani pevný počet částí. Prázdný počet částí znamená neomezený počet. Skóre přátelské kontumace musí určit vítěze; soutěžní body se zde nenastavují.
 
-**Upravit formát** otevře konfiguraci. Použitý formát lze pouze přejmenovat. Změna pravidel nesmí zneplatnit připojený ročník. Archivovaný nebo použitý ročník takovou změnu blokuje. Při konfliktu se rozepsaná data zachovají a **Zahodit úpravy a načíst aktuální stav** je výslovně nahradí serverovým stavem. První uložený návrh výsledku v detailu zápasu formát uzamkne.
+Kliknutím na název formátu otevřete konfiguraci. Použitý formát lze pouze přejmenovat. Změna pravidel nesmí zneplatnit připojený ročník. Archivovaný nebo použitý ročník takovou změnu blokuje. Při konfliktu se rozepsaná data zachovají a **Zahodit úpravy a načíst aktuální stav** je výslovně nahradí serverovým stavem. První uložený návrh výsledku v detailu zápasu formát uzamkne.
 
 ## Soutěže, ročníky a přihlášky — P4
 
 Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/competitions`). Ostatní účty k této správě přístup nemají.
 
-1. Připravte aktivní sport, jeho formát zápasu a otevřenou sezónu. V části **Nová soutěž** vyberte sport a název; identita sportu se později nemění. Název soutěže lze opravit samostatným formulářem.
-2. V **Nový soutěžní ročník** vyberte soutěž, sezónu a formát stejného sportu. Jedna soutěž má v sezóně nejvýše jeden ročník; jeho soutěž a sezónu později nepřepojíte. U otevřeného nepoužitého ročníku lze v části **Upravit pravidla ročníku** vybrat jiný formát stejného sportu a uložit ho se sladěným bodováním. Při výběru formátu se připraví editovatelná bodovací pole, žádná sportovní šablona se sama neukládá.
+1. Připravte aktivní sport, jeho formát zápasu a otevřenou sezónu. Klikněte na **Založit soutěž** a v novém řádku vyberte sport a název. Název změníte přímo v jeho buňce. Sport soutěže je trvalý.
+2. Klikněte na **Založit ročník** a vyberte soutěž, sezónu a formát stejného sportu. Jedna soutěž má v sezóně nejvýše jeden ročník; jeho soutěž a sezónu později nepřepojíte. U otevřeného nepoužitého ročníku lze v části **Upravit pravidla ročníku** vybrat jiný formát stejného sportu a uložit ho se sladěným bodováním. Při výběru formátu se připraví editovatelná bodovací pole, žádná sportovní šablona se sama neukládá.
 3. Zadejte **Přidělené body** pro každý povolený výsledek a ukončení. U fotbalu lze nastavit například výhra/remíza/prohra 3/1/0, u basketbalu výhra/prohra 2/1 pro základní dobu i povolená prodloužení. Pomocí **Přidat bodovací pravidlo** vytvořte další rozsahy. Hranice skóre jsou včetně krajních hodnot; prázdná hranice je neomezená. Server odmítne překryv, chybějící povolený výsledek nebo mezeru v rozsahu. Pro vyhrané části se vyplňují jen dosažitelné konečné počty částí.
 4. Vyplňte skóre a body domácích/hostů pro **Kontumace domácích** i **Kontumace hostů**. Provinivší se strana musí prohrát; její soutěžní body mohou být jiné než u běžné prohry, například basketbalová kontumace 0:20 s body 0:2 oproti běžné porážce za 1 bod. Tyto údaje nenahrazují přátelskou kontumaci z formátu.
 5. V **Kritéria pořadí** přidejte metriky a směr, pomocí **Posunout výš/níž** nastavte pořadí. Metriky se nesmějí opakovat. Vzájemné metriky musí být pohromadě; skóre částí vyžaduje povinné části ve formátu. Zvolte práci s neúplnými vzájemnými zápasy, počet zápasů dvojice a případné opakování vzájemného bloku v menší shodné podskupině.
 6. **Vytvořit soutěžní ročník** uloží vše v jedné transakci. Chyba nezanechá neúplný ročník. Otevře se detail **Pravidla a přihlášky**, kde **Zobrazit pravidla ročníku** ukazuje uložené hodnoty a **Upravit pravidla ročníku** otevře celé editovatelné nastavení.
-7. V administraci týmů připravte klubové týmy i externí soupeře ve stejné sezóně a sportu. V detailu ročníku zvolte **Tým do soutěže → Přihlásit tým**. Každá přihláška používá sezónní název; duplicitní přihlášku ani cizí sport/sezónu backend nepřijme. **Odebrat přihlášku** je dostupné jen u nepoužitého otevřeného ročníku.
+7. V administraci týmů připravte klubové týmy i externí soupeře ve stejné sezóně a sportu. V tabulce **Přihlášky týmů** klikněte na **Přihlásit tým**, zvolte sezónní tým a přihlášku uložte. Každá přihláška používá sezónní název; duplicitní přihlášku ani cizí sport/sezónu backend nepřijme. **Odebrat přihlášku** je dostupné jen u nepoužitého otevřeného ročníku.
 
 Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
@@ -38,7 +50,7 @@ Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané h
 
 Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. Veřejnou HTTPS adresu poskytne provozovatel až po skutečném nasazení.
 
-1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Zadejte alespoň 6 znaků. Pokud formulář hlásí příliš dlouhé heslo, zkraťte ho. Registrace vytvoří USER/STANDARD/PENDING, sama nepřihlašuje a nepřiděluje správu klubu.
+1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Použijte nejméně šest znaků. Pokud formulář vyzve ke zkrácení hesla, zkraťte ho v obou polích a odešlete znovu. Registrací nezískáte oprávnění správce. Potom se přihlaste běžným účtem a dokončete profil.
 2. Přihlaste se na `/login`. **Můj účet** zobrazuje skutečně ověřený účet. Neúplný účet nabídne **Doplnit osobní údaje**.
 3. Pokud vás klub již eviduje, před vytvořením další osoby požádejte ADMIN o ověřené propojení účtu. Shodné jméno nebo e-mail osoby automaticky nespojí. Pokud záznam nemáte, na `/profile` vyplňte **Jméno**, **Příjmení**, případně datum narození, e-mail a telefon; potvrďte **Uložit osobní údaje**. Jméno i příjmení mají nejvýše 100 znaků, datum nesmí být v budoucnosti.
 4. Po potvrzení **Váš profil je dokončený.** se zobrazí vlastní údaje ke čtení. Jejich opravu provádí ADMIN po ověření. Dokončení osoby samo nevytváří hráčský profil, týmové členství ani rodičovskou vazbu.
@@ -63,24 +75,24 @@ Existující ADMIN z V1 se zachová a V2 uzavře bootstrap. Tento správce nejpr
 
 Dokončený STANDARD ADMIN otevře **Administrace** (`/admin`). Běžné trenérské nebo rodičovské přiřazení tuto správu samo neposkytuje.
 
-1. Ve **Sporty** (`/admin/sports`) vyplňte **Kód sportu** a **Název sportu**, poté **Přidat sport**. Kód je stabilní: 1–40 znaků, první písmeno A–Z, dále velká písmena, číslice nebo podtržítko. UI jej převádí na velká písmena. Název má nejvýše 100 znaků. Založte například FOOTBALL/Fotbal a BASKETBALL/Basketbal ve stejné instalaci. **Upravit**, **Deaktivovat** a **Aktivovat** mění název nebo použitelnost, nemažou historii.
-2. V **Sezóny** (`/admin/seasons`) zadejte název, začátek a konec. Začátek patří do sezóny, konec již ne: 1. 7. 2026 až 1. 7. 2027 zahrnuje 30. 6. 2027. Použité datumové hranice se nemění. **Archivovat sezónu** vyžaduje potvrzení; zachová čtení a zablokuje běžné změny sezónních týmů a členství. Vrácení archivace není dostupné.
-3. V **Týmy a členství** (`/admin/teams`) založte základní tým s jedním aktivním sportem. **Klubový tým** má vlastní soupisku; nezaškrtnutý typ je externí soupeř bez interních členství. Ve formuláři **Zařadit tým do sezóny** vyberte tým, otevřenou sezónu a sezónní název. Ten se pozdějším přejmenováním základního týmu nepřepíše. Jednu dvojici nelze přidat dvakrát; po použití nelze měnit sport nebo typ týmu.
-4. V **Hráči a osoby** (`/admin/players`) zvolte **Nová osoba a hráč společně**, nebo **Již evidovaná osoba** s datem narození a bez hráčského profilu. Jméno, příjmení a datum narození hráče jsou povinné. Osoba a hráč vzniknou atomicky, žádný účet ani rodič se tím nevytvoří. V přehledu osob lze údaje upravit; hráči nelze datum narození vymazat nebo profil přepojit na jinou osobu.
-5. U sezónního týmu otevřete **Spravovat členství**. Vyberte hráče a interval a potvrďte **Přidat hráče do týmu**. V trenérském formuláři lze vybrat vlastní ADMIN účet; další uživatel není nutný. Nabídka obsahuje jen povolené STANDARD účty s dokončenou osobou.
+1. Na stránce **Sporty** (`/admin/sports`) zvolte **Přidat sport**. V novém řádku vyplňte **Kód sportu** a **Název sportu** a změnu uložte. Kód je stabilní: 1–40 znaků, první písmeno A–Z, dále velká písmena, číslice nebo podtržítko. UI jej převádí na velká písmena. Název má nejvýše 100 znaků. Založte například FOOTBALL/Fotbal a BASKETBALL/Basketbal ve stejné instalaci. Kliknutím do sloupce **Název sportu** nebo **Stav** upravíte příslušnou hodnotu.
+2. V **Sezónách** (`/admin/seasons`) otevřete **Nová sezóna** a zadejte název, začátek a konec. Začátek patří do sezóny, konec již ne: 1. 7. 2026 až 1. 7. 2027 zahrnuje 30. 6. 2027. Použité datumové hranice se nemění. **Archivovat sezónu** vyžaduje potvrzení; zachová čtení a zablokuje běžné změny sezónních týmů a členství. Vrácení archivace není dostupné.
+3. V **Týmy a členství** (`/admin/teams`) přidejte **Nový tým** s aktivním sportem a vyberte **Typ týmu**. Klubový tým má vlastní členství a externí soupeř se používá pro zápasy. V tabulce sezónních týmů použijte **Zařadit do sezóny** a vyberte tým, otevřenou sezónu a sezónní název. Ten se pozdějším přejmenováním základního týmu nepřepíše. Jednu dvojici nelze přidat dvakrát; po použití nelze měnit sport nebo typ týmu.
+4. V **Hráči a osoby** (`/admin/players`) klikněte na **Přidat hráče** a v bočním panelu zvolte **Nová osoba a hráč společně**, nebo **Již evidovaná osoba** s datem narození a bez hráčského profilu. Jméno, příjmení a datum narození hráče jsou povinné. Osoba a hráč vzniknou atomicky, žádný účet ani rodič se tím nevytvoří. V obou přehledech klikněte přímo do buňky **Jméno**, **Příjmení**, **Datum narození**, **E-mail** nebo **Telefon**. Hráč potřebuje datum narození po celou dobu evidence a zůstává svázán se stejnou osobou.
+5. U sezónního týmu otevřete **Spravovat členství**. Klikněte na **Přidat hráče**, vyberte hráče a interval a potvrďte **Přidat hráče do týmu**. Po otevření **Přidat trenéra** lze vybrat vlastní ADMIN účet; další uživatel není nutný. Nabídka obsahuje jen povolené STANDARD účty s dokončenou osobou.
 
 V detailu správy klubového týmu použijte **Připravit tým na další sezónu**. Vyberte navazující otevřenou sezónu, upravte sezónní název a označte pokračující hráče a trenéry. Náhled nabízí soupisku z posledního dne původní sezóny včetně archivované. Po uložení otevřete novou soupisku a podle potřeby upravte intervaly. Členství nové sezóny začínají prvním dnem cílové sezóny. Historie, zápasy, výsledky a platby zůstanou v původní sezóně.
 
-Interval má zahrnutý začátek a vyloučený konec. Prázdný konec znamená konec sezóny. Překryv stejného hráče/trenéra ve stejném sezónním týmu se odmítne; sousední intervaly a souběžné členství v jiném týmu jsou přípustné. **Upravit interval** ukládá oba datumové údaje. Při přestupu ukončete starý interval a založte nový, historické řádky nemažte. Při konfliktu zůstávají rozepsané údaje pro opravu.
+Interval má zahrnutý začátek a vyloučený konec. Prázdný konec znamená konec sezóny. Překryv stejného hráče/trenéra ve stejném sezónním týmu se odmítne; sousední intervaly a souběžné členství v jiném týmu jsou přípustné. Klikněte na začátek nebo konec členství. Uložení odešle obě hranice intervalu. Při přestupu ukončete starý interval a založte nový, historické řádky nemažte. Při konfliktu zůstávají rozepsané údaje pro opravu.
 
 ## Administrátor: ověřené účty a přístup — dostupné P3
 
 Otevřete **Přístupové účty** (`/admin/accounts`). Účet a osoba jsou různé záznamy. Nepotvrzujte propojení pouze podle podobného jména.
 
-1. Pro rodiče nebo jiného člena bez hráčského profilu použijte formulář **Nová osoba pro účet** a **Vytvořit osobu**. Není nutné z něj vytvářet hráče. Pokud osoba již existuje, použijte její původní záznam.
-2. V **Nový přístupový účet** vyberte **Ověřená osoba**, zadejte **Uživatelské jméno**, **První heslo** a **Typ nového účtu**. Potvrďte **Vytvořit přístupový účet**. Osoba nesmí mít jiný účet. Vznikne USER; běžný účet je povolený, dětský zakázaný. CHILD již musí mít vlastní hráčský profil.
+1. Pro rodiče nebo jiného člena bez hráčského profilu zvolte **Přidat osobu**, vyplňte údaje a potvrďte **Vytvořit osobu**. Není nutné z něj vytvářet hráče. Pokud osoba již existuje, použijte její původní záznam.
+2. Po kliknutí na **Přidat účet** vyberte **Ověřená osoba**, zadejte **Uživatelské jméno**, **První heslo** a **Typ nového účtu**. Potvrďte **Vytvořit přístupový účet**. Osoba nesmí mít jiný účet. Vznikne USER; běžný účet je povolený, dětský zakázaný. CHILD již musí mít vlastní hráčský profil.
 3. První heslo předejte soukromě oprávněné osobě, u dítěte ověřenému rodiči, přes bezpečný kanál. Při veřejném provozu použijte HTTPS. Formulář heslo při odeslání vymaže i při chybě. Aplikace jej nevrací, neposílá automatický e-mail ani nenabízí pozvánkový/password reset mechanismus.
-4. U již registrovaného účtu bez osoby vyberte **Osoba pro propojení**, vyplňte **Odůvodnění propojení** a použijte **Propojit ověřenou osobu**. UUID a heslo účtu zůstanou, vznikne vazba na vybranou osobu. Již použitý účet nelze přepojit na jiného člověka.
+4. Kliknutí na uživatelské jméno otevře bezpečnostní nastavení účtu v bočním panelu. U účtu bez osoby vyberte **Osoba pro propojení**, vyplňte **Odůvodnění propojení** a použijte **Propojit ověřenou osobu**. UUID a heslo účtu zůstanou, vznikne vazba na vybranou osobu. Již použitý účet nelze přepojit na jiného člověka.
 5. **Systémová role** + **Odůvodnění změny role** + **Uložit roli** mění USER/ADMIN. Trenéra vytváří samostatné týmové přiřazení, rodiče samostatná schválená vazba. CHILD nemůže dostat ADMIN.
 6. **Typ účtu** + **Odůvodnění změny typu** + **Uložit typ účtu** otevře potvrzení dopadu. Až **Potvrdit změnu typu účtu** provede operaci. STANDARD→CHILD vyžaduje vlastního hráče a odmítne ADMIN, jakékoli zachované trenérské členství nebo aktivní rodičovskou vazbu. Účet po změně zůstane zakázaný; CHILD→STANDARD také vyžaduje následné samostatné povolení.
 7. Vyplňte **Odůvodnění změny přístupu**. U běžného zakázaného účtu použijte **Povolit účet**. **Zakázat účet** vyžaduje ještě **Potvrdit zákaz účtu**: odvolá přihlášení a jako zákaz posledního aktivního rodiče může zakázat i jeho děti. U dětského účtu je dostupná pouze samostatná **Aktivovat dětský účet**, popsaná níže.
@@ -91,11 +103,11 @@ Při zapomenutí hesla kontaktujte správce klubu. Správce ověří vaši ident
 
 ## Administrátor: rodiče a aktivace dítěte — dostupné P3
 
-1. V `/admin/players` u dítěte zvolte **Rodiče a zástupci**. Hráč může nadále zůstat bez účtu a bez rodiče; vazba není podmínkou vedení offline hráče.
-2. Ve formuláři **Schválit rodičovskou vazbu** vyberte **Ověřený rodič nebo zástupce**, doplňte **Odůvodnění schválení** a potvrďte **Schválit rodičovskou vazbu**. Ověřte skutečnou identitu i oprávnění zastupovat konkrétního hráče. Odmítne se vztah k sobě samému, rodičovský cyklus a CHILD jako rodič. Jedno dítě může mít více zástupců a jeden rodič více dětí.
+1. V `/admin/players` u dítěte zvolte **Zástupci**. Hráč může nadále zůstat bez účtu a bez rodiče; vazba není podmínkou vedení offline hráče.
+2. Po kliknutí na **Schválit rodiče** vyberte **Ověřený rodič nebo zástupce**, doplňte **Odůvodnění schválení** a potvrďte **Schválit rodičovskou vazbu**. Ověřte skutečnou identitu i oprávnění zastupovat konkrétního hráče. Odmítne se vztah k sobě samému, rodičovský cyklus a CHILD jako rodič. Jedno dítě může mít více zástupců a jeden rodič více dětí.
 3. Osoba rodiče může existovat bez účtu. Přístup do **Moje děti** a způsobilost pro aktivaci CHILD však vyžadují vlastní povolený STANDARD účet na téže osobě. Samotný kontakt rodiče nestačí.
 4. Dětský účet vytvořte na vlastní osobě hráče ve **Přístupové účty**, typ **Dětský účet**. Vznikne zakázaný s rolí USER. Po schválení alespoň jednoho aktivního rodiče vyplňte důvod přístupu a použijte **Aktivovat dětský účet**. Přidání rodiče samo dítě neaktivuje. Nesplněné podmínky nechají účet zakázaný.
-5. Pro odvolání u konkrétní rodičovské karty vyplňte **Odůvodnění odvolání**, zvolte **Odvolat rodičovskou vazbu** a až po přečtení dopadu **Potvrdit odvolání vazby**. Seznam zachová odvolaný záznam. Opětovné schválení používá stejnou dvojici a má audit.
+5. Pro odvolání otevřete jméno rodiče nebo zástupce a vyplňte **Odůvodnění odvolání**, zvolte **Odvolat rodičovskou vazbu** a až po přečtení dopadu **Potvrdit odvolání vazby**. Seznam zachová odvolaný záznam. Opětovné schválení používá stejnou dvojici a má audit.
 
 Odebrání jedné z více platných aktivních rodičovských vazeb dítě neblokuje. Ztráta poslední nebo zákaz posledního kvalifikovaného rodiče zakáže CHILD a odvolá jeho sessions. Profily a sportovní historie zůstanou. Opětovné schválení vazby nebo povolení rodiče dítě automaticky nezapne: podmínky ověřte a dítě znovu samostatně aktivujte. Stará cookie zůstane neplatná i po reaktivaci, včetně přihlášení nepoužitého během zákazu.
 
@@ -107,7 +119,9 @@ Soupiska obsahuje jména a intervaly, bez kontaktů, data narození a financí. 
 
 ## Hráč: vlastní profil a historie — dostupné
 
-Přihlášený hráč je účet propojený přes stejnou osobu s vlastním hráčským profilem. Registrace samotná toto propojení nevytváří. Na dashboardu otevřete **Můj hráčský profil** nebo **Profil a členství**. Vlastní členská historie zůstává dostupná i po přestupu. **Týmy** nabízejí jen dnešní vlastní členství. Opravu údajů a intervalů řeší ADMIN; profil bez účtu lze nadále vést offline.
+Přihlášený hráč je účet propojený přes stejnou osobu s vlastním hráčským profilem. Registrace samotná toto propojení nevytváří. V nabídce účtu otevřete **Profil a členství**. Vlastní členská historie zůstává dostupná i po přestupu. **Týmy** nabízejí jen dnešní vlastní členství. Opravu údajů a intervalů řeší ADMIN; profil bez účtu lze nadále vést offline.
+
+V profilu můžete hledat a řadit **Historii členství** podle týmu, sportu, sezóny nebo data. Kliknutím na odkaz v názvu dostupného týmu otevřete jeho soupisku. Sportovní statistiky můžete filtrovat podle sezóny.
 
 ### Dítě s omezeným účtem — dostupné P3
 
@@ -121,7 +135,7 @@ Po zákazu účtu nebo ztrátě posledního aktivního rodiče se znovu nepřihl
 
 Přihlaste se vlastním povoleným STANDARD účtem na osobě schváleného zástupce. Systémová role PARENT se neuděluje. Dítě vlastní účet mít nemusí.
 
-1. V navigaci nebo dashboardu otevřete **Moje děti** (`/my-children`). Seznam i počty obsahují jen schválené děti této osoby; při přímém otevření bez vazeb je seznam prázdný. Chybějící dítě řešte s ADMIN, dosazení cizího ID právo nezaloží.
+1. V hlavní navigaci otevřete **Moje děti** (`/my-children`). Seznam obsahuje schválené děti tohoto účtu. Chybějící dítě řešte se správcem klubu.
 2. U konkrétního dítěte otevřete **Profil dítěte**. Uvidíte základní jméno a **Historie členství**, bez kontaktů, data narození nebo finančních údajů.
 3. **Zobrazit tým** je dostupné pro dnešní oprávněný sezónní tým. V **Týmy** vidíte sjednocení dnešních týmů schválených dětí, případně vlastních a trenérských přiřazení. Minulá historie dítěte sama nedává dnešní týmový přístup. Obecný profil cizího spoluhráče může server odmítnout, i když vidíte jeho jméno na soupisce dítěte.
 4. Odvolání vztahu odstraní další přístup k tomuto dítěti; jiné platné děti a oprávnění zůstanou. Dvěma rodičům se práva vyhodnocují samostatně. CHILD účet rodičovský přehled nemá.
@@ -136,15 +150,17 @@ Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné ko
 
 ### Administrátor a trenér
 
+V části **Přehled → Účast na tréninku** vyberte zveřejněný trénink v příštích 30 dnech, který spravujete. Graf rozlišuje potvrzenou účast, odmítnutí, nejistou odpověď a chybějící odpověď. V detailu tréninku po začátku uvidíte zapsanou docházku, včetně omluv, pozdních příchodů a hráčů bez záznamu. Vyřazení hráči se do součtů nezahrnují.
+
 1. Založte sport a klubový tým. V **Týmy a členství** zařaďte tým do otevřené sezóny. Poté použijte **Naplánovat akci pro tým** nebo otevřete **Kalendář → Vytvořit akci**. U zápasu potřebujete dva týmy stejného sportu a formát. Pro soutěžní zápas vyberte ročník, ve kterém jsou přihlášené obě strany.
-2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Před zveřejněním můžete v **Upravit údaje akce** změnit i domácí či hostující tým, soutěžní ročník a formát. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit do týmu**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
-3. U zápasu v sekci **Nominace** uložte návrhy jednotlivých hráčů a potom zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení. U tréninku a jiné klubové akce otevřete formulář u hráče volbou **Přidat nominaci**. Dříve zapsané nominace zůstávají viditelné.
-4. Od začátku akce vyplňte **Docházku**. U zápasu lze zvlášť evidovat nastoupení. Po konci lze akci označit za dokončenou. Její pozdější opravu zapisuje administrátor s důvodem.
+2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Před zveřejněním můžete v **Upravit údaje akce** změnit i domácí či hostující tým, soutěžní ročník a formát. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
+3. V tabulce **Účastníci** otevřete jméno hráče nebo jeho nominaci a uložte návrh. Poté zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení.
+4. Od začátku akce otevřete buňku **Docházka** u hráče a vyplňte údaje. U zápasu lze zvlášť evidovat nastoupení. Po konci lze akci označit za dokončenou. Její pozdější opravu zapisuje administrátor s důvodem.
 5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. U zápasu to lze i po začátku, dokud není potvrzený výsledek. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
 
 ### Hráč a rodič
 
-V **Kalendáři** otevřete akci vlastního hráče nebo schváleného dítěte. V části **Dostupnost** vyberte odpověď a případně přidejte poznámku nebo omluvu. Uložte ji do uzávěrky. Po publikaci v detailu uvidíte nominaci a později záznam docházky. Rodič vidí odpovědi a účast svých schválených dětí. Dětský účet má stejnou sportovní možnost pro vlastní profil.
+V **Kalendáři** otevřete akci vlastního hráče nebo schváleného dítěte. V řádku hráče klikněte na hodnotu **Dostupnost**, vyberte odpověď a případně přidejte poznámku nebo omluvu. Uložte ji do uzávěrky. Po publikaci v detailu uvidíte nominaci a později záznam docházky. Rodič vidí odpovědi a účast svých schválených dětí. Dětský účet má stejnou sportovní možnost pro vlastní profil.
 
 V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jako přečtené**. Počet nepřečtených se aktualizuje. Nová akce, její změna nebo zrušení a zveřejnění nominace dorazí přímo do vlastní schránky.
 
@@ -165,7 +181,7 @@ V **Kritériích pořadí** najdete postup řazení a případné přeskočení 
 
 ## Sportovní statistiky
 
-1. Jako správce otevřete **Administrace → Definice statistik**. Založte definici pro vybraný sport a nastavte typ hodnoty, způsob souhrnu a případně meze a jednotku. Pro góly můžete použít celé číslo se součtem a dolní mezí 0.
+1. Jako správce otevřete **Administrace → Definice statistik**. Klikněte na **Nová definice**, vyberte sport a nastavte typ hodnoty, způsob souhrnu a případně meze a jednotku. Pro góly můžete použít celé číslo se součtem a dolní mezí 0.
 2. Jako správce zápasu vyplňte docházku a skutečné nastoupení. Ve formuláři běžného výsledku v části **Statistiky hráčů** vyberte sloupce a vyplňte hodnoty do řádků hráčů. Prázdná buňka znamená chybějící hodnotu, zadaná nula se uloží. Skrytí sloupce hodnoty zachová. Uložte návrh a výsledek potvrďte. Pokud se mezitím změní evidence nastoupení, upravte návrh a zkuste potvrzení znovu.
 3. Po dokončení zápasu otevřete dostupný profil hráče nebo soupisku týmu. Profil umožňuje zvolit sezónu. Tým zobrazuje výsledkové součty a hodnoty agregované za hráče daného sezónního týmu.
 
@@ -173,9 +189,9 @@ Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu,
 
 ## Členské příspěvky
 
-1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. Vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu.
+1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. V bočním panelu vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu. V tabulce **Předpisy** můžete vyhledávat a řadit. Název, splatnost a částku otevřete kliknutím do buňky a uložíte klávesou **Enter**.
 2. Po přijetí platby otevřete příspěvek a použijte **Zapsat úhradu**. Zadejte částku, datum přijetí a případně referenci dokladu. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
-3. Chybnou úhradu opravte přes **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
+3. V tabulce **Historie úhrad** zvolte u chybného zápisu **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
 4. Když se při zápisu platby přeruší spojení, formulář nejdřív ověří její stav. Pokud výsledek zůstane nejasný, použijte **Ověřit stav platby** nebo **Zopakovat stejný zápis**. Formulář při opakování zachová ID i údaje platby. Dokud je výsledek nejasný, tlačítko **Načíst aktuální stav** zůstane vypnuté. Pokud jste stránku zavřeli, před novým zápisem nejdřív zkontrolujte historii úhrad.
 
 Běžný účet najde vlastní předpisy pod **Příspěvky**. Schválený zástupce otevře **Moje děti → Profil dítěte → Příspěvky dítěte**. Přehledy počítají součty po měnách. Dětský účet má k dispozici sportovní část portálu.
@@ -184,9 +200,9 @@ Výzvy se objeví v **Oznámeních** od sedmi dnů před splatností a znovu po 
 
 ## Týmové zprávy
 
-1. Otevřete **Zprávy → Nová konverzace**. Vyberte sezónní tým, zadejte název a vyberte jednoho nebo více oprávněných účastníků.
-2. V detailu napište a odešlete zprávu. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři odeslat stejný text znovu. Pokud už server zprávu uložil, zobrazí se v historii jednou. Pro načtení dalších odpovědí použijte **Obnovit zprávy**. Starší zprávy najdete ve stránkované historii.
-3. Zakladatel může v části **Účastníci** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
+1. V **Zprávách** vyhledejte konverzaci podle názvu, týmu nebo sezóny. Tlačítkem **Nová konverzace** otevřete boční panel, vyberte sezónní tým, zadejte název a přidejte alespoň jednoho oprávněného účastníka.
+2. Na počítači zůstává seznam vedle otevřené konverzace. Na telefonu se do něj vrátíte šipkou v záhlaví. Zprávu napište dole a odešlete tlačítkem nebo klávesou **Enter**. **Shift+Enter** vloží nový řádek. Volba **Načíst starší zprávy** zachová místo, kde čtete. Když se vrátíte na konec aktivního chatu, nové zprávy se opět načítají automaticky. V záhlaví můžete kdykoli použít **Obnovit zprávy**. Pokud se při odesílání přeruší spojení, můžete v otevřeném formuláři znovu odeslat stejný text. Zpráva se v historii zobrazí jednou.
+3. Zakladatel může v panelu **Účastníci konverzace** přidávat a odebírat účty. Později přidaný účastník uvidí zprávy od okamžiku svého připojení. Po ztrátě poslední vazby k týmu nebo po odchodu lze další komunikaci začít v nové konverzaci.
 4. V archivované nebo skončené sezóně mohou účastníci s platným historickým kontextem číst a odejít. Přístup správce vyžaduje stejně jako u ostatních vlastní týmový kontext a účast.
 
 Zakladatel může v otevřené sezóně znovu přidat bývalého účastníka, pokud má aktuální vazbu na tým. Po návratu se mu zobrazí zprávy od nového připojení. Ostatním účastníkům jejich dosavadní historie zůstává.

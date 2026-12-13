@@ -6,15 +6,103 @@ import { getGuardians, grantGuardian, revokeGuardian } from "@/api/accounts";
 import { allPages, getPersons, getPlayers } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
+import { useSaveNotice } from "../SaveNotice";
+import { AdminPageHeader } from "./AdminPageHeader";
+import { DataTable } from "./DataTable";
 import { FormError, ReasonField, SelectField } from "./Fields";
-import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
+import { ResourceView, useResource } from "./Resource";
+
+const dateLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: "Europe/Prague" });
+const guardianStatus = (revokedAt: string | null) => revokedAt ? "Odvolaná vazba" : "Schválená vazba";
 
 function GuardiansContent({ playerId }: { playerId: string }) {
-  const { user, context, refreshUser } = useAuth(); const [page, setPage] = useState(0); const [confirmation, setConfirmation] = useState<{ guardianPersonId: string; reason: string } | null>(null); const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState<string | null>(null);
-  const load = useCallback(async () => { const [players, persons, guardians] = await Promise.all([allPages(getPlayers), allPages(getPersons), getGuardians(playerId, page)]); const player = players.find(player => player.id === playerId); return { player, persons: persons.filter(person => person.id !== player?.personId), guardians }; }, [playerId, page]);
-  const { resource, reload } = useResource(load, context);
-  const run = async (action: () => Promise<unknown>, notice: string, guardianPersonId: string) => { setConfirmation(null); setPending(true); setError(null); try { await action(); setNotice(notice); reload(); if (guardianPersonId === user?.personId) void refreshUser(); } catch (caught) { setError(caught); } finally { setPending(false); } };
-  const grant = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const data = new FormData(event.currentTarget); const id = String(data.get("guardianPersonId") ?? ""); const reason = String(data.get("reason") ?? "").trim(); void run(() => grantGuardian(playerId, id, reason), "Rodičovská vazba byla schválena.", id); };
-  return <section className="club-page"><h1>Rodiče a zákonní zástupci</h1><p className="lead">Vazbu schvalujte po ověření identity a oprávnění zástupce. Shodné jméno ani společný kontakt vztah nezakládají.</p>{notice && <p className="message message-success" role="status">{notice}</p>}<ResourceView resource={resource} reload={reload}>{data => <>{data.player && <h2>{data.player.firstName} {data.player.lastName}</h2>}<form className="detail-card club-form" aria-label="Schválit rodičovskou vazbu" onSubmit={grant} aria-busy={pending}><h2>Schválit rodiče nebo zástupce</h2><SelectField name="guardianPersonId" label="Ověřený rodič nebo zástupce" defaultValue="" required disabled={pending}><option value="">Vyberte evidovanou osobu</option>{data.persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><ReasonField label="Odůvodnění schválení" disabled={pending} /><p className="field-hint">Přístup rodiče vyžaduje vlastní povolený běžný účet na této osobě. Schválení rodiče samo neaktivuje dětský účet.</p><button className="button" disabled={pending}>Schválit rodičovskou vazbu</button></form><FormError error={error} /><section className="club-section" aria-label="Rodičovské vazby"><h2>Evidované vazby</h2><div className="club-cards">{data.guardians.items.map(guardian => <article className="detail-card" key={guardian.guardianPersonId} aria-label={`${guardian.firstName} ${guardian.lastName}`}><h3>{guardian.firstName} {guardian.lastName}</h3><p>{guardian.revokedAt ? "Odvolaná vazba" : "Schválená vazba"}</p><p className="subtle">Schváleno: {new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Prague" }).format(new Date(guardian.grantedAt))}</p>{!guardian.revokedAt && <form className="club-form" aria-label={`Odvolání vazby ${guardian.firstName} ${guardian.lastName}`} onSubmit={event => { event.preventDefault(); setConfirmation({ guardianPersonId: guardian.guardianPersonId, reason: String(new FormData(event.currentTarget).get("reason") ?? "").trim() }); }}><ReasonField label="Odůvodnění odvolání" disabled={pending} /><button className="button button-secondary button-small" disabled={pending}>Odvolat rodičovskou vazbu</button></form>}{confirmation?.guardianPersonId === guardian.guardianPersonId && <section className="message" aria-label="Potvrzení odvolání vazby"><h4>Odvolat schváleného rodiče?</h4><p>Rodič ztratí přístup k tomuto dítěti. Je-li posledním platným aktivním rodičem, dětský účet se zakáže a jeho dosavadní přihlášení se odvolají. Historie hráče zůstane zachována.</p><div className="actions"><button className="button button-small" disabled={pending} onClick={() => void run(() => revokeGuardian(playerId, guardian.guardianPersonId, confirmation.reason), "Rodičovská vazba byla odvolána.", guardian.guardianPersonId)}>Potvrdit odvolání vazby</button><button className="text-button" disabled={pending} onClick={() => setConfirmation(null)}>Zrušit odvolání</button></div></section>}</article>)}</div>{!data.guardians.items.length && <EmptyState>Hráč zatím nemá schváleného rodiče ani zástupce.</EmptyState>}<Pagination page={page} result={data.guardians} changePage={setPage} /></section><p className="subtle">Ztráta posledního platného aktivního rodiče dětský účet zakáže. Nové schválení vyžaduje opětovnou ruční aktivaci účtu.</p><div className="actions"><Link className="button button-secondary" href="/admin/players">Zpět na hráče</Link><Link className="text-button" href="/admin/accounts">Správa přístupových účtů</Link></div></>}</ResourceView></section>;
+  const { user, context, refreshUser } = useAuth();
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const notify = useSaveNotice();
+  const load = useCallback(async () => {
+    const [players, persons, guardians] = await Promise.all([
+      allPages(getPlayers), allPages(getPersons), allPages((page, size) => getGuardians(playerId, page, size)),
+    ]);
+    const player = players.find((item) => item.id === playerId);
+    return { player, persons: persons.filter((person) => person.id !== player?.personId), guardians };
+  }, [playerId]);
+  const { resource, reload } = useResource(load, context, true);
+
+  function cancel(close: () => void) {
+    setConfirmation(null);
+    setError(null);
+    close();
+  }
+
+  async function change(guardianPersonId: string, reason: string, revoking: boolean, close: () => void) {
+    setPending(true);
+    setError(null);
+    try {
+      if (revoking) await revokeGuardian(playerId, guardianPersonId, reason);
+      else await grantGuardian(playerId, guardianPersonId, reason);
+      notify(revoking ? "Rodičovská vazba byla odvolána." : "Rodičovská vazba byla schválena.");
+      cancel(close);
+      reload();
+      if (guardianPersonId === user?.personId) void refreshUser();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <section className="club-page">
+    <AdminPageHeader title="Rodiče a zákonní zástupci" />
+    <ResourceView resource={resource} reload={reload}>{({ player, persons, guardians }) => <>
+      {player && <p className="subtle">{player.firstName} {player.lastName}</p>}
+      <DataTable title="Evidované vazby" rows={guardians.map((guardian) => ({ ...guardian, id: guardian.guardianPersonId }))}
+        empty="Hráč zatím nemá evidovanou rodičovskou vazbu."
+        create={{ id: "novy-zastupce", label: "Schválit rodiče", disabled: !persons.length }}
+        columns={[
+          { id: "name", label: "Osoba", value: (guardian) => `${guardian.firstName} ${guardian.lastName}` },
+          { id: "date", label: "Schváleno", value: (guardian) => dateLabel.format(new Date(guardian.grantedAt)), sortValue: (guardian) => guardian.grantedAt },
+          { id: "state", label: "Stav", value: (guardian) => guardianStatus(guardian.revokedAt),
+            cell: (guardian) => <span className={guardian.revokedAt ? "pill pill-inactive" : "pill"}>{guardianStatus(guardian.revokedAt)}</span> },
+        ]}
+        detail={{ canOpen: (guardian, field) => !guardian.revokedAt && field === "name", render: (guardian, close) => {
+          if (guardian && confirmation !== null) return <section className="confirmation" aria-label="Potvrzení odvolání vazby">
+            <h3>Odvolat schváleného rodiče?</h3>
+            <p>Rodič ztratí přístup k dítěti. Při ztrátě posledního platného rodiče se účet dítěte zakáže a jeho přihlášení se odvolají.</p>
+            <FormError error={error} />
+            <div className="actions">
+              <button className="button button-small" disabled={pending} onClick={() => void change(guardian.id, confirmation, true, close)}>Potvrdit odvolání vazby</button>
+              <button className="text-button" disabled={pending} onClick={() => cancel(close)}>Zrušit odvolání</button>
+            </div>
+          </section>;
+          const submit = (event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const reason = String(data.get("reason") ?? "").trim();
+            if (guardian) setConfirmation(reason);
+            else void change(String(data.get("guardianPersonId") ?? ""), reason, false, close);
+          };
+          return <form className="club-form" aria-label={guardian ? `Odvolání vazby ${guardian.firstName} ${guardian.lastName}` : "Schválit rodičovskou vazbu"}
+            onSubmit={submit} aria-busy={pending}>
+            {!guardian && <SelectField name="guardianPersonId" label="Ověřený rodič nebo zástupce" defaultValue="" required disabled={pending}
+              hint="Před schválením ověřte identitu a oprávnění zástupce. Pro přístup potřebuje povolený běžný účet.">
+              <option value="">Vyberte evidovanou osobu</option>
+              {persons.map((person) => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}
+            </SelectField>}
+            <ReasonField label={guardian ? "Odůvodnění odvolání" : "Odůvodnění schválení"} disabled={pending} />
+            <FormError error={error} />
+            <div className="actions">
+              <button className="button" disabled={pending}>{guardian ? "Odvolat rodičovskou vazbu" : "Schválit rodičovskou vazbu"}</button>
+              <button className="text-button" type="button" disabled={pending} onClick={() => cancel(close)}>Zrušit</button>
+            </div>
+          </form>;
+        } }}
+      />
+      <div className="record-links section-space"><Link href="/admin/players">Zpět na hráče</Link><Link href="/admin/accounts">Správa přístupových účtů</Link></div>
+    </>}</ResourceView>
+  </section>;
 }
-export function GuardiansManager({ playerId }: { playerId: string }) { return <AccessGate completeProfile capability="MANAGE_GUARDIANS"><GuardiansContent playerId={playerId} /></AccessGate>; }
+export function GuardiansManager({ playerId }: { playerId: string }) {
+  return <AccessGate completeProfile capability="MANAGE_GUARDIANS"><GuardiansContent key={playerId} playerId={playerId} /></AccessGate>;
+}

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow, draftRow } from "./dataTable";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
@@ -50,11 +51,11 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   expect((await page.request.get(apiUrl + "/sports")).status()).toBe(403);
 
   await page.goto("/setup");
-  await page.getByLabel("Instalační token").fill("incorrect-test-token");
+  await page.getByLabel("Instalační token", { exact: true }).fill("incorrect-test-token");
   await page.getByRole("button", { name: "Převzít správu klubu" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(await (await page.request.get(apiUrl + "/auth/me")).json()).toMatchObject({ role: "USER" });
-  await page.getByLabel("Instalační token").fill(setupToken!);
+  await page.getByLabel("Instalační token", { exact: true }).fill(setupToken!);
   const setupDone = page.waitForResponse(response => response.url().endsWith("/club/setup") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Převzít správu klubu" }).click();
   expect((await setupDone).status()).toBe(200);
@@ -67,7 +68,8 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
     ["FOOTBALL_" + suffix.toUpperCase(), "Fotbal " + suffix],
     ["BASKETBALL_" + suffix.toUpperCase(), "Basketbal " + suffix],
   ]) {
-    await page.getByLabel("Kód sportu").fill(code);
+    await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
+    await page.getByLabel("Kód sportu", { exact: true }).fill(code);
     await page.getByLabel("Název sportu").fill(name);
     await page.getByRole("button", { name: "Přidat sport" }).click();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
@@ -77,14 +79,33 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
     expect.objectContaining({ code: "FOOTBALL_" + suffix.toUpperCase(), active: true }),
     expect.objectContaining({ code: "BASKETBALL_" + suffix.toUpperCase(), active: true }),
   ]));
-  const football = page.getByRole("article", { name: "Fotbal " + suffix, exact: true });
-  await football.getByRole("button", { name: "Upravit", exact: true }).click();
+  const add = page.getByRole("button", { name: "Přidat sport", exact: true });
+  await add.click();
+  const draft = draftRow(page);
+  await expect(draft.getByLabel("Název sportu")).toBeFocused();
+  await draft.getByLabel("Název sportu").press("Tab");
+  await expect(draft.getByLabel("Kód sportu", { exact: true })).toBeFocused();
+  await draft.getByRole("button", { name: "Nápověda pro pole Kód sportu" }).click();
+  await expect(page.getByText("Až 40 znaků. Kód se uloží velkými písmeny a je trvalý.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await draft.getByLabel("Název sportu").fill("Neuložený sport");
+  await draft.getByLabel("Název sportu").press("Escape");
+  await expect(draft).toHaveCount(0);
+  await expect(page.getByRole("rowheader", { name: "Neuložený sport" })).toHaveCount(0);
+
+  const football = dataRow(page, "Fotbal " + suffix);
+  await football.getByRole("rowheader").click();
   const renamed = "Fotbal mládež " + suffix;
-  await football.getByLabel("Nový název sportu").fill(renamed);
-  await football.getByRole("button", { name: "Uložit změny" }).click();
-  const renamedFootball = page.getByRole("article", { name: renamed, exact: true });
+  const nameCell = page.getByLabel("Název sportu", { exact: true });
+  await nameCell.fill(renamed);
+  await page.screenshot({ path: testInfo.outputPath("sports-edit.png") });
+  await nameCell.press("Enter");
+  const renamedFootball = dataRow(page, renamed);
   await expect(renamedFootball).toBeVisible();
-  await renamedFootball.getByRole("button", { name: "Deaktivovat" }).click();
+  await renamedFootball.getByText("Aktivní", { exact: true }).click();
+  const stateCell = page.getByLabel("Stav sportu", { exact: true });
+  await stateCell.selectOption("false");
+  await stateCell.press("Enter");
   await expect(renamedFootball.getByText("Neaktivní", { exact: true })).toBeVisible();
   const updatedSports = await (await page.request.get(apiUrl + "/sports")).json();
   expect(updatedSports.items).toEqual(expect.arrayContaining([
@@ -97,6 +118,12 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   expect(await repeatedClaim.json()).toMatchObject({ code: "SETUP_ALREADY_COMPLETED" });
   await page.reload();
   await expect(page.getByText(renamed, { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("sports.png"), fullPage: true });
+  if (testInfo.project.name === "mobile") {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await add.click();
+    await expect(draft.getByLabel("Název sportu")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
 });

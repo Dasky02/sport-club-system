@@ -8,6 +8,20 @@ Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrá
 
 P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubových i externích týmů, úplné bodování podle výsledku/ukončení a rozsahů skóre, obě soutěžní kontumace, kritéria pořadí a H2H politiku. Backend a skutečné UI navazují na R12/R13/R14/R16 a T01/T03/T04/T07/T08/T10/T11. Výsledky, uzamčení jejich konfigurace a výpočty pořadí a statistik tvoří P6. Konkrétní lokální akceptační scénáře a omezení uvádí [ověření](verification.md); P4 není uzavření celé E3 ani projektu.
 
+## Rozhraní pro práci se záznamy
+
+Správní tabulky používají MUI X Data Grid Community s vestavěnou editací, řazením, rychlým filtrem bez diakritiky a stránkováním. Řazení a hledání pracují s celým seznamem v oprávněném rozsahu účtu. Tabulky a editory pokrývají R01, R02 a R12–R16. Tabulka účastníků zpřístupňuje dostupnost, nominace a docházku podle R03–R06. Změna se týká frontendu a T01, T02 a T11. Čtení i zápis zachovávají existující oprávnění ADMIN, trenéra, hráče, rodiče a CHILD a nemění databázové schéma. Ovládání popisuje [uživatelská příručka](user-guide.md).
+
+Pro R01 správce upravuje všech pět osobních údajů z tabulky hráčů i z evidence osob. Zápis používá stávající správní API osob. Propojení účtu, změny jeho oprávnění a založení členství používají vlastní formuláře v bočním panelu.
+
+Potvrzení i chyby při ukládání se v rámci T02 zobrazují v plovoucích oznámeních. Potvrzení je vpravo dole, chyba nahoře uprostřed. Pole s neplatným vstupem zůstávají označená.
+
+Předpisy a historie úhrad pro R07 používají MUI X Data Grid. Správce může v tabulce měnit název, splatnost a částku předpisu s kontrolou verze na serveru. Zprávy pro R11 mají prohledávatelný seznam konverzací, chronologický chat a panel účastníků. Server určuje rozsah čtení a zápisu podle účasti a týmového kontextu.
+
+Profil hráče používá tabulky MUI X pro historii členství a výsledky statistik (R01, R15, R16). Přehled tréninků používá MUI X Charts a existující data o dostupnosti a docházce (R03, R04, R06). Součty jsou dostupné u zveřejněných a dokončených tréninků v rozsahu správy potvrzeném serverem.
+
+Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Nápověda v aplikaci popisuje postupy všech klubových rolí (R02, T14). Profil nabízí odhlášení přes stávající serverovou relaci. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
+
 ## Funkční požadavky ODT
 
 | ID | Požadavek ze zadání | Návrh / důkaz pro finální akceptaci | Cílová etapa | Stav E0 + P1–P8 |
@@ -31,10 +45,10 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 
 ## Technické a výstupní požadavky ODT
 
-| ID | Požadavek ze zadání | Konkrétní řešení a akceptace | Cílová etapa | Stav E0 + P1–P5 |
+| ID | Požadavek ze zadání | Konkrétní řešení a akceptace | Cílová etapa | Stav E0 + P1–P6 |
 | --- | --- | --- | --- | --- |
-| T01 | Samostatný webový frontend přes REST API | Next.js App Router, TypeScript, Spring REST, credentials a CSRF | E0–E6 | P1–P5 používají skutečné REST API, včetně akcí a schránky na přehledu |
-| T02 | Responzivní desktop a mobil | Navigace, přehledy, formuláře a kalendář na obou velikostech | E0–E6 | P1–P5 mají sdílené responzivní rozhraní, mobilní menu a kalendář podle dat. Provedené kontroly uvádí [ověření](verification.md) |
+| T01 | Samostatný webový frontend přes REST API | Next.js App Router, TypeScript, Spring REST, credentials a CSRF | E0–E6 | P1–P6 používají skutečné REST API. Správní tabulky a řádkové editory používají existující kontrakty, session a CSRF. |
+| T02 | Responzivní desktop a mobil | Navigace, přehledy, formuláře a kalendář na obou velikostech | E0–E6 | P1–P6 mají responzivní navigaci, kalendář a sdílené tabulky. Širší tabulky mají na mobilu vlastní vodorovný posuv. Provedené kontroly uvádí [ověření](verification.md) |
 | T03 | Java/Spring Boot REST backend | Zachované vrstvy/DTO šablony, Java 17/Spring Boot 4, transakční service a omezené repository dotazy | E0–E6 | Implementovaný auth/info, členský/rodičovský a soutěžní konfigurační backend P1–P4 |
 | T04 | Alespoň dva týmové sporty bez změny kódu | Sporty v DB v jedné instalaci současně; každý tým právě jeden sport; fotbal a basketbal s odlišným bodováním, kritérii shody a statistikami; dva plné scénáře E3 | E1+E3 | P1–P4 oba sporty, týmy a soutěžní konfigurace bez sportovních větví; úplné výsledkové scénáře až P6 |
 | T05 | Admin spravuje názvy a typy individuálních statistik v UI | Stabilní definice a neměnné verze; INTEGER/DECIMAL/BOOLEAN/TEXT, kompatibilní validace/agregace; dynamický formulář | E3 | P6 dodává správu definic, jejich verzí a dynamický formulář zápisu výsledku. |
@@ -43,7 +57,7 @@ P4 implementuje formáty, soutěže, ročníky a přihlášky sezónních klubov
 | T08 | Uložení a analýza historie sezón | Nemazat minulá členství/výsledky/statistiky, archivované přehledy; verzování definic a pravidel | E1–E6 | P2 historie členství a sezón, P4 uzamčení použité konfigurace, P6 neměnná historie výsledků a verzí statistik. Provozní obnova zálohy patří do P9. |
 | T09 | Registrace, login, bezpečné hashování hesla | Zachovaný BCrypt UserService, JSON session tok, CSRF, session fixation ochrana, logout, 401/403 | E0 | Implementováno E0 + P1–P3 včetně odvolání sessions; provedené kontroly viz [ověření](verification.md) |
 | T10 | Víceúrovňový role přístup | Systémová role + typ účtu + tým/dítě + čas/stav; CHILD finance deny; serverová kontrola každého detailu/seznamu/zápisu; negativní scénáře autorizace | E0–E6 | P1–P6 aktuální účet, ADMIN, týmové a rodičovské čtení. P7 omezuje příspěvky a výzvy na správce a oprávněné STANDARD účty. |
-| T11 | Unit a integrační testy backendu i frontendu | Backend unit a PostgreSQL/Spring integration; frontend unit a komponentové/provider HTTP integration; stage akceptace a CI | E0–E6 | Unit/HTTP/PostgreSQL a frontend/browserové scénáře P1–P4; [mapa funkcí a testů](test-coverage.md), konkrétní výsledky jen v ověření |
+| T11 | Unit a integrační testy backendu i frontendu | Backend unit a PostgreSQL/Spring integration; frontend unit a komponentové/provider HTTP integration; stage akceptace a CI | E0–E6 | Unit, HTTP, PostgreSQL a prohlížečové scénáře včetně editace přímo v tabulkách. [Mapa funkcí a testů](test-coverage.md), konkrétní běhy jsou v přehledu ověření. |
 | T12 | Nasazení s Docker/Compose a HTTPS | Multi-stage images, DB healthcheck, TLS proxy/secure cookie, záloha a obnova podle [deployment](deployment.md) | E0+E6 | Konfigurace a návod připravené; skutečné produkční HTTPS nasazení zatím neproběhlo |
 | T13 | Kompletní funkční webový IS | Všechny R01–R16 a T01–T12 mají implementaci a akceptační důkaz, včetně obou sportů | E6 | Otevřené do dokončení zbývajícího rozsahu a úplné akceptace. |
 | T14 | Projektová dokumentace a uživatelská příručka | Aktuální skeleton postup a plánované workflow čtyř rolí, následně skutečné obrazovky a postupy [příručky](user-guide.md) | E0–E6 | Příručka skutečného P1–P4; čtyři úplné klubové postupy se dokončí s navazujícími funkcemi |

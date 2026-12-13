@@ -9,7 +9,7 @@ import { adminSections } from "./AdminNav";
 const groups = [
   { title: "Klub a sezóna", paths: ["/admin/sports", "/admin/seasons", "/admin/teams"] },
   { title: "Lidé a přístupy", paths: ["/admin/players", "/admin/accounts"] },
-  { title: "Soutěžní nastavení", paths: ["/admin/match-formats", "/admin/competitions"] },
+  { title: "Soutěžní nastavení", paths: ["/admin/match-formats", "/admin/competitions", "/admin/statistic-definitions"] },
 ];
 
 function AdminContent() {

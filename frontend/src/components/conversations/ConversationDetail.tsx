@@ -2,32 +2,91 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import {
   addParticipant, getConversation, getConversationCandidates, getMessages, removeParticipant, sendMessage,
-  type ConversationDetail as Detail,
+  type ConversationDetail as Detail, type ConversationMessage,
 } from "@/api/conversations";
+import { ClubIcon } from "@/components/ClubIcon";
 import { FormError } from "@/components/club/Fields";
-import { EmptyState, Pagination, ResourceView, useResource } from "@/components/club/Resource";
-import { displayDateTime } from "@/components/events/clubTime";
+import { RecordDrawer } from "@/components/club/RecordDrawer";
+import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
+import { clubDateKey, displayDateTime, displayTime } from "@/components/events/clubTime";
 import { useAuth } from "@/context/AuthContext";
 import { CandidatePage } from "./CandidatePage";
+import { ChatAvatar, useReloadConversations } from "./ConversationList";
 import styles from "./ConversationViews.module.css";
 
-function MessageHistory({ id, readOnly, refreshDetail }: { id: string; readOnly: boolean; refreshDetail: () => void }) {
+const dayLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long", timeZone: "Europe/Prague" });
+
+function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; readOnly: boolean; refreshDetail: () => void; refresh: number }) {
   const { user } = useAuth();
   const bodyInput = useId();
-  const [page, setPage] = useState(0);
+  const reloadList = useReloadConversations();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const pending = useRef<{ id: string; body: string } | null>(null);
-  const load = useCallback(() => getMessages(id, page), [id, page]);
-  const result = useResource(load, user?.id);
+  const newer = useRef(true);
+  const scroller = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const pages = useRef(1);
+  const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
+  const sending = useRef(false);
+  const load = useCallback(async () => {
+    const first = await getMessages(id, 0);
+    const loadedPages = Math.min(pages.current, first.totalPages);
+    const messages = new Map<string, ConversationMessage>(first.items.map((item) => [item.id, item]));
+    for (let page = 1; page < loadedPages; page++) {
+      for (const item of (await getMessages(id, page)).items) messages.set(item.id, item);
+    }
+    return { items: [...messages.values()].reverse(), hasOlder: first.totalPages > loadedPages, loadedPages };
+  }, [id]);
+  const { resource, reload } = useResource(load, user?.id, true);
+  const refreshing = resource.state === "ready" && !!resource.refreshing;
+
+  useEffect(() => {
+    if (refresh) reload();
+  }, [refresh, reload]);
+  useEffect(() => {
+    if (readOnly || refreshing) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && newer.current && !sending.current) reload();
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [readOnly, refreshing, reload]);
+
+  useLayoutEffect(() => {
+    const region = scroller.current;
+    // Retained data is rendered once more while the older page is in flight.
+    if (refreshing) return;
+    const previous = anchor.current;
+    anchor.current = null;
+    if (resource.state !== "ready" || !region) return;
+    pages.current = Math.max(1, resource.data.loadedPages);
+    if (resource.refreshError) return;
+    if (previous && region.contains(previous.element)) {
+      region.scrollTop += previous.element.getBoundingClientRect().top - previous.top;
+    } else if (newer.current) {
+      region.scrollTop = region.scrollHeight;
+    }
+  }, [resource, refreshing]);
+
+  function loadOlder() {
+    const region = scroller.current;
+    if (refreshing || !region) return;
+    // Keep the text in place even when a day heading or the older button disappears.
+    const element = region.querySelector<HTMLElement>("ol li p[data-message]");
+    if (element) anchor.current = { element, top: element.getBoundingClientRect().top };
+    pages.current += 1;
+    reload();
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending.current || readOnly || !draft.trim()) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -36,50 +95,75 @@ function MessageHistory({ id, readOnly, refreshDetail }: { id: string; readOnly:
       pending.current = message;
       await sendMessage(id, message);
       pending.current = null;
+      reloadList();
       setDraft("");
-      if (page === 0) result.reload();
-      else setPage(0);
+      newer.current = true;
+      anchor.current = null;
+      reload();
     } catch (failure) {
       if (failure instanceof ApiError && (failure.status === 404 || failure.code === "CONVERSATION_READ_ONLY")) {
         refreshDetail();
+        reload();
       } else {
         setError(failure);
       }
     } finally {
+      sending.current = false;
       setBusy(false);
+      composer.current?.focus();
     }
   }
 
-  return <section className="club-section" aria-label="Historie zpráv">
-    <div className="actions">
-      <h2>Historie zpráv</h2>
-      <button className="button button-secondary button-small" type="button" onClick={result.reload}>Obnovit zprávy</button>
-    </div>
-    <ResourceView {...result}>{(messages) => <>
-      {messages.items.length > 0 ? <ol className={styles.history}>{[...messages.items].reverse().map((message) => (
-        <li className="detail-card" key={message.id}>
-          <strong>{message.authorName}</strong>
-          <p><time dateTime={message.sentAt}>{displayDateTime(message.sentAt)}</time></p>
-          <p className={styles.message}>{message.body}</p>
-        </li>
-      ))}</ol> : <EmptyState>Na této stránce zatím nejsou žádné dostupné zprávy.</EmptyState>}
-      <Pagination page={page} result={messages} changePage={setPage} />
-    </>}</ResourceView>
-    {!readOnly && <form className="club-form detail-card" onSubmit={(event) => void submit(event)}>
+  const failed = resource.state === "error";
+  return <>
+    <section className={styles.timeline} aria-label="Historie zpráv" tabIndex={0} ref={scroller} onScroll={(event) => {
+      const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+      newer.current = scrollHeight - scrollTop - clientHeight < 70;
+    }}>
+      <ResourceView resource={resource} reload={reload}>{({ items, hasOlder }) => <>
+        {hasOlder && <button className={`button button-secondary button-small ${styles.older}`} type="button" disabled={refreshing}
+          onClick={loadOlder}>{refreshing ? "Načítám…" : "Načíst starší zprávy"}</button>}
+        {items.length > 0 ? <ol className={styles.history}>{items.map((message, index) => {
+          const own = message.authorId === user?.id;
+          const previous = items[index - 1];
+          const newDay = !previous || clubDateKey(previous.sentAt) !== clubDateKey(message.sentAt);
+          const newGroup = newDay || previous.authorId !== message.authorId;
+          return <li key={message.id} data-own={own} className={styles.entry}>
+            {newDay && <p className={styles.day}>{dayLabel.format(new Date(message.sentAt))}</p>}
+            <div className={styles.messageRow}>
+              {!own && <span className={styles.messageAvatar}>{newGroup && <ChatAvatar name={message.authorName} />}</span>}
+              <div className={styles.messageContent}>
+                {newGroup && <strong className={styles.author}>{own ? "Vy" : message.authorName}</strong>}
+                <p data-message className={styles.message}>{message.body}</p>
+                <time dateTime={message.sentAt} title={displayDateTime(message.sentAt)}>{displayTime(message.sentAt)}</time>
+              </div>
+            </div>
+          </li>;
+        })}</ol> : <EmptyState>V této konverzaci zatím nejsou zprávy.</EmptyState>}
+      </>}</ResourceView>
+    </section>
+    {readOnly ? <p className={styles.readOnly}>Konverzace sezóny je pouze ke čtení.</p> : !failed &&
+      <form className={styles.composer} aria-busy={busy} onSubmit={(event) => void submit(event)}>
       <FormError error={error} />
-      <div className="field">
-        <label htmlFor={bodyInput}>Nová zpráva</label>
-        <textarea id={bodyInput} name="body" value={draft} required maxLength={5000} rows={4} disabled={busy}
-          onChange={(event) => setDraft(event.target.value)} />
-      </div>
-      <button className="button" disabled={busy || draft.trim().length === 0}>Odeslat zprávu</button>
+      <label className="visually-hidden" htmlFor={bodyInput}>Nová zpráva</label>
+      <textarea id={bodyInput} ref={composer} name="body" placeholder="Napište zprávu…" value={draft} required maxLength={5000} rows={2}
+        readOnly={busy} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            if (draft.trim()) event.currentTarget.form?.requestSubmit();
+          }
+        }} />
+      <button className={`button ${styles.iconButton}`} aria-label="Odeslat zprávu" disabled={busy || !draft.trim()}>
+        <ClubIcon name="send" />
+      </button>
     </form>}
-  </section>;
+  </>;
 }
 
 function Participants({ detail, changed }: { detail: Detail; changed: () => void }) {
   const { user } = useAuth();
   const router = useRouter();
+  const reloadList = useReloadConversations();
   const { conversation, participants, canManageParticipants } = detail;
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,6 +176,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
     setError(null);
     try {
       await addParticipant(conversation.id, userId);
+      setAdding(false);
       changed();
     } catch (failure) {
       setError(failure);
@@ -105,8 +190,8 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
     setError(null);
     try {
       await removeParticipant(conversation.id, userId);
-      if (userId === user?.id) router.replace("/messages");
-      else changed();
+      if (userId === user?.id) { reloadList(); router.replace("/messages"); }
+      else { setConfirmation(null); changed(); }
     } catch (failure) {
       setError(failure);
     } finally {
@@ -114,11 +199,10 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
     }
   }
 
-  return <section className="club-section detail-card" aria-label="Účastníci konverzace">
-    <h2>Účastníci</h2>
+  return <section className={styles.people} aria-label="Účastníci konverzace" aria-busy={busy}>
     <FormError error={error} />
     <ul className={styles.participants}>{participants.map((participant) => <li key={participant.userId}>
-      <span>{participant.displayName}{participant.userId === user?.id && " (vy)"}</span>
+      <span className={styles.person}><ChatAvatar name={participant.displayName} />{participant.displayName}{participant.userId === user?.id && " (vy)"}</span>
       {canManageParticipants && participant.userId !== user?.id && (
         <button type="button" className="button button-secondary button-small" disabled={busy}
           onClick={() => setConfirmation(participant)}>Odebrat {participant.displayName}</button>
@@ -155,15 +239,25 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
 export function ConversationDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const load = useCallback(() => getConversation(id), [id]);
-  const result = useResource(load, user?.id);
-  return <section className={`club-page ${styles.content}`}>
-    <Link className="text-button" href="/messages">Zpět na zprávy</Link>
-    <ResourceView {...result}>{(detail) => <>
-      <h1>{detail.conversation.title}</h1>
-      <p>{detail.conversation.team.name} · {detail.conversation.team.seasonName}</p>
-      {detail.conversation.readOnly && <p>Konverzace sezóny je pouze ke čtení.</p>}
-      <MessageHistory id={id} readOnly={detail.conversation.readOnly} refreshDetail={result.reload} />
-      <Participants detail={detail} changed={result.reload} />
-    </>}</ResourceView>
-  </section>;
+  const result = useResource(load, user?.id, true);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  return <ResourceView {...result}>{(detail) => <>
+    <header className={styles.threadHeader}>
+      <Link href="/messages" className={`${styles.iconButton} ${styles.mobileBack}`} aria-label="Zpět na zprávy"><ClubIcon name="back" /></Link>
+      <ChatAvatar name={detail.conversation.title} className={styles.headerAvatar} />
+      <div className={styles.threadTitle}>
+        <h1>{detail.conversation.title}</h1>
+        <p>{detail.conversation.team.name} · {detail.conversation.team.seasonName}</p>
+      </div>
+      <button type="button" className={styles.iconButton} aria-label="Obnovit zprávy" title="Obnovit zprávy"
+        onClick={() => setRefresh((value) => value + 1)}><ClubIcon name="refresh" /></button>
+      <button type="button" className={styles.iconButton} aria-label="Účastníci konverzace" title="Účastníci konverzace"
+        aria-haspopup="dialog" onClick={() => setPeopleOpen(true)}><ClubIcon name="team" /></button>
+    </header>
+    <MessageHistory id={id} readOnly={detail.conversation.readOnly} refreshDetail={result.reload} refresh={refresh} />
+    <RecordDrawer title="Účastníci konverzace" open={peopleOpen} onClose={() => setPeopleOpen(false)}>
+      {peopleOpen && <Participants detail={detail} changed={result.reload} />}
+    </RecordDrawer>
+  </>}</ResourceView>;
 }

@@ -3,128 +3,121 @@
 import { TeamRollover } from "./TeamRollover";
 
 import Link from "next/link";
-import { useCallback, useState, type FormEvent } from "react";
-import { addCoachMembership, addPlayerMembership, allPages, getCoachCandidates, getCoachMemberships, getPlayerMemberships, getPlayers, getTeamSeason, updateCoachMembership, updatePlayerMembership, type CoachCandidate, type CoachMembership, type IntervalRequest, type PlayerMembership, type PlayerResponse, type TeamSeasonResponse } from "@/api/teams";
+import { useCallback, useState } from "react";
+import {
+  addCoachMembership, addPlayerMembership, allPages, getCoachCandidates, getCoachMemberships,
+  getPlayerMemberships, getPlayers, getTeamSeason, updateCoachMembership, updatePlayerMembership,
+  type CoachMembership, type IntervalRequest, type PlayerMembership, type TeamSeasonResponse,
+} from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
-import { FormField } from "../FormField";
-import { FormError, intervalError, intervalLabel, SelectField } from "./Fields";
-import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
+import { useSaveNotice } from "../SaveNotice";
+import { intervalError } from "./Fields";
+import { EmptyState, ResourceView, useResource } from "./Resource";
 import { AdminPageHeader } from "./AdminPageHeader";
+import { DataTable, GridValidationError, type GridValues } from "./DataTable";
 
-function IntervalFields({ team, initial, disabled }: { team: TeamSeasonResponse; initial?: IntervalRequest; disabled: boolean }) {
-  return <><div className="form-grid"><FormField name="validFrom" label="Začátek členství" type="date" min={team.startsOn} max={team.endsOn} defaultValue={initial?.validFrom ?? team.startsOn} required disabled={disabled} /><FormField name="validTo" label="Konec členství" type="date" min={team.startsOn} max={team.endsOn} defaultValue={initial?.validTo ?? ""} disabled={disabled} /></div><p className="field-hint">Začátek je zahrnutý, den konce už nepatří do členství. Prázdný konec znamená konec sezóny {team.endsOn}. Celý interval musí ležet v sezóně.</p></>;
-}
-
-function MembershipForm({ team, kind, players = [], coaches = [], playerId, initial, onSaved, onCancel }: {
-  team: TeamSeasonResponse; kind: "player" | "coach"; players?: PlayerResponse[]; coaches?: CoachCandidate[];
-  playerId?: string; initial?: PlayerMembership | CoachMembership; onSaved: () => void; onCancel?: () => void;
-}) {
-  const { user } = useAuth();
-  const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null); const [validation, setValidation] = useState<string | null>(null);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    const interval: IntervalRequest = { validFrom: String(data.get("validFrom") ?? ""), validTo: String(data.get("validTo") ?? "") || null };
-    const invalid = intervalError(interval.validFrom, interval.validTo, team.startsOn, team.endsOn);
-    if (invalid) { setValidation(invalid); return; }
-    setPending(true); setError(null); setValidation(null);
-    try {
-      if (initial) { if (kind === "player") await updatePlayerMembership(initial.id, interval); else await updateCoachMembership(initial.id, interval); }
-      else if (kind === "player") await addPlayerMembership(team.id, { ...interval, playerId: String(data.get("playerId") ?? "") });
-      else await addCoachMembership(team.id, { ...interval, coachUserId: String(data.get("coachUserId") ?? "") });
-      if (!initial) form.reset(); onSaved();
-    } catch (caught: unknown) { setError(caught); } finally { setPending(false); }
-  };
-  return <form className="club-form" aria-label={initial ? "Upravit interval členství" : kind === "player" ? "Přidat hráčské členství" : "Přidat trenérské přiřazení"} onSubmit={submit} aria-busy={pending}>
-    {!initial && (kind === "player" ? <SelectField name="playerId" label="Hráč" required defaultValue={players.find(({ id }) => id === playerId)?.id ?? ""} disabled={pending}><option value="">Vyberte hráče</option>{players.map((player) => <option key={player.id} value={player.id}>{player.firstName} {player.lastName} · {player.birthDate}</option>)}</SelectField>
-      : <SelectField name="coachUserId" label="Trenér" required defaultValue={coaches.some((coach) => coach.id === user?.id) ? user?.id : ""} disabled={pending} hint="Výběr obsahuje jen povolené běžné účty s osobou. Vlastní účet můžete přiřadit stejně jako ostatní kandidáty."><option value="">Vyberte trenéra</option>{coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.firstName} {coach.lastName} ({coach.username}){coach.id === user?.id ? " · váš účet" : ""}</option>)}</SelectField>)}
-    <IntervalFields team={team} initial={initial} disabled={pending} />{validation && <p className="message message-error" role="alert">{validation}</p>}<FormError error={error} />
-    <div className="actions"><button className="button button-small" disabled={pending || (!initial && !(kind === "player" ? players.length : coaches.length))}>{pending ? "Ukládám…" : initial ? "Uložit interval" : kind === "player" ? "Přidat hráče do týmu" : "Přidat trenéra"}</button>{onCancel && <button className="text-button" type="button" disabled={pending} onClick={onCancel}>Zrušit úpravy</button>}</div>
-  </form>;
-}
-
-function MembershipCard({ membership, team, kind, onSaved }: { membership: PlayerMembership | CoachMembership; team: TeamSeasonResponse; kind: "player" | "coach"; onSaved: () => void }) {
-  const [editing, setEditing] = useState(false);
-  const name = `${membership.firstName} ${membership.lastName}`;
-  return <article className="detail-card" aria-label={name}><h3>{name}</h3>{"username" in membership && <p className="subtle">Účet: {membership.username}</p>}<p>{intervalLabel(membership.validFrom, membership.validTo)}</p>{"playerId" in membership && <Link className="text-button" href={`/players/${membership.playerId}`}>Profil a členství</Link>}{!team.archived && <button className="text-button" onClick={() => setEditing(true)}>Upravit interval</button>}{editing && !team.archived && <MembershipForm team={team} kind={kind} initial={membership} onSaved={onSaved} onCancel={() => setEditing(false)} />}</article>;
-}
-
-function NewMemberships({ team, playerId, onSaved }: { team: TeamSeasonResponse; playerId?: string; onSaved: () => void }) {
-  const load = useCallback(async () => {
-    const [players, coaches] = await Promise.all([allPages(getPlayers), allPages(getCoachCandidates)]);
-    return { players, coaches };
-  }, []);
-  const { resource, reload } = useResource(load);
-  return (
-    <ResourceView resource={resource} reload={reload}>{({ players, coaches }) => (
-      <div className="club-two-columns section-space">
-        <section id="pridat-hrace" className="detail-card admin-editor">
-          <h2>Přidat hráčské členství</h2>
-          {!players.length && <p>Nejprve <Link href="/admin/players#novy-hrac">založte hráče</Link>.</p>}
-          <MembershipForm key={playerId} team={team} kind="player" players={players} playerId={playerId} onSaved={onSaved} />
-        </section>
-        <section id="pridat-trenera" className="detail-card admin-editor">
-          <h2>Přidat trenérské přiřazení</h2>
-          <MembershipForm team={team} kind="coach" coaches={coaches} onSaved={onSaved} />
-        </section>
-      </div>
-    )}</ResourceView>
-  );
-}
+type Membership = PlayerMembership | CoachMembership;
+const membershipName = ({ firstName, lastName }: Pick<Membership, "firstName" | "lastName">) => `${firstName} ${lastName}`;
 
 function MembershipLists({ team, playerId, onSaved }: { team: TeamSeasonResponse; playerId?: string; onSaved: () => void }) {
-  const [playerPage, setPlayerPage] = useState(0);
-  const [coachPage, setCoachPage] = useState(0);
+  const { user } = useAuth();
   const load = useCallback(async () => {
-    const [players, coaches] = await Promise.all([getPlayerMemberships(team.id, playerPage), getCoachMemberships(team.id, coachPage)]);
+    const [players, coaches] = await Promise.all([
+      allPages((page, size) => getPlayerMemberships(team.id, page, size)),
+      allPages((page, size) => getCoachMemberships(team.id, page, size)),
+    ]);
     return { players, coaches };
-  }, [team.id, playerPage, coachPage]);
-  const { resource, reload } = useResource(load);
+  }, [team.id]);
+  const loadChoices = useCallback(async () => {
+    if (team.archived) return { players: [], coaches: [] };
+    const [players, coaches] = await Promise.all([allPages(getPlayers), allPages(getCoachCandidates)]);
+    return { players, coaches };
+  }, [team.archived]);
+  const lists = useResource(load, null, true);
+  const choices = useResource(loadChoices);
+  const candidates = choices.resource.state === "ready" ? choices.resource.data : { players: [], coaches: [] };
+  const saved = () => { lists.reload(); onSaved(); };
 
-  return <>
-    {team.archived && <p className="message" role="status">Sezóna je archivovaná. Členství jsou dostupná ke čtení.</p>}
-    {playerId && !team.archived && <NewMemberships team={team} playerId={playerId} onSaved={onSaved} />}
-    <ResourceView resource={resource} reload={reload}>{({ players, coaches }) => (
-      <div className="club-two-columns club-section">
-        <section className="club-stack" aria-label="Hráčská členství">
-          <h2>Hráčská členství</h2>
-          {players.items.length ? players.items.map((membership) => (
-            <MembershipCard key={membership.id} membership={membership} team={team} kind="player" onSaved={onSaved} />
-          )) : <EmptyState>Tým zatím nemá hráčská členství.</EmptyState>}
-          <Pagination page={playerPage} result={players} changePage={setPlayerPage} />
-        </section>
-        <section className="club-stack" aria-label="Trenérská přiřazení">
-          <h2>Trenérská přiřazení</h2>
-          {coaches.items.length ? coaches.items.map((membership) => (
-            <MembershipCard key={membership.id} membership={membership} team={team} kind="coach" onSaved={onSaved} />
-          )) : <EmptyState>Tým zatím nemá trenérská přiřazení.</EmptyState>}
-          <Pagination page={coachPage} result={coaches} changePage={setCoachPage} />
-        </section>
-      </div>
-    )}</ResourceView>
-    {!playerId && !team.archived && <NewMemberships team={team} onSaved={onSaved} />}
-  </>;
+  async function save(data: GridValues, member: Membership | null, kind: "player" | "coach") {
+    const interval: IntervalRequest = { validFrom: data.validFrom, validTo: data.validTo || null };
+    const error = intervalError(interval.validFrom, interval.validTo, team.startsOn, team.endsOn);
+    if (error) {
+      const field = intervalError(interval.validFrom, null, team.startsOn, team.endsOn) ? "validFrom" : "validTo";
+      throw new GridValidationError({ [field]: error });
+    }
+    const field = kind === "player" ? "playerId" : "coachUserId";
+    if (!member && !data[field]) throw new GridValidationError({ [field]: kind === "player" ? "Vyberte hráče." : "Vyberte trenéra." });
+    if (member) {
+      if ("playerId" in member) await updatePlayerMembership(member.id, interval);
+      else await updateCoachMembership(member.id, interval);
+    } else if (kind === "player") await addPlayerMembership(team.id, { ...interval, playerId: data.playerId });
+    else await addCoachMembership(team.id, { ...interval, coachUserId: data.coachUserId });
+    saved();
+  }
+
+  return <div className="club-stack section-space">
+    {team.archived && <p className="message" role="status">Archivovaná sezóna. Členství jsou dostupná ke čtení.</p>}
+    {!team.archived && choices.resource.state === "error" && <ResourceView {...choices}>{() => null}</ResourceView>}
+    <ResourceView {...lists}>{({ players, coaches }) => <>
+      {(["player", "coach"] as const).map((kind) => {
+        const isPlayer = kind === "player";
+        const title = isPlayer ? "Hráčská členství" : "Trenérská přiřazení";
+        const people = isPlayer ? candidates.players : candidates.coaches;
+        const result = isPlayer ? players : coaches;
+        const personField = isPlayer ? "playerId" : "coachUserId";
+        const personLabel = isPlayer ? "Hráč" : "Trenér";
+        return <DataTable<Membership> key={kind} title={title} rows={result}
+          empty={isPlayer ? "Tým zatím nemá hráčská členství." : "Tým zatím nemá trenérská přiřazení."}
+          create={team.archived ? undefined : { id: isPlayer ? "pridat-hrace" : "pridat-trenera",
+            label: isPlayer ? "Přidat hráče" : "Přidat trenéra", disabled: !people.length }}
+          columns={[
+            { id: personField, label: personLabel, minWidth: 140,
+              value: (item) => "username" in item ? `${membershipName(item)} ${item.username}` : membershipName(item),
+              cell: (item) => <>{membershipName(item)}{"username" in item && <span className="cell-meta">{item.username}</span>}</>,
+              edit: { label: personLabel, initial: () => people.find(({ id }) => id === (isPlayer ? playerId : user?.id))?.id ?? "",
+                when: (item) => !item && !team.archived,
+                options: () => [
+                  { value: "", label: isPlayer ? "Vyberte hráče" : "Vyberte trenéra" },
+                  ...people.map((person) => ({ value: person.id, label: `${membershipName(person)}${"username" in person
+                    ? ` (${person.username})${person.id === user?.id ? " · váš účet" : ""}` : ` · ${person.birthDate}`}` })),
+                ] } },
+            { id: "validFrom", label: "Začátek", value: (item) => item.validFrom, minWidth: 128,
+              edit: { label: "Začátek členství", type: "date", initial: (item) => item?.validFrom ?? team.startsOn,
+                when: () => !team.archived } },
+            { id: "validTo", label: "Konec (vyloučen)", value: (item) => item.validTo ?? "Konec sezóny", minWidth: 148,
+              edit: { label: "Konec členství", type: "date", initial: (item) => item?.validTo ?? "", when: () => !team.archived,
+                hint: `Den konce už do členství nepatří. Prázdné pole znamená konec sezóny ${team.endsOn}.` } },
+          ]}
+          actions={isPlayer ? (item) => "playerId" in item && <Link className="text-button" href={`/players/${item.playerId}`}>Profil a členství</Link> : undefined}
+          edit={team.archived ? undefined : { save: (values, member) => save(values, member, kind), addLabel: isPlayer ? "Přidat hráče do týmu" : "Přidat trenéra" }}
+        />;
+      })}
+      {!team.archived && choices.resource.state === "ready" && !candidates.players.length &&
+        <p className="resource-note"><Link href="/admin/players#novy-hrac">Založte hráče</Link> pro přidání členství.</p>}
+    </>}</ResourceView>
+  </div>;
 }
 
 function MembershipContent({ id, playerId, saved, onSaved }: { id: string; playerId?: string; saved: boolean; onSaved: () => void }) {
   const load = useCallback(() => getTeamSeason(id), [id]);
   const { resource, reload } = useResource(load);
   return <section className="club-page">
-    {saved && <p className="message message-success" role="status">Členství bylo uloženo.</p>}
     <ResourceView resource={resource} reload={reload}>{(team) => <>
-      <Link className="back-link" href="/admin/teams">Zpět na správu týmů</Link>
-      <AdminPageHeader title={team.displayName} actions={team.isClubTeam && !team.archived ? [{ id: "pridat-hrace", label: "Přidat hráče" }, { id: "pridat-trenera", label: "Přidat trenéra" }] : undefined} />
-      <p>{team.sportName} · {team.seasonName}</p>
-      <Link className="text-button" href={`/teams/${team.id}`}>Zobrazit soupisku</Link>
+      <AdminPageHeader title={team.displayName} />
+      <p className="subtle">{team.sportName} · {team.seasonName}</p>
+      <div className="record-links"><Link href="/admin/teams">Zpět na správu týmů</Link><Link href={`/teams/${team.id}`}>Zobrazit soupisku</Link></div>
       {team.isClubTeam && <TeamRollover key={team.id} team={team} />}
-      {team.isClubTeam ? <MembershipLists team={team} playerId={saved ? undefined : playerId} onSaved={onSaved} /> : <EmptyState>Externí soupeř nemá interní hráčská ani trenérská členství.</EmptyState>}
+      {team.isClubTeam ? <MembershipLists team={team} playerId={saved ? undefined : playerId} onSaved={onSaved} /> :
+        <EmptyState>Externí soupeř nemá interní hráčská ani trenérská členství.</EmptyState>}
     </>}</ResourceView>
   </section>;
 }
 
 export function MembershipsManager({ id, playerId }: { id: string; playerId?: string }) {
   const { refreshUser } = useAuth();
+  const notify = useSaveNotice();
   const [saved, setSaved] = useState(false);
   return <AccessGate completeProfile capability="MANAGE_MEMBERSHIPS"><MembershipContent id={id} playerId={playerId} saved={saved}
-    onSaved={() => { setSaved(true); void refreshUser(); }} /></AccessGate>;
+    onSaved={() => { setSaved(true); notify("Členství bylo uloženo."); void refreshUser(); }} /></AccessGate>;
 }

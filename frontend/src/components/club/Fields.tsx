@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import { FormField } from "../FormField";
+import { HelpTip } from "../HelpTip";
+import { ErrorNotice } from "../SaveNotice";
 import type { PersonRequest } from "@/api/types";
 
 export function SelectField({ name, label, children, hint, error, ...input }: { name: string; label: string; children: ReactNode; hint?: string; error?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
-  return <div className="field"><label htmlFor={id}>{label}</label><select {...input} id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy || undefined}>{children}</select>{hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}{error && <span id={`${id}-error`} className="field-error">{error}</span>}</div>;
+  return <div className="field"><div className="field-caption"><label htmlFor={id}>{label}</label>{hint && <HelpTip label={`Nápověda pro pole ${label}`}>{hint}</HelpTip>}</div><select {...input} id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>{children}</select>{error && <span id={`${id}-error`} className="field-error">{error}</span>}</div>;
 }
 
 export function FormError({ error, fieldErrors = {} }: { error: unknown; fieldErrors?: Record<string, string> }) {
-  const summary = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (error != null) summary.current?.focus();
-  }, [error]);
   if (error === null || error === undefined) return null;
-  return <p className="message message-error form-error" ref={summary} tabIndex={-1} role="alert">{Object.keys(fieldErrors).length ? "Zkontrolujte označená pole." : mapErrorToMessage(error)}</p>;
+  const details = [...new Set(Object.values(fieldErrors))];
+  return <ErrorNotice occurrence={error} details={details}
+    message={details.length ? "Zkontrolujte označená pole." : mapErrorToMessage(error)} />;
 }
 
 export function PersonFields({ initial, requiredBirthDate = false, disabled = false, errors = {} }: { initial?: PersonRequest; requiredBirthDate?: boolean; disabled?: boolean; errors?: Record<string, string> }) {
@@ -25,7 +24,14 @@ export function PersonFields({ initial, requiredBirthDate = false, disabled = fa
 }
 
 export function personFromForm(data: FormData): PersonRequest {
-  return { firstName: String(data.get("firstName") ?? "").trim(), lastName: String(data.get("lastName") ?? "").trim(), birthDate: String(data.get("birthDate") ?? "") || null, email: String(data.get("email") ?? "").trim() || null, phone: String(data.get("phone") ?? "").trim() || null };
+  return personRequest((field) => String(data.get(field) ?? ""));
+}
+
+export function personRequest(read: (field: keyof PersonRequest) => string): PersonRequest {
+  return {
+    firstName: read("firstName").trim(), lastName: read("lastName").trim(), birthDate: read("birthDate") || null,
+    email: read("email").trim() || null, phone: read("phone").trim() || null,
+  };
 }
 
 export function clubToday(): string { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date()); }

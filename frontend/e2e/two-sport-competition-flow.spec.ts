@@ -183,7 +183,9 @@ test("fotbal a basketbal v jednom klubu od soupisky po opravenou archivovanou se
     }
     await page.goto(`/players/${profile.id}`);
     for (const { settings } of matches) {
-      await expect(page.getByText(`${settings.name} · ${settings.stat} · Součet: ${settings.after} (1 hodnot)`)).toBeVisible();
+      const row = page.getByRole("grid", { name: "Výsledky statistik" }).getByRole("row")
+        .filter({ has: page.getByRole("rowheader", { name: settings.stat, exact: true }) });
+      await expect(row.getByRole("gridcell")).toHaveText([settings.name, "Součet", settings.after, "1"]);
     }
   } finally {
     await coachContext.close();

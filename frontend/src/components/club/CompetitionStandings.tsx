@@ -6,6 +6,7 @@ import { ApiError } from "@/api/api";
 import { decideTie, getCompetitionMatches, getStandings, getTeamCompetitions, getTieDecisions, type Standings, type Tie } from "@/api/standings";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
+import { ErrorNotice } from "../SaveNotice";
 import { displayDateTime } from "../events/clubTime";
 import { statusLabels } from "../events/labels";
 import { metrics } from "./CompetitionConfigurationFields";
@@ -47,7 +48,7 @@ function TieEditor({ table, tie, names, saved }: { table: Standings; tie: Tie; n
       </li>)}</ol>
       <label className="field">Důvod rozhodnutí<textarea maxLength={500} required value={reason} onChange={(event) => setReason(event.target.value)} /></label>
       <button className="button" disabled={busy || !reason.trim()}>Uložit pořadí skupiny</button>
-      {error && <p className="message message-error" role="alert">{error} <button type="button" className="text-button" onClick={saved}>Načíst aktuální pořadí</button></p>}
+      {error && <ErrorNotice message={error} action={<button type="button" className="text-button" onClick={saved}>Načíst aktuální pořadí</button>} />}
     </form>
   </details>;
 }

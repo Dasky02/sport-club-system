@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/api";
 import { getConversation, getMessages, sendMessage } from "@/api/conversations";
 import { ConversationDetail } from "./ConversationDetail";
@@ -10,8 +10,8 @@ vi.mock("@/api/conversations", () => ({
   getConversation: vi.fn(), getMessages: vi.fn(), sendMessage: vi.fn(),
 }));
 
-it("po výpadku znovu odešle stejný text se stejným UUID", async () => {
-  const sentAt = "2026-12-11T12:00:00Z";
+const sentAt = "2026-12-11T12:00:00Z";
+beforeEach(() => {
   vi.mocked(getConversation).mockResolvedValue({
     conversation: {
       id: "chat", title: "Tým", createdBy: "coach", createdAt: sentAt, readOnly: false,
@@ -19,6 +19,14 @@ it("po výpadku znovu odešle stejný text se stejným UUID", async () => {
     },
     participants: [], canManageParticipants: false,
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it("po výpadku znovu odešle stejný text se stejným UUID", async () => {
   vi.mocked(getMessages).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 });
   vi.mocked(sendMessage).mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", ""))
     .mockResolvedValueOnce({ id: "saved", authorId: "coach", authorName: "Trenér", sentAt, body: "Zpráva" });
@@ -34,4 +42,32 @@ it("po výpadku znovu odešle stejný text se stejným UUID", async () => {
   fireEvent.click(button);
   await waitFor(() => expect(input).toHaveValue(""));
   expect(sendMessage).toHaveBeenNthCalledWith(2, "chat", payload);
+});
+
+it("po načtení historie obnovuje zprávy až po návratu dolů", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  const message = (body: string) => ({
+    id: body, body, sentAt: "2026-12-01T10:00:00Z", authorName: "Trenér", authorId: "coach",
+  });
+  let received = false;
+  vi.mocked(getMessages).mockImplementation(async (_id, page) => ({
+    page, size: 2, totalElements: received ? "4" : "3", totalPages: 2,
+    items: (received ? ["Nová", "Třetí", "Druhá", "První"] : ["Třetí", "Druhá", "První"])
+      .slice(page * 2, page * 2 + 2).map(message),
+  }));
+  await act(async () => { render(<ConversationDetail id="chat" />); });
+  const history = screen.getByRole("region", { name: "Historie zpráv" });
+  Object.defineProperties(history, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
+  fireEvent.scroll(history, { target: { scrollTop: 0 } });
+  await act(async () => { fireEvent.click(screen.getByText("Načíst starší zprávy")); });
+  expect(screen.getByText("První")).toBeVisible();
+
+  received = true;
+  await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+  expect(screen.queryByText("Nová")).not.toBeInTheDocument();
+  fireEvent.scroll(history, { target: { scrollTop: 600 } });
+  await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+  expect(screen.getByText("Nová")).toBeVisible();
+  expect(screen.getAllByRole("listitem")).toHaveLength(4);
 });

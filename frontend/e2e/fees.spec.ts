@@ -41,7 +41,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   await page.getByLabel("Sezóna", { exact: true }).selectOption(season.id);
   await page.getByLabel("Název předpisu").fill("Testovací příspěvek");
   await page.getByLabel("Částka", { exact: true }).fill("1000,00");
-  await page.getByLabel("Splatnost").fill(clubDateKey(new Date()));
+  await page.getByLabel("Splatnost", { exact: true }).fill(clubDateKey(new Date()));
   await page.getByRole("button", { name: "Vystavit předpis" }).click();
   await expect(page.getByRole("heading", { name: "Nezaplaceno" })).toBeVisible();
   const feeId = page.url().split("/").at(-1);
@@ -49,6 +49,14 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   await page.getByLabel("Název předpisu").fill("Upravený testovací příspěvek");
   await page.getByRole("button", { name: "Uložit změny" }).click();
   await expect(page.getByRole("heading", { name: "Upravený testovací příspěvek" })).toBeVisible();
+  await page.getByRole("link", { name: "Všechny předpisy" }).click();
+  const assessments = page.getByRole("grid", { name: "Předpisy" });
+  await assessments.getByRole("rowheader", { name: "Upravený testovací příspěvek" }).click();
+  await assessments.getByRole("textbox", { name: "Název předpisu" }).fill("Upravený příspěvek v tabulce");
+  await assessments.getByRole("textbox", { name: "Název předpisu" }).press("Enter");
+  await expect(assessments.getByRole("rowheader", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
+  await page.getByRole("link", { name: "Detail předpisu Upravený příspěvek v tabulce" }).click();
+  await expect(page.getByRole("heading", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
   await mutate(`/seasons/${season.id}/archive`, {}, 200);
   const balance = page.getByRole("region", { name: "Stav předpisu" });
   const paymentRequests: string[] = [];
@@ -79,10 +87,11 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   }
   expect(paymentRequests).toHaveLength(3);
   expect(paymentRequests[0]).toBe(paymentRequests[1]);
-  await page.getByRole("article").filter({ hasText: "Doklad B" }).getByRole("button", { name: "Stornovat úhradu" }).click();
-  await page.getByLabel("Důvod storna").fill("Chybná evidence");
+  await page.getByRole("grid", { name: "Historie úhrad" }).getByRole("row").filter({ hasText: "Doklad B" })
+    .getByRole("button", { name: "Stornovat úhradu" }).click();
+  await page.getByRole("dialog", { name: "Storno úhrady" }).getByLabel("Důvod storna", { exact: true }).fill("Chybná evidence");
   await page.getByRole("button", { name: "Potvrdit storno" }).click();
-  await expect(page.getByText("Důvod storna: Chybná evidence")).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Historie úhrad" }).getByRole("gridcell", { name: "Chybná evidence" })).toBeVisible();
   await expect(balance.getByText(/Zůstatek 600,00/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -90,7 +99,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   await mutate("/auth/login", parentLogin, 200);
   await page.goto(`/my-children/${player.id}`);
   await page.getByRole("link", { name: "Příspěvky dítěte" }).click();
-  await page.getByRole("link", { name: "Upravený testovací příspěvek" }).click();
+  await page.getByRole("link", { name: "Upravený příspěvek v tabulce" }).click();
   await expect(page.getByText(/Zůstatek 600,00/)).toBeVisible();
   await expect(page.getByText(/Stornováno/)).toBeVisible();
   await expect(page.getByText("Chybná evidence", { exact: false })).toHaveCount(0);

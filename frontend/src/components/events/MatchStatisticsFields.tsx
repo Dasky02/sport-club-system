@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DataTable } from "@/components/club/DataTable";
 import type { RecordedStatistic, StatisticInput, StatisticOptions } from "@/api/statistics";
 
 function ValueField({ row, label, change }: {
@@ -97,9 +98,15 @@ function cellKey(playerId: string, definitionId: string) {
 
 export function RecordedStatistics({ statistics }: { statistics?: RecordedStatistic[] }) {
   if (!statistics?.length) return null;
-  return <ul aria-label="Uložené statistiky">{statistics.map((row) => {
-    const value = row.value.booleanValue === null ? row.value.integerValue ?? row.value.decimalValue ?? row.value.textValue
-      : row.value.booleanValue ? "Ano" : "Ne";
-    return <li key={`${row.value.playerId}:${row.value.statisticDefinitionId}`}>{row.playerName} · {row.name}: {value}{row.unit ? ` ${row.unit}` : ""}</li>;
-  })}</ul>;
+  return <DataTable title="Uložené statistiky" rows={statistics.map((row) => ({ ...row, id: cellKey(row.value.playerId, row.value.statisticDefinitionId) }))} empty="Žádné statistiky."
+    columns={[
+      { id: "player", label: "Hráč", value: (row) => row.playerName },
+      { id: "name", label: "Statistika", value: (row) => row.name },
+      { id: "value", label: "Hodnota", cell: (row) => {
+        const { booleanValue, integerValue, decimalValue, textValue } = row.value;
+        const value = booleanValue === null ? integerValue ?? decimalValue ?? textValue : booleanValue ? "Ano" : "Ne";
+        return <>{value}{row.unit ? ` ${row.unit}` : ""}</>;
+      } },
+    ]}
+  />;
 }

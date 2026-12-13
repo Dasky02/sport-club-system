@@ -112,8 +112,8 @@ export const changeParticipation = (id: string, playerId: string, action: "withd
   mutateWithCsrf<EventDetails, { version: string; reason: string }>("POST", `/events/${id}/participants/${playerId}/${action}`, { version, reason });
 export const addEventParticipant = (id: string, body: { version: string; playerId: string; teamSeasonId: string }) =>
   mutateWithCsrf<EventDetails, typeof body>("POST", `/events/${id}/participants`, body);
-export async function getNotifications(page: number) {
-  return (await apiClient.get<PageResponse<Notice>>("/notifications", { params: { page } })).data;
+export async function getNotifications(page: number, size?: number) {
+  return (await apiClient.get<PageResponse<Notice>>("/notifications", { params: { page, size } })).data;
 }
 export async function getUnreadCount() {
   return (await apiClient.get<{ count: number }>("/notifications/unread-count")).data.count;

@@ -36,6 +36,7 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
       items.push({ href: "/admin", label: "Administrace", icon: "settings" });
     }
   }
+  items.push({ href: "/help", label: "Nápověda", icon: "help" });
 
   return (
     <header className="site-header site-header--app" onKeyDown={(event) => {
@@ -62,6 +63,9 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
         </nav>
         {complete && pathname.startsWith("/admin") && <AdminNav />}
         <nav className="workspace-account" aria-label="Účet">
+          {complete && context?.ownPlayerId && <Link href={`/players/${encodeURIComponent(context.ownPlayerId)}`}>
+            <ClubIcon name="field" /> Profil a členství
+          </Link>}
           <Link href="/profile" aria-label="Osobní údaje" aria-current={pathname === "/profile" ? "page" : undefined}>
             <ClubIcon name="person" />
             <span>{user?.username}<small>Osobní údaje</small></span>
@@ -83,8 +87,8 @@ function Brand({ href }: { href: string }) {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, initialized, sessionError } = useAuth();
-  if (initialized && user && !sessionError) {
+  const { user, initialized, loading, sessionError } = useAuth();
+  if (initialized && user && !loading && !sessionError) {
     return <WorkspaceNav key={pathname} pathname={pathname} />;
   }
 
@@ -93,6 +97,7 @@ export function SiteHeader() {
       <Brand href="/" />
       <nav aria-label="Hlavní navigace">
         <Link href="/register" aria-current={pathname === "/register" ? "page" : undefined}>Registrace</Link>
+        <Link href="/help" aria-current={pathname === "/help" ? "page" : undefined}>Nápověda</Link>
         <Link className="button button-small" href="/login" aria-current={pathname === "/login" ? "page" : undefined}>Přihlásit se</Link>
       </nav>
     </header>

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow } from "./dataTable";
 import { clubDateKey, clubDateTimeInput } from "../src/components/events/clubTime";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
@@ -45,18 +46,19 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await calendar.click();
   await page.getByRole("link", { name: "Vytvořit akci" }).click();
   await page.getByRole("link", { name: "Založit sezónu" }).click();
-  await page.getByLabel("Název sezóny").fill("Testovací sezóna");
-  await page.getByLabel("Začátek sezóny").fill(startsOn);
-  await page.getByLabel("Konec sezóny").fill(endsOn);
+  await page.getByLabel("Název sezóny", { exact: true }).fill("Testovací sezóna");
+  await page.getByLabel("Začátek sezóny", { exact: true }).fill(startsOn);
+  await page.getByLabel("Konec sezóny", { exact: true }).fill(endsOn);
   await page.getByRole("button", { name: "Vytvořit sezónu" }).click();
-  await expect(page.getByRole("article", { name: "Testovací sezóna" })).toBeVisible();
+  await expect(dataRow(page, "Testovací sezóna")).toBeVisible();
   await page.goto("/calendar/new");
   await expect(page.getByRole("link", { name: "Zařadit klubový tým do sezóny" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Vytvořit koncept" })).toBeDisabled();
 
   await page.goto("/admin/sports");
-  await page.getByLabel("Kód sportu").fill("FOOTBALL");
-  await page.getByLabel("Název sportu").fill("Fotbal");
+  await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
+  await page.getByLabel("Kód sportu", { exact: true }).fill("FOOTBALL");
+  await page.getByLabel("Název sportu", { exact: true }).fill("Fotbal");
   await page.getByRole("button", { name: "Přidat sport" }).click();
   await page.getByRole("link", { name: "Vytvořit tým pro Fotbal" }).click();
   await expect(page.getByLabel("Sport týmu").locator("option:checked")).toHaveText("Fotbal");
@@ -73,7 +75,8 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(page.getByText("Pro zápas potřebujete v této sezóně dva týmy stejného sportu.")).toBeVisible();
 
   await page.goto("/admin/players");
-  await page.getByRole("article", { name: "Testovací Správce" }).getByRole("button", { name: "Přiřadit do týmu" }).click();
+  await page.getByRole("grid", { name: "Evidovaní hráči" }).getByRole("row", { name: "Testovací Správce", exact: true })
+    .getByRole("button", { name: "Přiřadit do týmu" }).click();
   await page.getByLabel("Klubový tým v sezóně").selectOption({ label: "Testovací tým A · Fotbal · Testovací sezóna" });
   await page.getByRole("link", { name: "Nastavit členství" }).click();
   await expect(page.getByLabel("Hráč", { exact: true })).toHaveValue(player.id);
@@ -90,18 +93,23 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await end.fill(clubDateTimeInput(startsAt));
   const save = page.getByRole("button", { name: "Vytvořit koncept" });
   await save.click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Konec musí následovat po začátku.");
+  await expect(page.getByRole("alert").filter({ hasText: "Konec musí následovat po začátku." })).toBeVisible();
   await expect(end).toHaveAttribute("aria-invalid", "true");
   await end.fill(clubDateTimeInput(endsAt));
   await save.click();
   await expect(page).toHaveURL(/\/events\/[^/]+$/);
   await page.getByRole("button", { name: "Zveřejnit akci" }).click();
   await expect(page.getByText("Akce zveřejněna.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: /Dostupnost hráče Testovací Správce/ })).toBeVisible();
+  await expect(dataRow(page, /^Testovací Správce/)).toBeVisible();
   await expect(page.getByRole("region", { name: /Nominace hráče/ })).toHaveCount(0);
   const saveNomination = page.getByRole("button", { name: "Uložit návrh nominace" });
   await expect(saveNomination).toBeHidden();
-  await page.getByText("Přidat nominaci", { exact: true }).click();
+  await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
+  await expect(page.getByRole("region", { name: /Dostupnost hráče Testovací Správce/ })).toBeVisible();
+  await page.getByRole("combobox", { name: "Odpověď" }).selectOption("AVAILABLE");
+  await page.getByRole("button", { name: "Uložit dostupnost" }).click();
+  await expect(page.getByText("Dostupnost uložena.")).toBeVisible();
+  await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
   await page.getByLabel("Návrh nominace").selectOption("SELECTED");
   await saveNomination.click();
   await expect(page.getByText("Návrh nominace uložen.")).toBeVisible();
@@ -110,19 +118,28 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   const month = clubDateKey(startsAt).slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   const event = page.getByRole("link", { name: /Večerní trénink/ });
-  await expect(event).toBeVisible();
+  await expect(event.first()).toBeVisible();
   await page.getByLabel("Typ akce").selectOption("MATCH");
   await expect(page).toHaveURL(/type=MATCH/);
   await expect(event).toHaveCount(0);
   await page.goBack();
-  await expect(event).toBeVisible();
+  await expect(event.first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("calendar.png"), fullPage: true });
 
   await page.goto("/dashboard");
-  await expect(page.getByRole("main").getByRole("link", { name: /Večerní trénink/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Nejbližší akce" }).getByRole("link", { name: /Večerní trénink/ })).toBeVisible();
+  const notices = page.getByRole("region", { name: "Poslední oznámení" });
+  await expect(notices.getByRole("listitem").first()).toContainText("Večerní trénink");
+  await expect(notices.getByRole("listitem").first()).toContainText("Nepřečteno");
+  const attendance = page.getByRole("region", { name: "Účast na tréninku" });
+  const replyCounts = attendance.locator("dl > div");
+  await expect(replyCounts.filter({ hasText: /^Přijdou/ })).toHaveText("Přijdou1");
+  await expect(replyCounts.filter({ hasText: /^Bez odpovědi/ })).toHaveText("Bez odpovědi0");
+  await expect(attendance.getByRole("figure")).toBeVisible();
+  await expect(attendance.getByRole("link", { name: /Detail tréninku/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
-  await page.getByRole("main").getByRole("link", { name: /Oznámení/ }).click();
+  await notices.getByRole("link", { name: "Všechna oznámení" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 1")).toBeVisible();
   await page.getByRole("button", { name: "Označit jako přečtené" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 0")).toBeVisible();

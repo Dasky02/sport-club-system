@@ -10,7 +10,15 @@ const paths = {
   field: "M2 5h20v14H2zM12 5v14M2 9h3v6H2m20-6h-3v6h3m-4-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "m6 6 12 12M18 6 6 18",
+  check: "m5 12 4 4L19 6",
+  error: "M12 8v4m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z",
   chevron: "m9 6 6 6-6 6",
+  plus: "M12 5v14M5 12h14",
+  search: "M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
+  refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",
+  send: "m3 4 18 8-18 8 4-8-4-8Zm4 8h14",
+  back: "m12 6-6 6 6 6m-6-6h14",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-13-3a3 3 0 1 1 4.7 2.5c-1.1.7-1.7 1.4-1.7 2.5m0 3h.01",
 } as const;
 
 export type ClubIconName = keyof typeof paths;
