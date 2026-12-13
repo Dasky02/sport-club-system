@@ -1,7 +1,12 @@
 package cz.jpmad.springprojecttemplate;
 
+import cz.jpmad.springprojecttemplate.api.event.EventDtos;
+import cz.jpmad.springprojecttemplate.service.event.EventService;
+import cz.jpmad.springprojecttemplate.service.team.TeamDomainService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -13,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -81,6 +87,9 @@ class EventsTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired TestClock clock;
     @Autowired PasswordEncoder encoder;
+    @Autowired EventService events;
+    @Autowired TeamDomainService teams;
+    @Autowired PlatformTransactionManager transactions;
     private static final String PASSWORD = "event-test-password";
     private static final String REASON = "Testovací ověření";
     private UUID season;
@@ -334,6 +343,75 @@ class EventsTests {
     }
 
     @Test
+    void draftMatchCanChangeSidesAndDeriveCompetitionFormatWithFreshAuthorization() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID oldAway = team(football, "Původní soupeř", false);
+        UUID newAway = team(football, "Nový klubový soupeř", true);
+        UUID wrongSport = team(basketball, "Jiný sport", false);
+        UUID format = format(football);
+        Browser coach = coach(home);
+        String event = create(coach, "MATCH", List.of(home), Map.of(
+                "homeTeamSeasonId", home, "awayTeamSeasonId", oldAway, "matchFormatId", format));
+        UUID competition = id("INSERT INTO competitions(id,sport_id,name) VALUES (?,?,'Liga')", football);
+        UUID round = id("""
+                INSERT INTO competition_seasons(id,competition_id,season_id,match_format_id)
+                VALUES (?,?,?,?)
+                """, competition, season, format);
+        jdbc.update("INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",
+                round, home, round, newAway);
+        var replacement = Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", newAway,
+                "competitionSeasonId", round);
+        var edit = Map.of("version", "0", "schedule", schedule("Testovací akce"), "match", replacement);
+        coach.patch(event, edit, 403);
+        assertField(admin.patch(event, Map.of("version", "0", "schedule", schedule("Testovací akce"),
+                "match", Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", wrongSport,
+                        "matchFormatId", format)), 400), "match.awayTeamSeasonId");
+        assertThat(admin.get(event, 200).path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo(oldAway.toString());
+
+        var changed = admin.patch(event, edit, 200);
+        assertThat(changed.path("event").path("version").asText()).isEqualTo("1");
+        assertThat(changed.path("match").path("matchFormatId").asText()).isEqualTo(format.toString());
+        assertThat(changed.path("match").path("competitionSeasonId").asText()).isEqualTo(round.toString());
+        assertThat(changed.path("teams").valueStream().map(team -> team.path("id").asText()))
+                .containsExactlyInAnyOrder(home.toString(), newAway.toString());
+        admin.patch(event, edit, 409);
+        admin.post(event + "/publish", version("1"), 200);
+        admin.patch(event, Map.of("version", "2", "schedule", schedule("Testovací akce"),
+                "match", replacement), 409);
+        admin.patch(event, Map.of("version", "2", "schedule", schedule("Nový název")), 200);
+    }
+
+    @Test
+    void draftMatchEditAndPublicationCannotBothUseTheSameVersion() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID oldAway = team(football, "Původní soupeř", false);
+        UUID newAway = team(football, "Nový soupeř", false);
+        UUID format = format(football);
+        Browser coach = coach(home);
+        String event = create(admin, "MATCH", List.of(home), Map.of(
+                "homeTeamSeasonId", home, "awayTeamSeasonId", oldAway, "matchFormatId", format));
+        var edit = Map.of("version", "0", "schedule", schedule("Testovací akce"),
+                "match", Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", newAway,
+                        "matchFormatId", format));
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var changed = pool.submit(() -> admin.send("PATCH", event, edit, 200, 409));
+            var published = pool.submit(() -> coach.send("POST", event + "/publish", version("0"), 200, 409));
+            assertThat(List.of(changed.get(15, TimeUnit.SECONDS), published.get(15, TimeUnit.SECONDS)))
+                    .filteredOn(response -> response.path("code").asText().equals("OPTIMISTIC_LOCK_CONFLICT"))
+                    .hasSize(1);
+        } finally {
+            pool.shutdownNow();
+        }
+        var actual = admin.get(event, 200);
+        assertThat(actual.path("event").path("version").asText()).isEqualTo("1");
+        boolean published = actual.path("event").path("status").asText().equals("PUBLISHED");
+        assertThat(actual.path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo((published ? oldAway : newAway).toString());
+    }
+
+    @Test
     void derivedMatchTeamsDoNotRelaxCoachOrFriendlyMatchRequirements() throws Exception {
         UUID home = team(football, "Domácí", true);
         UUID otherClub = team(football, "Další klubový tým", true);
@@ -474,6 +552,8 @@ class EventsTests {
         String event = create(coach, "MATCH", List.of(home), match(round, format, home, away));
         String pendingEvent = create(coach, "MATCH", List.of(home), match(round, format, home, away));
         String table = "/competition-seasons/" + round + "/standings";
+        String playerStats = "/players/" + player + "/statistics";
+        String teamStats = "/team-seasons/" + home + "/statistics";
         String decisions = table + "/tie-decisions";
         String roundMatches = "/competition-seasons/" + round + "/matches";
         child.get("/competition-seasons/" + round, 403);
@@ -511,6 +591,7 @@ class EventsTests {
         assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
         assertThat(child.get(result, 200).path("active").isNull()).isTrue();
         assertThat(child.get(table, 200).path("resultsRevision").asText()).isEqualTo("0");
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 0, "0");
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
@@ -560,6 +641,7 @@ class EventsTests {
         var rows = standings.path("rows");
         assertThat(rows.get(0).path("teamSeasonId").asText()).isEqualTo(home.toString());
         assertThat(rows.get(0).path("points").asText()).isEqualTo("3");
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "2");
         assertThat(rows.get(1).path("rank").asInt()).isEqualTo(2);
         assertThat(rows.get(2).path("rank").asInt()).isEqualTo(2);
         child.post(event + "/complete", version("1"), 403);
@@ -646,10 +728,12 @@ class EventsTests {
                         .path("draft")
                         .path("id")
                         .asText();
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "2");
         coach.send("DELETE", pendingEvent, version("0"), 204);
         admin.post("/seasons/" + season + "/archive", Map.of(), 200);
         coach.post(result + "/" + correction + "/confirm", matchVersion("3"), 403);
         admin.post(result + "/" + correction + "/confirm", matchVersion("3"), 200);
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "3");
         assertThat(child.get(result, 200).path("active").path("correctionReason").isNull())
                 .isTrue();
         assertThat(
@@ -684,6 +768,7 @@ class EventsTests {
                                 REASON),
                         200);
         assertThat(annulled.path("active").isNull()).isTrue();
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 0, "0");
         assertThat(annulled.path("history").path("items").get(0).path("status").asText())
                 .isEqualTo("ANNULLED");
         assertThat(
@@ -705,6 +790,19 @@ class EventsTests {
                 .isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
         assertThat(admin.get(event, 200).path("event").path("status").asText())
                 .isEqualTo("COMPLETED");
+    }
+
+    private void assertOfficialNumbers(Browser viewer, String standings, String teamStats, String playerStats,
+            UUID team, int played, String scoreFor) throws Exception {
+        var row = viewer.get(standings, 200).path("rows").valueStream()
+                .filter(item -> item.path("teamSeasonId").asText().equals(team.toString()))
+                .findFirst().orElseThrow();
+        assertThat(row.path("played").asInt()).isEqualTo(played);
+        assertThat(row.path("scoreFor").asText()).isEqualTo(scoreFor);
+        var teamTotals = viewer.get(teamStats, 200);
+        assertThat(teamTotals.path("played").asInt()).isEqualTo(played);
+        assertThat(teamTotals.path("teamTotals").path("scoreFor").asText()).isEqualTo(scoreFor);
+        assertThat(viewer.get(playerStats, 200).path("played").asInt()).isEqualTo(played);
     }
 
     @Test
@@ -732,11 +830,17 @@ class EventsTests {
                 .isEqualTo("RESULT_ATTENDANCE_CHANGED");
         assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
         assertThat(coach.get(result, 200).path("active").path("id").asText()).isEqualTo(revision);
+        String teamStats = "/team-seasons/" + home + "/statistics";
+        String playerStats = "/players/" + player + "/statistics";
+        assertThat(coach.get(teamStats, 200).path("played").asText()).isEqualTo("0");
+        assertThat(coach.get(playerStats, 200).path("played").asText()).isEqualTo("0");
 
         coach.put(attendance, Map.of("version", "2", "attendance", "PRESENT", "played", true), 200);
         assertThat(coach.post(event + "/complete", version("1"), 200)
                         .path("event").path("status").asText())
                 .isEqualTo("COMPLETED");
+        assertThat(coach.get(teamStats, 200).path("played").asText()).isEqualTo("1");
+        assertThat(coach.get(playerStats, 200).path("played").asText()).isEqualTo("1");
     }
 
     @Test
@@ -1457,6 +1561,170 @@ class EventsTests {
         assertThat(admin.put(result + "/draft", proposal, 200)
                         .path("draft").path("statistics").size())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void aggregatesMultipleOfficialMatchesAndReplacesTheCorrectedSample() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID player = player(person("Hráč"), home);
+        var match = Map.<String, Object>of(
+                "matchFormatId", format(football), "homeTeamSeasonId", home, "awayTeamSeasonId", away);
+        var definitions = new ArrayList<JsonNode>();
+        for (String aggregation : List.of("AVG", "MIN", "MAX", "COUNT")) {
+            definitions.add(admin.post("/statistic-definitions",
+                    definition(football, aggregation, "DECIMAL", aggregation), 201));
+        }
+
+        var matches = new ArrayList<String>();
+        for (int i = 0; i < 3; i++) {
+            String event = create(admin, "MATCH", List.of(home), match);
+            admin.post(event + "/publish", version("0"), 200);
+            matches.add(event);
+        }
+        clock.at("2026-10-27T17:00:00Z");
+        var revisions = new ArrayList<String>();
+        for (String event : matches) {
+            admin.put(event + "/participants/" + player + "/attendance",
+                    Map.of("version", "0", "attendance", "PRESENT", "played", true), 200);
+            String value = switch (revisions.size()) {
+                case 0 -> "0";
+                case 1 -> "3.5";
+                default -> null;
+            };
+            revisions.add(confirmStatisticResult(event, player, definitions, value, "0", null));
+        }
+        String playerStats = "/players/" + player + "/statistics?seasonId=" + season;
+        String teamStats = "/team-seasons/" + home + "/statistics";
+        var expected = Map.of("AVG", "1.75", "MIN", "0", "MAX", "3.5", "COUNT", "2");
+        assertAggregates(playerStats, expected);
+        assertAggregates(teamStats, expected);
+
+        confirmStatisticResult(matches.get(1), player, definitions, "2.5", "2", revisions.get(1));
+        var corrected = Map.of("AVG", "1.25", "MIN", "0", "MAX", "2.5", "COUNT", "2");
+        assertAggregates(playerStats, corrected);
+        assertAggregates(teamStats, corrected);
+    }
+
+    private String confirmStatisticResult(String event, UUID player, List<JsonNode> definitions,
+            String value, String version, String previous) throws Exception {
+        var proposal = draft(version, previous, previous == null ? null : REASON, 1, 0);
+        if (value != null) {
+            proposal.put("statistics", definitions.stream()
+                    .map(definition -> statValue(player, definition, "decimalValue", value)).toList());
+        }
+        String result = resultPath(event);
+        var saved = admin.put(result + "/draft", proposal, 200);
+        String revision = saved.path("draft").path("id").asText();
+        admin.post(result + "/" + revision + "/confirm",
+                matchVersion(saved.path("matchVersion").asText()), 200);
+        return revision;
+    }
+
+    private void assertAggregates(String path, Map<String, String> expected) throws Exception {
+        var stats = admin.get(path, 200);
+        assertThat(stats.path("played").asText()).isEqualTo("3");
+        var values = stats.path("values").valueStream().toList();
+        assertThat(values).hasSize(expected.size()).allSatisfy(value ->
+                assertThat(value.path("sampleCount").asText()).isEqualTo("2"));
+        assertThat(values).extracting(value -> value.path("aggregation").asText())
+                .containsExactlyInAnyOrderElementsOf(expected.keySet());
+        assertThat(values).allSatisfy(value -> assertThat(value.path("value").asText())
+                .isEqualTo(expected.get(value.path("aggregation").asText())));
+    }
+
+    @Test
+    void failedDeliveryRollsBackEventPublicationAndAllowsRetry() throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        Browser member = account(person("Hráč"), "USER", "STANDARD");
+        player(member.person, home);
+        String event = create(admin, "TRAINING", List.of(home), null);
+        jdbc.execute("""
+                ALTER TABLE notification_deliveries
+                ADD CONSTRAINT test_reject_event_delivery CHECK (false) NOT VALID
+                """);
+        try {
+            assertThat(admin.post(event + "/publish", version("0"), 409).path("code").asText())
+                    .isEqualTo("CONFLICT");
+        } finally {
+            jdbc.execute("ALTER TABLE notification_deliveries DROP CONSTRAINT test_reject_event_delivery");
+        }
+
+        var draft = admin.get(event, 200);
+        assertThat(draft.path("event").path("status").asText()).isEqualTo("DRAFT");
+        assertThat(draft.path("event").path("version").asText()).isEqualTo("0");
+        assertThat(draft.path("participants").size()).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='EVENT_PUBLISHED'",
+                Long.class)).isZero();
+        member.get(event, 404);
+
+        var published = admin.post(event + "/publish", version("0"), 200);
+        assertThat(published.path("participants").size()).isEqualTo(1);
+        assertThat(member.get("/notifications/unread-count", 200).path("count").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void failedAuditRollsBackResultConfirmationAndAllowsRetry() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID away = team(football, "Hosté", false);
+        UUID format = format(football);
+        String event = create(admin, "MATCH", List.of(home), Map.of(
+                "matchFormatId", format, "homeTeamSeasonId", home, "awayTeamSeasonId", away));
+        admin.post(event + "/publish", version("0"), 200);
+        clock.at("2026-10-27T17:00:00Z");
+        String result = resultPath(event);
+        String revision = admin.put(result + "/draft", draft("0", null, null, 2, 1), 200)
+                .path("draft").path("id").asText();
+        String confirm = result + "/" + revision + "/confirm";
+        jdbc.execute("""
+                ALTER TABLE audit_log
+                ADD CONSTRAINT test_reject_result_audit CHECK (action <> 'MATCH_RESULT_CONFIRMED') NOT VALID
+                """);
+        try {
+            assertThat(admin.post(confirm, matchVersion("1"), 409).path("code").asText())
+                    .isEqualTo("CONFLICT");
+        } finally {
+            jdbc.execute("ALTER TABLE audit_log DROP CONSTRAINT test_reject_result_audit");
+        }
+
+        var after = admin.get(result, 200);
+        assertThat(after.path("active").isNull()).isTrue();
+        assertThat(after.path("draft").path("id").asText()).isEqualTo(revision);
+        assertThat(admin.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(jdbc.queryForObject("SELECT locked_at IS NULL FROM match_formats WHERE id=?",
+                Boolean.class, format)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='EVENT_COMPLETED'",
+                Long.class)).isZero();
+
+        var confirmed = admin.post(confirm, matchVersion("1"), 200);
+        assertThat(confirmed.path("active").path("id").asText()).isEqualTo(revision);
+        assertThat(admin.get(event, 200).path("event").path("status").asText()).isEqualTo("COMPLETED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='MATCH_RESULT_CONFIRMED'",
+                Long.class)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void eventCreationAndSeasonArchiveCannotBothCommit(boolean archiveFirst) throws Exception {
+        UUID home = team(football, "Klubový tým", true);
+        String archive = "/seasons/" + season + "/archive";
+        var body = body("TRAINING", List.of(home), null);
+        var request = json.convertValue(body, EventDtos.Create.class);
+
+        if (archiveFirst) {
+            DatabaseRace.commitFirst(jdbc, transactions, () -> teams.archiveSeason(admin.id, season),
+                    () -> admin.post("/events", body, 409));
+        } else {
+            var failure = DatabaseRace.commitFirst(jdbc, transactions, () -> events.create(admin.id, request),
+                    () -> admin.post(archive, Map.of(), 409));
+            assertThat(failure.path("code").asText()).isEqualTo("SEASON_HAS_OPEN_EVENTS");
+        }
+
+        assertThat(jdbc.queryForObject("SELECT archived FROM seasons WHERE id=?", Boolean.class, season))
+                .isEqualTo(archiveFirst);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM events WHERE season_id=? AND status='DRAFT'",
+                Long.class, season)).isEqualTo(archiveFirst ? 0L : 1L);
     }
 
     private static void assertField(JsonNode error, String field) {

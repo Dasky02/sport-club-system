@@ -8,6 +8,7 @@ import type { PersonResponse } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "./AccessGate";
 import { FormField } from "./FormField";
+import { LogoutButton } from "./LogoutButton";
 import { ResourceError } from "./ResourceError";
 import { ResourceView, useResource } from "./club/Resource";
 
@@ -136,7 +137,7 @@ function ExistingPerson() {
 
 function PendingProfile() {
   const { user } = useAuth();
-  const link = useResource(getPersonLinkStatus, user?.id);
+  const link = useResource(getPersonLinkStatus, user?.id, true);
   return <ResourceView {...link}>{(status) => <OnboardingForm link={status} refreshLink={link.reload} />}</ResourceView>;
 }
 
@@ -148,5 +149,8 @@ function ProfileContent() {
 }
 
 export function PersonProfile() {
-  return <AccessGate><ProfileContent /></AccessGate>;
+  return <AccessGate>
+    <ProfileContent />
+    <footer className="profile-actions"><LogoutButton /></footer>
+  </AccessGate>;
 }

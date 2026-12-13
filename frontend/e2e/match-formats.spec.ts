@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow } from "./dataTable";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
@@ -30,7 +31,7 @@ test("správce nastaví formáty dvou sportů a vyřeší souběžnou úpravu", 
   expect((await onboarding).status()).toBe(201);
   await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).profileState).toBe("COMPLETE");
   await page.goto("/setup");
-  await page.getByLabel("Instalační token").fill(token!);
+  await page.getByLabel("Instalační token", { exact: true }).fill(token!);
   const setup = page.waitForResponse(r => r.url().endsWith("/club/setup") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Převzít správu klubu" }).click();
   expect((await setup).status()).toBe(200);
@@ -39,56 +40,69 @@ test("správce nastaví formáty dvou sportů a vyřeší souběžnou úpravu", 
   const sports = ["Fotbal " + suffix, "Basketbal " + suffix];
   await page.goto("/admin/sports");
   for (let i = 0; i < sports.length; i++) {
-    await page.getByLabel("Kód sportu").fill("FORMAT_" + i + "_" + suffix.toUpperCase());
-    await page.getByLabel("Název sportu").fill(sports[i]);
+    await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
+    await page.getByLabel("Kód sportu", { exact: true }).fill("FORMAT_" + i + "_" + suffix.toUpperCase());
+    await page.getByLabel("Název sportu", { exact: true }).fill(sports[i]);
     await page.getByRole("button", { name: "Přidat sport" }).click();
-    await expect(page.getByRole("article", { name: sports[i], exact: true })).toBeVisible();
+    await expect(dataRow(page, sports[i])).toBeVisible();
   }
 
   await page.goto("/admin/match-formats");
   const names = ["Fotbalový formát " + suffix, "Basketbalový formát " + suffix];
   for (let i = 0; i < sports.length; i++) {
+    await page.getByRole("button", { name: "Nový formát", exact: true }).click();
     const form = page.getByRole("form", { name: "Nový formát zápasu" });
     await form.getByLabel("Sport formátu").selectOption({ label: sports[i] });
     await form.getByLabel("Název formátu").fill(names[i]);
     await form.getByLabel("Označení části").fill(i === 0 ? "Poločas" : "Čtvrtina");
-    await form.getByLabel("Počet částí základní doby").fill(i === 0 ? "2" : "4");
+    await form.getByLabel("Počet částí základní doby", { exact: true }).fill(i === 0 ? "2" : "4");
     await form.getByLabel("Povinná evidence částí").check();
     if (i === 0) await form.getByLabel("Povolit remízu").check();
     else await form.getByLabel("Povolit prodloužení").check();
-    await form.getByLabel("Přátelská kontumace: skóre vítěze").fill(i === 0 ? "3" : "20");
+    await form.getByLabel("Přátelská kontumace: skóre vítěze", { exact: true }).fill(i === 0 ? "3" : "20");
     await form.getByRole("button", { name: "Vytvořit formát" }).click();
-    await expect(page.getByRole("article", { name: names[i], exact: true })).toBeVisible();
+    await expect(dataRow(page, names[i])).toBeVisible();
   }
 
   const formats = await (await page.request.get(apiUrl + "/match-formats")).json();
   expect(formats.totalElements).toBe("2");
   expect(formats.items.find((f: { name: string }) => f.name === names[1]).configuration.allowOvertime).toBe(true);
   await page.getByLabel("Filtr sportu").selectOption({ label: sports[0] });
-  await expect(page.getByRole("article", { name: names[1], exact: true })).toHaveCount(0);
-  await expect(page.getByText(/Celkem 1/)).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: names[1], exact: true })).toHaveCount(0);
+  await expect(page.getByRole("grid", { name: "Evidované formáty" }).getByRole("rowheader")).toHaveCount(1);
   await page.getByLabel("Filtr sportu").selectOption("");
-  await expect(page.getByRole("article", { name: names[1], exact: true })).toBeVisible();
+  await expect(dataRow(page, names[1])).toBeVisible();
 
   const second = await context.newPage();
   await second.goto("/admin/match-formats");
-  const firstCard = page.getByRole("article", { name: names[0], exact: true });
-  const staleCard = second.getByRole("article", { name: names[0], exact: true });
-  await firstCard.getByRole("button", { name: "Upravit formát" }).click();
-  await staleCard.getByRole("button", { name: "Upravit formát" }).click();
+  const firstRow = dataRow(page, names[0]);
+  const staleRow = dataRow(second, names[0]);
+  await firstRow.getByRole("rowheader").getByRole("button").click();
+  const firstCard = page.getByRole("form", { name: "Upravit formát zápasu" });
+  await staleRow.getByRole("rowheader").getByRole("button").click();
+  const staleCard = second.getByRole("form", { name: "Upravit formát zápasu" });
   const renamed = "Aktuální formát " + suffix;
   await firstCard.getByLabel("Název formátu").fill(renamed);
   await firstCard.getByRole("button", { name: "Uložit formát" }).click();
-  await expect(page.getByRole("article", { name: renamed, exact: true })).toBeVisible();
+  await expect(dataRow(page, renamed)).toBeVisible();
   await staleCard.getByLabel("Název formátu").fill("Rozepsaná úprava");
   await staleCard.getByRole("button", { name: "Uložit formát" }).click();
   await expect(staleCard.getByRole("alert")).toBeVisible();
   await expect(staleCard.getByLabel("Název formátu")).toHaveValue("Rozepsaná úprava");
   await staleCard.getByRole("button", { name: "Zahodit úpravy a načíst aktuální stav" }).click();
-  await expect(second.getByRole("article", { name: renamed, exact: true })).toBeVisible();
+  await expect(dataRow(second, renamed)).toBeVisible();
   await second.close();
 
-  await page.getByRole("article", { name: renamed, exact: true }).getByRole("button", { name: "Upravit formát" }).click();
+  await dataRow(page, renamed).getByRole("rowheader").getByRole("button").click();
+  const drawer = page.getByRole("dialog", { name: `Formát zápasu · ${renamed}` });
+  await expect(drawer).toBeVisible();
+  const backdrop = await drawer.boundingBox();
+  if (backdrop && backdrop.x > 4) {
+    await page.mouse.click(backdrop.x / 2, backdrop.y + 40);
+    await expect(drawer).toBeHidden();
+    await dataRow(page, renamed).getByRole("rowheader").getByRole("button").click();
+    await expect(drawer).toBeVisible();
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `../.verification/p4-${testInfo.project.name}.png`, fullPage: true });
 });

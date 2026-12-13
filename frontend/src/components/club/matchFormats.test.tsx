@@ -6,6 +6,7 @@ import { apiClient } from "@/api/api";
 import type { AccountContext, UserResponse } from "@/api/types";
 import type { MatchFormatResponse } from "@/api/matchFormats";
 import { AuthProvider } from "@/context/AuthContext";
+import { SaveNoticeProvider } from "../SaveNotice";
 import { adminContext, adminUser, completeUser, userContext } from "@/test/fixtures";
 import { MatchFormatsManager } from "./MatchFormatsManager";
 
@@ -26,7 +27,7 @@ beforeEach(() => {
   mock.onGet("/sports").reply(200, pageOf(sports)); mock.onGet("/match-formats").reply(200, pageOf([]));
 });
 afterEach(() => { mock.restore(); vi.restoreAllMocks(); });
-const view = () => render(<AuthProvider><MatchFormatsManager /></AuthProvider>);
+const view = () => render(<AuthProvider><SaveNoticeProvider><MatchFormatsManager /></SaveNoticeProvider></AuthProvider>);
 
 describe("P4 formáty zápasu", () => {
   it.each(["STANDARD", "CHILD"] as const)("účet %s bez ADMIN nenačte správní data", async (accountType) => {
@@ -42,6 +43,7 @@ describe("P4 formáty zápasu", () => {
       fieldErrors: [{ field: "sportId", message: "private detail", rejectedValue: "private value" }],
     });
     const actor = userEvent.setup(); view();
+    await actor.click(await screen.findByRole("button", { name: "Nový formát" }));
     const form = await screen.findByRole("form", { name: "Nový formát zápasu" });
     const sport = within(form).getByLabelText("Sport formátu");
     await actor.selectOptions(sport, "football");
@@ -65,6 +67,7 @@ describe("P4 formáty zápasu", () => {
     });
     mock.onPost("/match-formats").reply(() => response);
     const actor = userEvent.setup(); view();
+    await actor.click(await screen.findByRole("button", { name: "Nový formát" }));
     const form = await screen.findByRole("form", { name: "Nový formát zápasu" });
     await actor.selectOptions(within(form).getByLabelText("Sport formátu"), "football");
     await actor.type(within(form).getByLabelText("Název formátu"), "Jeden formát");
@@ -84,7 +87,8 @@ describe("P4 formáty zápasu", () => {
     ["basketball", "Basketbalový formát", "Čtvrtina", "4", false, true],
   ] as const)("uloží %s přes REST s CSRF a nezávislými pravidly", async (sport, name, label, count, draw, overtime) => {
     mock.onPost("/match-formats").reply(201, format);
-    const actor = userEvent.setup(); view(); const form = await screen.findByRole("form", { name: "Nový formát zápasu" });
+    const actor = userEvent.setup(); view(); await actor.click(await screen.findByRole("button", { name: "Nový formát" }));
+    const form = await screen.findByRole("form", { name: "Nový formát zápasu" });
     await actor.selectOptions(within(form).getByLabelText("Sport formátu"), sport);
     await actor.type(within(form).getByLabelText("Název formátu"), name);
     const period = within(form).getByLabelText("Označení části"); await actor.clear(period); await actor.type(period, label);
@@ -100,9 +104,9 @@ describe("P4 formáty zápasu", () => {
   it("při konfliktu zachová úpravy i přesnou verzi a načte nový stav až na pokyn", async () => {
     mock.onGet("/match-formats").reply(200, pageOf([format]));
     mock.onPut("/match-formats/format").reply(409, { code: "OPTIMISTIC_LOCK_CONFLICT", timestamp: "2026-11-06T10:00:00Z", message: "private must not render" });
-    const actor = userEvent.setup(); view(); const card = await screen.findByRole("article", { name: format.name });
-    await actor.click(within(card).getByRole("button", { name: "Upravit formát" }));
-    const form = within(card).getByRole("form"); const name = within(form).getByLabelText("Název formátu");
+    const actor = userEvent.setup(); view(); const card = (await screen.findByRole("rowheader", { name: format.name })).closest<HTMLElement>('[role="row"]')!;
+    await actor.click(within(card).getByRole("button", { name: format.name }));
+    const form = screen.getByRole("form", { name: "Upravit formát zápasu" }); const name = within(form).getByLabelText("Název formátu");
     await actor.clear(name); await actor.type(name, "Rozepsaná změna"); await actor.click(within(form).getByRole("button", { name: "Uložit formát" }));
     await within(form).findByRole("alert"); expect(name).toHaveValue("Rozepsaná změna");
     expect(JSON.parse(mock.history.put[0].data as string).version).toBe("9007199254740993");
@@ -110,13 +114,13 @@ describe("P4 formáty zápasu", () => {
     expect(screen.queryByText("private must not render")).not.toBeInTheDocument();
     mock.onGet("/match-formats").reply(200, pageOf([{ ...format, version: "9007199254740994", name: "Aktuální název" }]));
     await actor.click(within(form).getByRole("button", { name: "Zahodit úpravy a načíst aktuální stav" }));
-    await screen.findByRole("article", { name: "Aktuální název" });
+    await screen.findByRole("rowheader", { name: "Aktuální název" });
   });
   it("použitý formát přejmenuje se zachováním všech zakázaných polí", async () => {
     const locked = { ...format, lockedAt: "2026-11-01T10:00:00Z" };
     mock.onGet("/match-formats").reply(200, pageOf([locked])); mock.onPut("/match-formats/format").reply(200, locked);
-    const actor = userEvent.setup(); view(); const card = await screen.findByRole("article", { name: format.name });
-    await actor.click(within(card).getByRole("button", { name: "Upravit formát" })); const form = within(card).getByRole("form");
+    const actor = userEvent.setup(); view(); const card = (await screen.findByRole("rowheader", { name: format.name })).closest<HTMLElement>('[role="row"]')!;
+    await actor.click(within(card).getByRole("button", { name: format.name })); const form = screen.getByRole("form", { name: "Upravit formát zápasu" });
     expect(within(form).getByLabelText("Povolit remízu")).toBeDisabled(); expect(within(form).getByLabelText("Vyhodnocení výsledku")).toBeDisabled();
     await actor.clear(within(form).getByLabelText("Název formátu")); await actor.type(within(form).getByLabelText("Název formátu"), "Nový název");
     await actor.click(within(form).getByRole("button", { name: "Uložit formát" }));
@@ -125,8 +129,7 @@ describe("P4 formáty zápasu", () => {
   });
   it("prázdný aktivní sport nenahrazuje mockem a nezpřístupní vytvoření", async () => {
     mock.onGet("/sports").reply(200, pageOf([{ ...sports[0], active: false }])); view();
-    const form = await screen.findByRole("form", { name: "Nový formát zápasu" });
-    expect(within(form).getByRole("button", { name: "Vytvořit formát" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Nový formát" })).toBeDisabled();
     expect(mock.history.post).toHaveLength(0);
   });
 });

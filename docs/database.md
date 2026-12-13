@@ -20,6 +20,8 @@ V11 přidává `statistic_definitions`, `statistic_definition_versions` a `playe
 
 V10 přidává neměnná `competition_tie_decisions` a `competition_tie_decision_entries`. Upgrade přidá dvě prázdné tabulky a triggery jejich historie. Nová aplikace počítá tabulku při čtení z aktivních potvrzených výsledků v dokončených zápasech. Všechny vstupy čte ve stejné transakci pod sdíleným zámkem klubu. Rozhodnutí shody odkazuje na přihlášky a na případného předchůdce ve stejné výsledkové revizi. Pro rozhodnutí musí být v ročníku už první oficiální výsledek, který uzamkl přihlášky.
 
+V19 zavádí databázový pohled `official_match_results`. Pořadí i hráčské a týmové statistiky z něj čtou aktivní potvrzenou revizi dokončeného zápasu. Pohled počítá z aktuálního stavu tabulek, takže potvrzení opravy a anulování se projeví v každém z těchto přehledů po commitu.
+
 ## P6 — výsledkové revize (V9)
 
 V9 přidává `match_result_revisions`, `match_periods`, `match_result_players` a nullable aktivní odkaz v existujících zápasech. Zachovává všechna data V8 a nevytváří skóre starších dokončených zápasů. Před případným návratem aplikace na starší verzi je potřeba počítat s tím, že její databázová konfigurace nezná aplikovanou V9. Před nasazením se pořizuje záloha, obnovu je třeba ověřit na oddělené databázi podle [nasazení](deployment.md).
@@ -33,6 +35,8 @@ V8 přidala šest tabulek `events`, `event_teams`, `event_participants`, `matche
 Při prvním zveřejnění se vytvoří soupiskový snímek podle pražského dne začátku. Pokud je hráč současně v několika týmech akce, P5 vybere tým stabilně podle nejnižšího UUID sezónního týmu. Posun akce se odmítne, pokud některému aktivnímu účastníkovi končí členství před novým termínem. Vypuštění takového účastníka je samostatná auditovaná operace, která umožní pozdější změnu členství. Hráče přidaného do týmu až po publikaci správce připojí výslovně podle členství ke dni akce.
 
 `nomination` uchovává návrh, `published_nomination` hodnotu dostupnou hráči a rodiči. Doručení vzniká společně se změnou akce nebo zveřejněním nominace pod klubovým zámkem. Vazby na soutěžní ročník a přihlášky drží konfiguraci stran evidovaného zápasu. Nedokončený koncept lze zahodit. Publikovaná, zrušená a dokončená akce se zachovává pro historii.
+
+V18 ověřuje, že vazby `event_teams` u zápasu přesně odpovídají jeho klubovým stranám v `matches`. Kontrola při commitu umožní vytvoření nebo zahození konceptu v jediné transakci. Při upgradu se ověřují i existující zápasy. Případný dříve vzniklý nesoulad zastaví migraci s ID zápasu, aby provozovatel mohl rozhodnout o opravě historických dat.
 
 ## P4 — V5 až V7
 
@@ -267,6 +271,8 @@ Chybná platba se stornuje s autorem, časem a důvodem; případně se zapíše
 Úloha pro notifikace hlídá nedoplatky a blížící se i překročené splatnosti. Upozorňuje vlastní účet člena, pokud je STANDARD, účty všech jeho oprávněných zástupců a administrátory. Zástupci dostávají upozornění i tehdy, když má dítě vlastní účet. **CHILD nedostává žádné finanční notifikace ani finanční text v obecné schránce**; jeho příspěvky vidí oprávnění rodiče a administrátor. Účty zástupců se získají přes jejich `persons.id` a musejí být aktivní STANDARD; samotný kontakt bez loginu není doručením do schránky. Pokud člen ani žádný oprávněný zástupce způsobilý účet nemají, admin dostane upozornění na nedoručitelnou schránku člena; systém nesmí člena označit za obeslaného. Existence účtu nebo rodičovské vazby přitom není podmínkou evidence hráče ani předpisu. Plně zaplacený nebo zrušený příspěvek už další výzvu nevytváří. Platby za staré sezóny lze doplňovat i po archivaci. Součty různých měn se nesčítají; databáze kontroluje formát třípísmenného kódu měny, podporované měny aplikace.
 
 Úloha vyhodnotí splatnost po startu a každou hodinu v časové zóně Europe/Prague. Od sedmého kalendářního dne před splatností do dne splatnosti včetně doručuje `FEE_DUE_SOON`, následně `FEE_OVERDUE`. Po odstávce zpracuje aktuální stav nedoplatku. Při zmeškaném předstihu a už překročené splatnosti doručí upozornění na prodlení. Změna splatnosti založí nový deduplikační klíč. Pokud chybí aktivní účet člena i zástupce, správci dostanou také `FEE_UNDELIVERABLE` klíčované podle stejné splatnosti a fáze.
+
+Přehled příspěvků, součty po měnách a upomínky používají stejný čtecí výpočet platných úhrad a zůstatku. Úhradu i její případné storno eviduje správce. Databázové kontroly finančních zápisů hlídají platnost změny v její transakci.
 
 Platební brána, bankovní integrace, vratky, slevy, odměny a kredit nejsou součástí návrhu.
 

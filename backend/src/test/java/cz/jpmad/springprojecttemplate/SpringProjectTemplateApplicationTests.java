@@ -70,6 +70,36 @@ class SpringProjectTemplateApplicationTests {
     }
 
     @Test
+    void unicodePasswordRegistrationUsesCodePointsAndKeepsExistingLoginsWorking() throws Exception {
+        var browser = new Browser();
+        String username = "unicode-" + UUID.randomUUID();
+        String tooShort = "🔒".repeat(5);
+        var rejected = browser.post("/auth/register", Map.of("username", username, "password", tooShort),
+                browser.csrf());
+        assertError(rejected, 400, "VALIDATION_ERROR");
+        assertThat(mapper.readTree(rejected.body()).path("fieldErrors").get(0).path("field").asText())
+                .isEqualTo("password");
+        assertThat(rejected.body()).contains("alespoň 6 znaků").doesNotContain(tooShort, "bajt");
+        assertThat(users.findByUsername(username)).isEmpty();
+
+        String exactBoundary = "🔒".repeat(18);
+        var accepted = Map.of("username", username, "password", exactBoundary);
+        assertThat(browser.post("/auth/register", accepted, browser.csrf()).statusCode()).isEqualTo(201);
+        var stored = users.findByUsername(username).orElseThrow();
+        assertThat(encoder.matches(exactBoundary, stored.getPasswordHash())).isTrue();
+        assertThat(browser.post("/auth/login", accepted, browser.csrf()).statusCode()).isEqualTo(200);
+
+        String legacy = "legacy-" + UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO users(id,username,password_hash,role,created_at,updated_at)
+                VALUES (?,?,?,'USER',now(),now())
+                """, UUID.randomUUID(), legacy, encoder.encode(tooShort));
+        var legacyBrowser = new Browser();
+        assertThat(legacyBrowser.post("/auth/login", Map.of("username", legacy, "password", tooShort),
+                legacyBrowser.csrf()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void registrationLoginRefreshSessionFixationAndLogout() throws Exception {
         var browser = new Browser();
         String username = "player-" + UUID.randomUUID();
@@ -326,6 +356,36 @@ class SpringProjectTemplateApplicationTests {
 
     private URI uri(String path) {
         return URI.create("http://localhost:" + port + "/api" + path);
+    }
+
+    @Test
+    void loginLimitSurvivesFreshSessionsAndLeavesOtherAccountsUsable() throws Exception {
+        var setup = new Browser();
+        String username = "limited-" + UUID.randomUUID();
+        String password = "rate-limit-test-password";
+        Map<String, String> credentials = Map.of("username", username, "password", password);
+        assertThat(setup.post("/auth/register", credentials, setup.csrf()).statusCode()).isEqualTo(201);
+
+        var badCredentials = Map.of("username", username, "password", "incorrect-password");
+        assertError(setup.post("/auth/login", badCredentials, null), 403, "FORBIDDEN");
+        for (int attempt = 0; attempt < 8; attempt++) {
+            var anonymous = new Browser();
+            assertError(anonymous.post("/auth/login", badCredentials, anonymous.csrf()), 401, "UNAUTHORIZED");
+        }
+
+        var blockedBrowser = new Browser();
+        var blocked = blockedBrowser.post("/auth/login", credentials, blockedBrowser.csrf());
+        assertError(blocked, 429, "LOGIN_RATE_LIMITED");
+        assertThat(Integer.parseInt(blocked.headers().firstValue("Retry-After").orElseThrow()))
+                .isBetween(1, 60);
+        assertThat(blocked.body()).doesNotContain(username, password, "incorrect-password");
+        assertError(blockedBrowser.get("/auth/me"), 401, "UNAUTHORIZED");
+
+        var independent = Map.of("username", "other-" + UUID.randomUUID(), "password", password);
+        assertThat(setup.post("/auth/register", independent, setup.csrf()).statusCode()).isEqualTo(201);
+        assertThat(setup.post("/auth/login", independent, setup.csrf()).statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(setup.get("/auth/me").body()).path("username").asText())
+                .isEqualTo(independent.get("username"));
     }
 
     private HttpResponse<String> withCookie(String path, String id) throws Exception {

@@ -75,6 +75,25 @@ describe("AuthProvider integration with API client", () => {
     await waitFor(() => expect(screen.getByText("tester")).toBeInTheDocument());
   });
 
+  it("401 z chráněného zdroje uzavře relaci, opožděná 401 předchozího účtu nový login nepřepíše", async () => {
+    let finishPrevious: (value: [number]) => void = () => undefined;
+    mock.onGet("/auth/me").reply(200, user);
+    mock.onGet("/my-data").replyOnce(() => new Promise<[number]>((resolve) => { finishPrevious = resolve; }));
+    mock.onGet("/my-data").reply(401);
+    mock.onGet("/auth/csrf").reply(200, { token: "fresh", headerName: "X-CSRF-TOKEN" });
+    mock.onPost("/auth/login").reply(200, { ...user, id: "another-account", username: "another" });
+    render(<AuthProvider><Consumer /></AuthProvider>);
+    await screen.findByText("tester");
+    const previous = apiClient.get("/my-data").catch(() => undefined);
+    await waitFor(() => expect(mock.history.get.some(({ url }) => url === "/my-data")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+    await screen.findByText("another");
+    await act(async () => { finishPrevious([401]); await previous; });
+    expect(screen.getByText("another")).toBeInTheDocument();
+    await act(async () => { await apiClient.get("/my-data").catch(() => undefined); });
+    await screen.findByText("anonymous");
+  });
+
   it("výpadek kontextu se liší od odhlášení a retry znovu načte účet i kontext", async () => {
     mock.onGet("/auth/me").reply(200, user);
     let calls = 0;

@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
-import { getFeeOverview, type FeeStatus } from "@/api/fees";
-import { EmptyState, Pagination, ResourceView, useResource } from "@/components/club/Resource";
+import { useCallback } from "react";
+import { getFeeOverview, updateFee, type FeeAssessment, type FeeStatus } from "@/api/fees";
+import { ClubIcon } from "@/components/ClubIcon";
+import { AdminPageHeader } from "@/components/club/AdminPageHeader";
+import { DataTable, GridValidationError, type GridValues, type TableColumn } from "@/components/club/DataTable";
+import { ResourceView, useResource } from "@/components/club/Resource";
+import { useSaveNotice } from "@/components/SaveNotice";
 import { useAuth } from "@/context/AuthContext";
-import { FeeForm } from "./FeeForm";
+import { FeeForm, moneyPattern, readAmount } from "./FeeForm";
 
 export const feeStatus: Record<FeeStatus, string> = {
   UNPAID: "Nezaplaceno", PARTIALLY_PAID: "Částečně zaplaceno", PAID: "Zaplaceno", CANCELLED: "Zrušeno",
@@ -22,25 +26,66 @@ export function feeDate(value: string) {
   return `${Number(day)}. ${Number(month)}. ${year}`;
 }
 
+export function feeMoneySort(value: string, currency: string) {
+  const [whole, fraction = ""] = value.split(".");
+  return `${currency} ${whole.padStart(12, "0")}.${fraction.padEnd(2, "0")}`;
+}
+
 export function FeeOverview({ administrator = false, playerId }: { administrator?: boolean; playerId?: string }) {
   const { user } = useAuth();
   const router = useRouter();
-  const [page, setPage] = useState(0);
-  const [creating, setCreating] = useState(false);
-  const load = useCallback(() => getFeeOverview(page, administrator, playerId), [page, administrator, playerId]);
-  const overview = useResource(load, user?.id);
+  const notify = useSaveNotice();
+  const load = useCallback(async () => {
+    const first = await getFeeOverview(0, administrator, playerId, 100);
+    const rows = [...first.assessments.items];
+    for (let page = 1; page < first.assessments.totalPages; page++) {
+      rows.push(...(await getFeeOverview(page, administrator, playerId, 100)).assessments.items);
+    }
+    return { rows, totals: first.totals };
+  }, [administrator, playerId]);
+  const overview = useResource(load, user?.id, true);
   const base = administrator ? "/admin/fees" : "/fees";
+  const canEdit = (fee: FeeAssessment | null) => !!fee && fee.status !== "CANCELLED";
+  const columns: TableColumn<FeeAssessment>[] = [
+    { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 170,
+      cell: (fee) => administrator ? <span className="fee-title-cell">
+        {fee.title}
+        <Link className="fee-detail-link" aria-label={`Detail předpisu ${fee.title}`} href={`${base}/${fee.id}`} title="Detail předpisu">
+          <ClubIcon name="chevron" />
+        </Link>
+      </span> : <Link href={`${base}/${fee.id}`}>{fee.title}</Link>,
+      edit: { label: "Název předpisu", initial: (fee) => fee?.title ?? "", maxLength: 160, when: canEdit } },
+    { id: "person", label: "Osoba", value: (fee) => fee.personName, minWidth: 135 },
+    { id: "season", label: "Sezóna", value: (fee) => fee.seasonName, minWidth: 120 },
+    { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: 135,
+      edit: { label: "Splatnost", initial: (fee) => fee?.dueOn ?? "", type: "date", when: canEdit } },
+    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), minWidth: 125,
+      edit: { label: "Částka předpisu", initial: (fee) => fee?.amount ?? "", maxLength: 15, when: canEdit } },
+    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), minWidth: 125 },
+    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), minWidth: 125 },
+    { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 150,
+      cell: (fee) => <span className={fee.status === "PAID" ? "pill" : "pill pill-inactive"}>{feeStatus[fee.status]}</span> },
+  ];
+  async function save(values: GridValues, fee: FeeAssessment | null) {
+    if (!fee) return;
+    const title = values.title.trim();
+    const amount = readAmount(values.amount.trim());
+    const errors: Record<string, string> = {};
+    if (!title) errors.title = "Vyplňte název předpisu.";
+    if (!values.dueOn) errors.dueOn = "Vyplňte datum splatnosti.";
+    if (!new RegExp(`^${moneyPattern}$`).test(amount) || !(Number(amount) > 0)) errors.amount = "Zadejte kladnou částku s nejvýše dvěma desetinnými místy.";
+    if (Object.keys(errors).length) throw new GridValidationError(errors);
+    if (title === fee.title && values.dueOn === fee.dueOn && Number(amount) === Number(fee.amount)) return;
+    const { personId, seasonId, currency } = fee;
+    await updateFee(fee.id, { personId, seasonId, currency, title, amount, dueOn: values.dueOn }, fee.version);
+    notify("Předpis byl uložen.");
+    overview.reload();
+  }
   return <section className="club-page">
-    <h1>{playerId ? "Příspěvky dítěte" : administrator ? "Členské příspěvky" : "Moje příspěvky"}</h1>
+    {administrator ? <AdminPageHeader title="Členské příspěvky" /> : <h1>{playerId ? "Příspěvky dítěte" : "Moje příspěvky"}</h1>}
     {playerId && <Link className="text-button" href={`/my-children/${playerId}`}>Zpět na profil dítěte</Link>}
-    {administrator && <div className="actions">
-      <button className="button" type="button" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
-        {creating ? "Skrýt nový předpis" : "Nový předpis"}
-      </button>
-    </div>}
-    {creating && <section className="detail-card"><h2>Nový předpis</h2><FeeForm onSaved={(fee) => router.push(`${base}/${fee.id}`)} /></section>}
-    <ResourceView {...overview}>{({ assessments, totals }) => <>
-      {totals.length > 0 && <section className="club-section" aria-label="Součty příspěvků">
+    <ResourceView {...overview}>{({ rows, totals }) => <div className="club-stack">
+      {totals.length > 0 && <section aria-label="Součty příspěvků">
         <h2>Součty podle měny</h2>
         <div className="club-cards">{totals.map((total) => <article className="detail-card" key={total.currency}>
           <h3>{total.currency}</h3>
@@ -48,18 +93,12 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
           <p><strong>Zbývá {feeMoney(total.balance, total.currency)}</strong></p>
         </article>)}</div>
       </section>}
-      <section className="club-section" aria-label="Předpisy">
-        <h2>Předpisy</h2>
-        {assessments.items.length ? <div className="club-cards">{assessments.items.map((fee) => (
-          <article className="detail-card" key={fee.id}>
-            <h3><Link href={`${base}/${fee.id}`}>{fee.title}</Link></h3>
-            <p>{fee.personName} · {fee.seasonName}</p>
-            <p>{feeStatus[fee.status]} · Splatnost <time dateTime={fee.dueOn}>{feeDate(fee.dueOn)}</time></p>
-            <p>Zůstatek {feeMoney(fee.balance, fee.currency)}</p>
-          </article>
-        ))}</div> : <EmptyState>Žádné předpisy k zobrazení.</EmptyState>}
-        <Pagination page={page} result={assessments} changePage={setPage} />
-      </section>
-    </>}</ResourceView>
+      <DataTable title="Předpisy" rows={rows} columns={columns} empty="Žádné předpisy k zobrazení."
+        create={administrator ? { id: "novy-predpis", label: "Nový předpis" } : undefined}
+        edit={administrator ? { save } : undefined}
+        detail={administrator ? { panelTitle: () => "Nový předpis", render: (_fee, close) => <FeeForm onSaved={(fee) => {
+          close(); notify("Předpis byl vystaven."); router.push(`${base}/${fee.id}`);
+        }} /> } : undefined} />
+    </div>}</ResourceView>
   </section>;
 }

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { AuthProvider } from "@/context/AuthContext";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SessionNoticeProvider } from "@/components/SaveNotice";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import "./club.css";
 import "./events.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
   title: { default: "Sport Club System", template: "%s | Sport Club System" },
@@ -12,14 +16,17 @@ export const metadata: Metadata = {
   icons: { icon: "/club-mark.svg" },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection();
   return (
     <html lang="cs">
       <body>
         <AuthProvider>
-          <a className="skip-link" href="#main">Přejít na obsah</a>
-          <SiteHeader />
-          <main id="main" className="page-shell" tabIndex={-1}>{children}</main>
+          <SessionNoticeProvider>
+            <a className="skip-link" href="#main">Přejít na obsah</a>
+            <SiteHeader />
+            <main id="main" className="page-shell" tabIndex={-1}>{children}</main>
+          </SessionNoticeProvider>
         </AuthProvider>
       </body>
     </html>

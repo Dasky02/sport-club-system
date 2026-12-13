@@ -131,7 +131,7 @@ export function CancelPaymentForm({ payment, version, onSaved }: { payment: FeeP
     }
   }
 
-  return <form className="club-form" onSubmit={(event) => void submit(event)}>
+  return <form className="club-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
     <FormError error={error} />
     {status && <p role="status">{status}</p>}
     <ReasonField label="Důvod storna" disabled={busy} />

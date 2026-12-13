@@ -45,7 +45,7 @@ export function FeeForm({ fee, onSaved }: { fee?: FeeAssessment; onSaved: (fee: 
   }
 
   return <ResourceView {...options}>{({ persons, seasons }) => (
-    <form className="club-form" onSubmit={(event) => void submit(event)}>
+    <form className="club-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
       <FormError error={error} />
       <div className="form-grid">
         <SelectField name="personId" label="Osoba" required defaultValue={fee?.personId ?? ""} disabled={busy || fee?.hasPayments}>

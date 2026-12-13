@@ -1,20 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useState, type FormEvent } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createConversation, getConversations, getConversationTeams, getTeamCandidates, type Candidate } from "@/api/conversations";
 import { allPages } from "@/api/teams";
 import { FormField } from "@/components/FormField";
+import { ClubIcon } from "@/components/ClubIcon";
+import { RecordDrawer } from "@/components/club/RecordDrawer";
 import { FormError, SelectField } from "@/components/club/Fields";
-import { EmptyState, Pagination, ResourceView, useResource } from "@/components/club/Resource";
+import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
 import { CandidatePage } from "./CandidatePage";
 import styles from "./ConversationViews.module.css";
 
 const loadTeams = () => allPages(getConversationTeams);
+const loadConversations = () => allPages(getConversations);
+const ConversationListContext = createContext<() => void>(() => {});
+export const useReloadConversations = () => useContext(ConversationListContext);
 
-function NewConversation() {
+export function ChatAvatar({ name, className }: { name: string; className?: string }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("");
+  return <span aria-hidden="true" className={`${styles.avatar} ${className ?? ""}`}>{initials}</span>;
+}
+
+function NewConversation({ created }: { created: () => void }) {
   const router = useRouter();
   const { user } = useAuth();
   const options = useResource(loadTeams, user?.id);
@@ -22,15 +32,21 @@ function NewConversation() {
   const [selection, setSelection] = useState<Candidate[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const submitting = useRef(false);
   const candidates = useCallback((page: number) => getTeamCandidates(team, page), [team]);
 
   function choose(candidate: Candidate, checked: boolean) {
-    setSelection((selected) => checked ? [...selected, candidate] : selected.filter((item) => item.userId !== candidate.userId));
+    setSelection((selected) => {
+      const others = selected.filter((item) => item.userId !== candidate.userId);
+      return checked ? [...others, candidate] : others;
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current || !team || !selection.length) return;
     const form = new FormData(event.currentTarget);
+    submitting.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -39,15 +55,17 @@ function NewConversation() {
         title: String(form.get("title") ?? "").trim(),
         participantIds: selection.map(({ userId }) => userId),
       });
+      created();
       router.push(`/messages/${conversation.id}`);
     } catch (failure) {
       setError(failure);
+      submitting.current = false;
       setBusy(false);
     }
   }
 
   return <ResourceView {...options}>{(teams) => teams.length ? (
-    <form className="club-form" onSubmit={(event) => void submit(event)}>
+    <form className="club-form" aria-busy={busy} onSubmit={(event) => void submit(event)}>
       <FormError error={error} />
       <div className="form-grid">
         <SelectField name="team" label="Sezónní tým" value={team} required disabled={busy} onChange={(event) => {
@@ -79,27 +97,51 @@ function NewConversation() {
   ) : <EmptyState>Pro založení konverzace potřebujete oprávnění v probíhající sezóně.</EmptyState>}</ResourceView>;
 }
 
-export function ConversationList() {
+const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("cs");
+
+export function ConversationShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [page, setPage] = useState(0);
+  const { conversationId } = useParams<{ conversationId?: string }>();
   const [creating, setCreating] = useState(false);
-  const load = useCallback(() => getConversations(page), [page]);
-  const result = useResource(load, user?.id);
-  return <section className={`club-page ${styles.content}`}>
-    <h1>Zprávy</h1>
-    <div className="actions">
-      <button type="button" className="button" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
-        {creating ? "Skrýt formulář" : "Nová konverzace"}
-      </button>
-    </div>
-    {creating && <section className="detail-card"><h2>Nová konverzace</h2><NewConversation /></section>}
-    <ResourceView {...result}>{(data) => <>
-      {data.items.length > 0 ? <div className="club-cards">{data.items.map((item) => <article className="detail-card" key={item.id}>
-        <h2><Link href={`/messages/${item.id}`}>{item.title}</Link></h2>
-        <p>{item.team.name} · {item.team.seasonName}</p>
-        {item.readOnly && <p>Pouze ke čtení</p>}
-      </article>)}</div> : <EmptyState>Zatím nemáte žádné dostupné konverzace.</EmptyState>}
-      <Pagination page={page} result={data} changePage={setPage} />
-    </>}</ResourceView>
-  </section>;
+  const [query, setQuery] = useState("");
+  const result = useResource(loadConversations, user?.id, true);
+  const needle = searchText(query.trim());
+  return <ConversationListContext.Provider value={result.reload}>
+    <section className={`club-page ${styles.content}`}>
+      <div className={styles.workspace} data-thread={!!conversationId}>
+        <aside className={styles.inbox} aria-label="Seznam konverzací">
+          <div className={styles.inboxHeader}>
+            <div className={styles.inboxTitle}>
+              {conversationId ? <h2>Zprávy</h2> : <h1>Zprávy</h1>}
+              <button type="button" className={`button ${styles.iconButton}`} aria-label="Nová konverzace"
+                aria-haspopup="dialog" onClick={() => setCreating(true)}><ClubIcon name="plus" /></button>
+            </div>
+            <label className={styles.search}>
+              <ClubIcon name="search" /><span className="visually-hidden">Hledat konverzace</span>
+              <input type="search" placeholder="Hledat konverzace" value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+          </div>
+          <div className={styles.inboxScroll}>
+            <ResourceView {...result}>{(items) => {
+              const matches = items.filter((item) => searchText(`${item.title} ${item.team.name} ${item.team.seasonName}`).includes(needle));
+              return matches.length ? <nav className={styles.conversations} aria-label="Konverzace">
+                {matches.map((item) => <Link key={item.id} className={styles.conversation}
+                  aria-current={item.id === conversationId ? "page" : undefined} aria-label={item.title} href={`/messages/${item.id}`}>
+                  <ChatAvatar name={item.title} />
+                  <span className={styles.conversationText}><strong>{item.title}</strong>
+                    <span>{item.team.name} · {item.team.seasonName}</span>
+                    {item.readOnly && <span>Pouze ke čtení</span>}
+                  </span>
+                </Link>)}
+              </nav> : <EmptyState>{needle ? "Žádná konverzace neodpovídá hledání." : "Zatím nemáte žádné dostupné konverzace."}</EmptyState>;
+            }}</ResourceView>
+          </div>
+        </aside>
+        <div className={styles.threadPane}>{children}</div>
+      </div>
+      <RecordDrawer title="Nová konverzace" open={creating} onClose={() => setCreating(false)}>
+        {creating && <NewConversation created={() => { setCreating(false); result.reload(); }} />}
+      </RecordDrawer>
+    </section>
+  </ConversationListContext.Provider>;
 }

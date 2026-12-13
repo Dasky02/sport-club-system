@@ -6,14 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { authRegister } from "@/api/api";
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
 import { useAuth } from "@/context/AuthContext";
-
-function loginDestination() {
-  const next = new URLSearchParams(window.location.search).get("next");
-  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/dashboard";
-  const url = new URL(next, window.location.origin);
-  if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return "/dashboard";
-  return url.pathname + url.search + url.hash;
-}
+import { loginDestination } from "./loginDestination";
+import { passwordLengthError, passwordLengthHint } from "./passwordLength";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const isRegister = mode === "register";
@@ -41,8 +35,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setFieldErrors({ passwordConfirmation: "Hesla se neshodují." });
       return;
     }
-    if (new TextEncoder().encode(password).length > 72) {
-      const message = "Heslo může mít nejvýše 72 bajtů. Zkraťte jej, zejména pokud obsahuje diakritiku.";
+    const message = passwordLengthError(password, isRegister);
+    if (message) {
       setError(message);
       setFieldErrors({ password: message });
       return;
@@ -56,7 +50,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setRegistered(true);
       } else {
         await login({ username, password });
-        router.push(loginDestination());
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(loginDestination(next, window.location.origin));
       }
     } catch (caught: unknown) {
       setError(mapErrorToMessage(caught));
@@ -76,9 +71,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const fields = [
     { name: "username", label: "Uživatelské jméno", type: "text", autocomplete: "username", min: 3, max: 50, hint: isRegister ? "3–50 znaků" : "" },
-    { name: "password", label: "Heslo", type: "password", autocomplete: isRegister ? "new-password" : "current-password", min: 6, max: 72, hint: isRegister ? "Alespoň 6 znaků, nejvýše 72 bajtů" : "" },
+    { name: "password", label: "Heslo", type: "password", autocomplete: isRegister ? "new-password" : "current-password", min: 6, max: undefined, hint: isRegister ? passwordLengthHint : "" },
   ];
-  if (isRegister) fields.push({ name: "passwordConfirmation", label: "Heslo znovu", type: "password", autocomplete: "new-password", min: 6, max: 72, hint: "" });
+  if (isRegister) fields.push({ name: "passwordConfirmation", label: "Heslo znovu", type: "password", autocomplete: "new-password", min: 6, max: undefined, hint: "" });
 
   return (
     <section className="auth-card">

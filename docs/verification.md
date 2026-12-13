@@ -1,10 +1,19 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Agregace, rollback, souběh a lokální obnova hesla
+
+- Offline Maven `verify` nad pracovním stromem z `bc52332` na Java 21 (cílový bytecode Java 17) a izolovaných kontejnerech PostgreSQL 16 prošlo s **214 testy**, bez chyb a přeskočených případů. Prošlo i sestavení JAR.
+- Přibylo 11 případů pro agregace z více zápasů a následnou opravu, rollback publikace akce a potvrzení výsledku, obě pořadí vytvoření akce a archivace i doplacení a upomínky, oba způsoby konfigurace obnovy hesla, neshodu hesel a spuštění příkazu bez terminálu. Testy úspěšné obnovy používají náhradu konzole se skutečnou databází.
+
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
 - Na Node 24.14.0 prošly lint, TypeScript, **115 testů Vitest** a produkční Next.js build. Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola Git diffu.
 - Playwright `integrated-workflows.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru nad Spring API a produkčním Next.js. Každý průchod použil vlastní čistou databázi. Ověřil žádost o propojení, stažení a zamítnutí, zachování osoby a účtu při propojení, obnovu hesla a zneplatnění relace, pozdní přidání hráče a archivaci po zrušení neodehraného zápasu.
+
+## 12. 12. 2026 — Upgrade konverzací z V14 na V17
+
+- Cílený Maven test `ConversationUpgradeTests` na Java 17 a izolovaném PostgreSQL 16 prošel. Spring automaticky aplikoval V15–V17 na databázi V14 s existujícími účty, uzavřenou účastí a zprávami. HTTP ověřilo přihlášení původními hesly, autorství zpráv, nepřístupnost konverzace během odchodu a novou viditelnost po opětovném připojení. SQL ověřilo původní časy uzavřeného období.
 
 ## 11. 12. 2026 — Validace stránkování
 
@@ -12,15 +21,40 @@
 - Po sjednocení validace prošlo `mvnw.cmd -o -B -ntp clean verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Všech **188 testů** prošlo bez chyb a přeskočení a sestavil se JAR. HTTP testy ověřily označení parametrů `page` a `size`, odmítnutí nečíselné velikosti a platné mezní velikosti 1 a 100.
 
 
+## 12. 12. 2026 — Omezení přihlášení (#41)
+
+- Cílené unit a HTTP testy ověřily časové okno, souběh, vyčerpání kapacity, nový pokus z další session, odpověď 429 s `Retry-After` a funkční přihlášení jiného účtu na stejné adrese. HTTP běželo na Java 17 a izolovaném PostgreSQL 16.
+- Produkční konfigurace prošla validací Compose a Caddy. Oddělený test proxy ověřil odstranění klientského `Forwarded` a nahrazení klientského `X-Forwarded-For` skutečnou zdrojovou adresou. Veřejné nasazení nebylo v tomto testu použito.
+
 ## 10. 12. 2026 — Pořadí týmových konverzací
 
 - Nový HTTP regresní test na původním řazení selhal, protože zpráva neposunula starší vlákno na první stránku. Po opravě prošlo `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Prošlo všech 189 testů a sestavení JAR. Dva nové případy ověřují omezení viditelnosti podle času připojení a stabilní pořadí při shodě času.
+
+## 10. 12. 2026 — příspěvky a týmové zprávy po začlenění nové verze
+
+- Na Node 24.14.0 prošly ESLint, TypeScript při produkčním Next.js buildu a **115 testů Vitest**. Playwright proti skutečnému Spring API a samostatné PostgreSQL 16 ověřil desktop i mobil pro oba scénáře. U příspěvků prošlo vystavení z panelu, uložení z buňky, bezpečné opakování úhrady, storno v tabulce, zobrazení zůstatku rodiči a zamítnutí přístupu CHILD. U zpráv prošlo založení konverzace, hledání bez diakritiky, odeslání klávesou Enter, přidání účastníka, načtení starší stránky bez ztráty novějších zpráv, režim čtení v archivu a odchod. Historie přidaného účastníka začínala až po jeho připojení.
+- Na Java 17 prošlo všech **187 backendových testů**. Přebalení JAR v původním `target` zastavil zámek běžícího dema. Spustitelný JAR vznikl v oddělené složce a použily ho průchody Playwright. Prošly kontrola veřejného obsahu, validace Compose a kontrola diffu.
+- Ukázková databáze byla před migrací zálohována a po startu nové verze doplněna o 27 finančních předpisů a čtyři konverzace. Chromium ověřil hledání v naplněném seznamu konverzací, chat na šířce 320 px a přechod z editovatelné tabulky předpisů do historie úhrad.
 
 ## 8. 12. 2026 — Hraniční větve backendu
 
 - Úplné Maven `verify` na `c58fefb` prošlo se **187 testy**, včetně sestavení JAR. Žádný test neselhal ani se nepřeskočil. Běh použil Temurin 17.0.21, izolovaný PostgreSQL 16 přes Testcontainers a JaCoCo 0.8.12. Změny od `9a1342a` rozšiřují testy.
 - Pokrytí řádků Java vzrostlo z **94,69 % (4 122 / 4 353)** na **96,37 % (4 195 / 4 353)** a pokrytí větví z **78,14 % (1 362 / 1 743)** na **86,63 % (1 510 / 1 743)**. Validace hodnot statistik a pravidla přístupu CHILD dosáhly **100 % větví**. Měření používá stejný rozsah tříd jako předchozí běh.
 - Mezi **233 nevykonanými větvemi** jsou i obrany proti stavům, které databáze nedovolí. [Databázové pravidlo formátu](../backend/src/main/resources/db/migration/V5__match_formats.sql) vynucuje povinné části pro `WON_PARTS`, takže [kalkulačka skóre](../backend/src/main/java/cz/jpmad/springprojecttemplate/service/result/MatchScoreCalculator.java) s uloženým formátem nemůže vyhodnotit `WON_PARTS` zároveň s `periodsRequired=false`. [Migrační test](../backend/src/test/java/cz/jpmad/springprojecttemplate/MatchFormatMigrationTests.java) ověřil odmítnutí tohoto stavu. [Databázový trigger V3](../backend/src/main/resources/db/migration/V3__teams_seasons_and_memberships.sql) také brání vzniku hráčského profilu bez data narození i jeho pozdějšímu smazání z osoby hráče.
+
+## 12. 12. 2026 — Frontendové issues #39, #40, #42, #45, #46 a #47
+
+- Produkční Linuxový obraz Next.js 16.5.1 prošel čistou instalací npm a sestavením. Audit všech zamčených závislostí hlásil 0 nálezů ve Windows i v Linuxovém buildu. Vitest ověřil **125 testů** včetně limitu hesla s diakritikou, pořadí oznámení, odhlášení u obou stavů profilu a okamžité aktualizace účtu při pomalém načítání seznamu.
+- V izolované sestavě Caddy, Next.js, Spring a PostgreSQL ověřil Node certifikát vůči testovací CA a přítomnost HSTS. Kompilované klientské soubory prošly kontrolou vůči jednorázovým hodnotám pro databázi a nastavení klubu.
+- Chromium na skutečném HTTPS ověřilo nápovědu, bezpečné vykreslení textu, čerstvé CSRF u přihlášení a doplnění profilu, HttpOnly a Secure cookie, zákaz rámců, samostatný nonce pro každý dokument a `no-store` u dokumentu i profilu z API. Odhlášení ve druhé záložce odstranilo předchozí údaje i z první. Ověřený běžný účet dostal 403 u správy účtů. Po skutečném vypršení minutové relace dostal prohlížeč 401 a ani historie navigace neobnovila profil předchozí relace.
+- ESLint, TypeScript, produkční build a kontrola tří konfigurací Compose prošly. Izolované průchody Playwright ověřily přehled oznámení z kalendáře, výběr hráče ve statistikách po uložení docházky a zachování dokumentu a posunu po správní změně účtu. Prošly také mobilní průchody soutěžemi včetně souběžné úpravy pravidel, členstvím a úhradami a desktopové týmové zprávy.
+
+## 12. 12. 2026 — Klubový přehled, profily a správa v tabulkách
+
+- Po začlenění `bc52332` prošlo backendové Maven `verify` s Java 17 a izolovaným PostgreSQL 16. Prošlo **203 testů** a sestavení JAR.
+- Po čisté instalaci npm prošly ESLint, TypeScript a produkční Next.js build. Vitest na Node 24.14.0 ověřil **120 testů** se dvěma workery a limitem 15 sekund na test kvůli pomalejšímu běhu UI testů na tomto stroji. Testy rozlišují dostupnost a docházku, vyřazené účastníky a přístup ke grafu.
+- Sedm průchodů Playwright nad skutečným Spring API použilo vlastní izolovanou databázi. Ověřily mobilní kalendář a přenos odpovědi do grafu, mobilní profil a historii členství, zavření panelu formátu kliknutím mimo něj, obnovu hesla a archivaci po zrušení neodehraného zápasu, potvrzení a opravu výsledku s přepočtem statistik hráče, týmové zprávy na desktopu a příspěvky na mobilu.
+- Prošly kontrola veřejného obsahu, validace hlavní, vývojové i produkční konfigurace Compose a kontrola Git diffu.
 
 ## 11. 12. 2026 — Rozsah stránkování sportů
 
@@ -72,6 +106,10 @@
 
 Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, odpovídající `E2E_BASE_URL` a `E2E_API_URL` a shodný soukromý instalační token pro backend a `E2E_SETUP_TOKEN`. Z `frontend/` spusťte `npm run test:e2e -- conversations.spec.ts --project=desktop --workers=1` s `E2E_SETUP_PROJECT=desktop`. Pro mobil použijte druhou čistou databázi a v obou volbách `mobile`.
 
+## 12. 12. 2026 — Společný výpočet zůstatku příspěvků
+
+- Všech 9 HTTP testů `FeeTests` prošlo na Java 17 a izolovaném PostgreSQL 16. Nový průchod ověřil ručně zapsané částečné úhrady, doplacení i storno. Porovnal zůstatky v detailu, stránce a součtech po měnách s doručenými upomínkami a ověřil deduplikaci opakovaného běhu.
+
 ## 1. 12. 2026 — P7 členské příspěvky
 
 - Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **102 testy** a sestavením JAR. Čistý start aplikoval V1–V12. Upgrade V11 → V12 zachoval existující sportovní oznámení, jeho doručení a kontrolní součty předchozích migrací.
@@ -79,6 +117,44 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 - Na Node 24.14.0 prošly ESLint, TypeScript a produkční Next.js build. Playwright `fees.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL 16. Scénář ověřil vystavení a změnu předpisu, výpadek s vědomým opakováním totožného požadavku, úhrady, storno, rodičovské zobrazení a odmítnutí přístupu CHILD. První browserový pokus očekával jiný stavový kód odhlášení. Po opravě testu prošly oba průchody.
 - První pokus o `npm test` se ve Windows zastavil při startu Vitest kvůli chybějícímu nativnímu modulu Rolldown. Po spuštění `npm ci --include=optional` přímo pod projektovým Node 24.14.0 se modul nainstaloval a `npm test` prošlo se **113 testy v 15 souborech**, včetně testu opakování zápisu platby po výpadku. `package.json` a `package-lock.json` zůstaly beze změny. Tím je validace P7 uzavřena.
 - Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Databázové kontroly proběhly výhradně v dočasných testovacích kontejnerech.
+
+## 12. 12. 2026 — Tabulkový zápis statistik hráčů
+
+- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
+- Playwright `match-results.spec.ts` prošel na desktopu proti Spring API, produkčnímu Next.js a čerstvé izolované PostgreSQL 16. Ověřil zápis tabulkové hodnoty, potvrzení a opravu výsledku i výsledný statistický souhrn.
+
+## 10. 12. 2026 — plovoucí chyby při ukládání
+
+- Chromium nad obnoveným izolovaným demem ověřil chybu nahoře uprostřed na šířkách 1280 a 320 px, polohu upravovaného řádku, označení neplatné buňky, zachování rozepsané hodnoty po zavření hlášky a zobrazení chyby při opakovaném pokusu. V bočním panelu ověřil také hlášku při simulovaném konfliktu API. Potvrzení úspěchu se zobrazilo vpravo dole a samo zmizelo.
+- Playwright s oddělenými PostgreSQL kontejnery ověřil opravu po chybném uložení řádku, skutečné uložení hráče a validaci termínu akce na mobilu. Prošel produkční Next.js build včetně TypeScriptu, ESLint a **113 testů Vitest**.
+
+## 8. 12. 2026 — plovoucí potvrzení uložení
+
+- Chromium nad běžícím demem ověřil potvrzení uložení mimo hlavní obsah, polohu tabulky před zobrazením a po něm, automatické skrytí a ruční zavření na šířce 320 px. Pro tento průchod prohlížeč simuloval odpověď na zápis osobních údajů, takže uložené údaje v demu se nezměnily.
+- Oddělené průchody s PostgreSQL 16 ověřily skutečné uložení e-mailu a potvrzení bez posunu tabulky na desktopu. Na mobilu prošly odkazy z bublin od založení sportu a týmu po naplánování akce, uložení členství a potvrzení nominace. Prošel produkční Next.js build včetně TypeScriptu, ESLint a **113 testů Vitest** po prodloužení limitu pro vykreslení v testech soutěží.
+
+## 8. 12. 2026 — údaje hráče v tabulce a boční panely
+
+- Chromium nad izolovaným demem ověřil všech pět osobních sloupců, otevření editace prvního řádku bez posunu stránky a zrušení klávesou Esc. Prošly také otevření a zavření panelu pro založení hráče a přiřazení do týmu, návrat fokusu na akci řádku a panel účtů na desktopu i při šířce 320 px.
+- Na Node 24.14.0 prošly ESLint, TypeScript při produkčním buildu a **113 testů Vitest**. Playwright v oddělených PostgreSQL kontejnerech ověřil na desktopu správu formátů v panelu včetně zachování rozpracovaných údajů při konfliktu a na mobilu správu účtů, rodičovských vazeb a odvolání starých přihlášení.
+- Desktopový průchod založil hráče, uložil změnu e-mailu přímo v tabulce přes Spring REST API a po obnovení stránky ověřil novou hodnotu. Prošel také test historie členství a rozsahu údajů ve čtecím API hráče. Mobilní průchod ověřil výběr týmu v bočním panelu, uložení členství a navazující práci s kalendářem.
+
+## 8. 12. 2026 — zarovnání stránkování
+
+- Chromium nad lokálním demem ověřil patičku na šířkách 1280, 768, 390 a 320 px. Velikost stránky, rozsah řádků a šipky ležely na jedné vodorovné lince. Ovládací prvky držely vodorovnou pozici při přechodu z rozsahu 1–20 na 21–40. Na 320 px fungoval výběr 50 řádků i stránkování veřejného seznamu týmů.
+- V prohlížeči prošly tři stavy řazení sloupce a návrat k výchozímu pořadí. Prošly produkční build, TypeScript, ESLint a **112 testů Vitest**.
+
+## 8. 12. 2026 — řazení a hledání v administračních tabulkách
+
+- Chromium nad běžícím lokálním demem ověřil hledání bez diakritiky u hráče mimo první stránku API, hledání ve více sloupcích definic statistik, oba směry řazení a stránkování setříděného seznamu. Při aktivním hledání prošlo otevření existující buňky i založení a zrušení nového řádku na šířce 320 px bez rozšíření stránky.
+- Na Node 24.14.0 prošly ESLint, TypeScript, produkční build a **112 testů Vitest**. Prohlížečové ověření použilo izolovanou databázi dema se 160 smyšlenými hráči. Prošly také kontrola veřejného obsahu, validace Compose a kontrola diffu.
+
+## 8. 12. 2026 — administrace a přímá editace v tabulkách
+
+- Na Node 24.14.0 prošly čistá instalace přes `npm ci`, ESLint, TypeScript, **111 testů Vitest** a produkční Next.js standalone build. Spring JAR pro prohlížečové testy vznikl z aktuálních zdrojů na Java 17.
+- Playwright ověřil správu sportů na desktopu i v mobilním Chromiu. Založil řádky v tabulce, přešel klávesou Tab do další buňky, otevřel nápovědu, zrušil nový řádek přes Esc, uložil změnu názvu a stavu Enterem a ověřil trvalé uložení přes Spring API. Mobilní průchod ověřil také šířku 320 px.
+- Desktopové testy ověřily formáty zápasu, soupisky obou sportů, přímou změnu členství a zachování jeho historie. Mobilní testy pokryly kalendář, soutěže a přihlášky obou sportů a rodičovské vazby včetně revokace starých přihlášení. Na desktopu i mobilu prošel výsledek zápasu s opravou a statistikou hráče. Mobilní průchod ověřil, že formulář výsledku a statistiky nerozšiřují stránku. Každý průchod používal vlastní dočasný kontejner PostgreSQL 16.
+- Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu.
 
 ## 29. 11. 2026 — P6 individuální a týmové statistiky
 
@@ -96,6 +172,10 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 
 - Cílený Maven běh `StandingCalculatorTests,EventsTests,CompetitionMigrationTests` na Java 17 prošel s **9 testy**. Nad izolovanou PostgreSQL 16 ověřil upgrade V9 → V10, výpočet po dokončení a anulování, stejný rozsah položek a počtů kalendáře, CHILD a oddělení cizího ročníku, úplnou skupinu a navázání rozhodnutí shody. Jednotkové testy ověřily data fotbalu i basketbalu, chybějící vzájemná utkání, restart minitabulky, kontumaci a poměr skóre.
 - Na Node 24.14.0 prošly lint, kontrola typů, **109 frontendových testů** a produkční Next.js build. Nový průchod stránkou soutěžního pořadí v Playwrightu v tomto běhu neproběhl.
+
+## 12. 12. 2026 — Společný pohled na oficiální výsledky (V19)
+
+- Všech 21 HTTP testů `EventsTests` prošlo na Java 17 a izolovaném PostgreSQL 16. Doplněné kontroly současně ověřily pořadí, týmové výsledky a hráčské starty ve fázích návrhu, potvrzení, rozpracované opravy, potvrzené opravy a anulování. Starší potvrzený výsledek zveřejněného zápasu se ve statistikách objevil až po dokončení akce.
 
 ## 29. 11. 2026 — P6 výsledkové revize zápasů
 
@@ -131,9 +211,20 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 - V běžící lokální ukázce prošlo přihlášení a načtení přehledu, kalendáře a administrace při 1280 a 320 px. Kalendář a administrace se na obou šířkách vešly bez vodorovného přetečení.
 - Prošla kontrola veřejného obsahu a `git diff --check`.
 
+## 12. 12. 2026 — Integrita týmů zápasu (V18)
+
+- Na Java 17 a izolovaném PostgreSQL 16 prošlo 23 testů tříd `MatchEventTeamsMigrationTests` a `EventsTests`. Upgrade z V17 odmítl již nekonzistentní data a po jejich srovnání zachoval stávající zápas. Přímé SQL testy ověřily odmítnutí přidání, smazání i přesunu klubové vazby, běžné změny tréninku a zahození konceptu.
+- Dvě transakce pořídily strany zápasu a třetí klubovou vazbu nad stejnou akcí. V obou pořadích commitu databáze odmítla druhý, nekonzistentní zápis.
+
 ## 10. 12. 2026 — Uzavření neodehraných akcí a archivace sezóny
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. Nový HTTP scénář ověřil seznam blokujících akcí, zamítnutí předčasné archivace, důvod a oznámení při pozdním zrušení, ochranu evidované účasti a výsledku i archivaci po uzavření akcí.
+
+## 12. 12. 2026 — Úprava konceptu zápasu
+
+- Cílené Maven `verify` s `EventsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 23 testy. Nové HTTP scénáře kontrolují derivaci formátu, obě sady oprávnění, odmítnutí jiného sportu, souběh se zveřejněním a běžnou změnu termínu po zveřejnění.
+- Prošly lint, typecheck a původních 115 testů Vitest. Po přidání regresního testu formuláře znovu prošel typecheck a cílené dva testy `EventDetail.test.tsx`.
+- Oba nové scénáře změny konceptu prošly také na izolovaném PostgreSQL 16 s migrací V18 z PR #74 přidanou jako samostatná lokace Flyway.
 
 ## 19. 11. 2026 — P5 kalendář, účast a sportovní schránka
 
@@ -257,6 +348,12 @@ Historické ověření E0 z 5. 10. 2026 nad novým samostatným `sport-club-syst
 
 Testcontainers na macOS použil Docker socket `unix://$HOME/.docker/run/docker.sock`; Docker 28.5.1, Compose 2.40.2. Node 24.14.0 je shodný lokálně, v CI i Dockerfile. Není použit žádný produkční default účet.
 
+## 12. 12. 2026 — Soutěžní průchod fotbalu a basketbalu
+
+- Playwright `two-sport-competition-flow.spec.ts` prošel na desktopu i v mobilním rozměru. Každý běh použil vlastní novou PostgreSQL 16, skutečné Spring API a produkční Next.js. Prošly také lint a typecheck.
+- Jeden klub v každém běhu nastavil dva sporty s odlišnými formáty, bodováním a statistikami. Trenér zveřejnil soutěžní zápasy a nominaci, hráč zapsal dostupnost a trenér zapsal nastoupení, potvrdil a opravil výsledek. REST kontroly ověřily přepočet tabulek a hráčských i týmových statistik. Browser zobrazil obě tabulky a hráčské statistiky po archivaci.
+- Reprodukce z `frontend/`: připravte novou izolovanou DB, nastavte `E2E_BASE_URL`, `E2E_API_URL` a shodný soukromý instalační token v backendu a `E2E_SETUP_TOKEN`. Pro desktop spusťte `npm run test:e2e -- two-sport-competition-flow.spec.ts --project=desktop --workers=1`. Pro mobil použijte další čistou DB a nastavte `E2E_SETUP_PROJECT=mobile` i `--project=mobile`.
+
 ## Browserové testy zopakovat
 
 Po `docker compose up --build -d --wait` z kořene:
@@ -289,6 +386,11 @@ Nad výchozím `main` `c0b52d6` byl doplněn [pracovní plán](implementation-pl
 - **PASS:** porovnání migračního plánu s DBML pokrývá všech 38 tabulek právě jednou. Prověřeny závislosti fee tabulek před notifikacemi a dodatečného vytvoření cyklického FK aktivní výsledkové revize. Jde o kontrolu návrhu, nikoli provedenou migraci.
 - **Ověřeno prostředí:** dostupná Java 17.0.15 a Maven Wrapper 3.9.12; výchozí shell má Java 25.0.2, proto je nutná volba JDK 17 pro projekt. Node 24.14.0, npm 11.15.0, Python 3.12.5, běžící Docker daemon 28.5.1. PostgreSQL image nebyla v lokální cache; stav běžící aplikace ani vývojové DB tato kontrola nepotvrzuje.
 - **Neprovedeno v této změně:** nové backend/frontend testy, browserové průchody, audit závislostí, produkční nasazení a restore. Změněna je pouze dokumentace; před prvním implementačním balíčkem se obnoví technický baseline podle pracovního plánu.
+
+## 12. 12. 2026 — Jednotná validace nových hesel (#39)
+
+- Cílené unit a HTTP testy ověřily minimum v Unicode znacích, hranici BCrypt, registraci, založení účtu, reset a lokální obnovu správce. Zahrnují pole chyb, zachování aktivní relace po odmítnutí resetu, zneplatnění po úspěšném resetu a přihlášení s historicky platným heslem. HTTP běželo na Java 17 a izolovaném PostgreSQL 16.
+- Prošly cílené testy obou dotčených formulářů ve Vitest na Node 24.11.0. Předepsaný Node 24.14.0 používá GitHub CI.
 
 ## 10. 12. 2026 — Obnova hesla člena a jediného správce
 
@@ -330,6 +432,11 @@ Pro jiné porty přidejte `E2E_BASE_URL` a `E2E_API_URL`. Token nikdy nepatří 
 
 **Neprovedeno pro P1:** nové sestavení celých Docker images, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore, nový audit závislostí a GitHub CI této lokální větve. Produkční runtime byl ověřen jako sestavený JAR + Next standalone, Compose jako konfigurace. Staré HTTPS ověření E0 zůstává historickým výsledkem. Žádný plánovaný týmový, finanční nebo sportovní výsledkový scénář se tímto neoznačuje za hotový.
 
+
+## 12. 12. 2026 — Převod klubového týmu do nové sezóny
+
+- Cílené Maven `verify` s `TeamsAndMembershipsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 11 testy. Nový průchod ověřuje archivovaný zdroj, filtr intervalů, rozsah ADMIN, odmítnutí duplicit, rollback zápisu členství i opakování.
+- Prošly lint, typecheck a 116 testů Vitest. Komponentový test ověřuje odeslání jen vybraných hráčů a trenérů a odkaz na novou soupisku.
 
 ## Publikace P1 a ověření P2 — 27. 10. 2026
 

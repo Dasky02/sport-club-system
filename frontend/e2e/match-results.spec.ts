@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { dataRow } from "./dataTable";
 import { clubDateKey } from "../src/components/events/clubTime";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
@@ -38,11 +39,12 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
     playerId: player.id, validFrom: clubDateKey(new Date(now - 86_400_000)),
   });
   await page.goto("/admin/statistic-definitions");
+  await page.getByRole("button", { name: "Nová definice", exact: true }).click();
   await page.getByLabel("Sport", { exact: true }).selectOption(sport.id);
-  await page.getByLabel("Název statistiky").fill("Góly");
-  await page.getByLabel("Nejnižší hodnota").fill("0");
+  await page.getByLabel("Název statistiky", { exact: true }).fill("Góly");
+  await page.getByLabel("Nejnižší hodnota", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Přidat definici" }).click();
-  await expect(page.getByRole("heading", { name: "Góly" })).toBeVisible();
+  await expect(dataRow(page, "Góly")).toBeVisible();
   const format = await post("/match-formats", {
     sportId: sport.id, name: "Dva poločasy", configuration: {
       scoreMode: "SUM_SCORE", allowDraw: true, periodsRequired: true, periodLabel: "Poločas",
@@ -65,14 +67,13 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   const result = page.locator("#vysledek");
   const complete = page.getByRole("button", { name: "Označit jako dokončenou" });
   await expect(complete).toHaveCount(0);
+  await dataRow(page, /^Testovací Hráč/).getByRole("rowheader").getByRole("button").click();
   const attendance = page.getByRole("region", { name: "Docházka hráče Testovací Hráč" });
   await attendance.getByLabel("Stav docházky").selectOption("PRESENT");
   await attendance.getByLabel("Nastoupil(a)").selectOption("true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await attendance.getByRole("button", { name: "Uložit docházku" }).click();
   await expect(page.getByText("Docházka uložena.", { exact: true })).toBeVisible();
-  await result.getByLabel("Statistika pro hráče").selectOption(player.id);
-  await result.getByLabel("Definice statistiky").selectOption({ label: "Góly" });
-  await result.getByRole("button", { name: "Přidat statistiku hráče" }).click();
   await result.getByLabel("Testovací Hráč · Góly").fill("2");
   await result.getByRole("button", { name: "Přidat část" }).click();
   await result.getByRole("button", { name: "Přidat část" }).click();
@@ -88,7 +89,7 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await expect(complete).toHaveCount(0);
   await result.getByText("Připravit opravu výsledku", { exact: true }).click();
   await result.getByLabel("Skóre domácích").nth(1).fill("0");
-  await result.getByLabel("Důvod (povinný)").fill("Oprava zápisu druhého poločasu");
+  await result.getByLabel("Důvod (povinný)", { exact: true }).fill("Oprava zápisu druhého poločasu");
   await result.getByRole("button", { name: "Uložit návrh" }).click();
   await result.getByRole("button", { name: "Potvrdit výsledek" }).click();
   await expect(page.getByText("Výsledek potvrzen.", { exact: true })).toBeVisible();
@@ -96,12 +97,17 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await result.getByText("Historie výsledku", { exact: true }).click();
   await expect(result.getByText("Revize 1 · Potvrzená")).toBeVisible();
   await expect(result.getByText("3 : 1", { exact: true })).toBeVisible();
-  await expect(result.getByText("Testovací Hráč · Góly: 2", { exact: true }).first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const statistics = result.getByRole("grid", { name: "Uložené statistiky" }).first();
+  const goals = statistics.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Testovací Hráč", exact: true }) });
+  await expect(goals.getByRole("gridcell", { name: "Góly", exact: true })).toBeVisible();
+  await expect(goals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   await page.goto(`/players/${player.id}`);
   await expect(page.getByText("Skutečná nastoupení: 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("Fotbal · Góly · Součet: 2 (1 hodnot)", { exact: true })).toBeVisible();
+  const playerGoals = page.getByRole("grid", { name: "Výsledky statistik" }).getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Góly", exact: true }) });
+  await expect(playerGoals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
   await page.goto(`/teams/${homeSeason.id}`);
   await expect(page.getByText("Výhry 1 · Remízy 0 · Prohry 0 · Skóre 2 : 1", { exact: true })).toBeVisible();
 });

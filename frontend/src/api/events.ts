@@ -86,8 +86,11 @@ export async function getEvent(id: string) {
 export const createEvent = (body: CreateEvent) => mutateWithCsrf<EventDetails, CreateEvent>("POST", "/events", body);
 export const discardEventDraft = (id: string, version: string) =>
   mutateWithCsrf<void, { version: string }>("DELETE", `/events/${id}`, { version });
-export const editEvent = (id: string, version: string, schedule: EventSchedule) =>
-  mutateWithCsrf<EventDetails, { version: string; schedule: EventSchedule }>("PATCH", `/events/${id}`, { version, schedule });
+type DraftMatchSelection = Omit<Match, "matchFormatId"> & { matchFormatId?: string };
+export const editEvent = (id: string, version: string, schedule: EventSchedule, match?: DraftMatchSelection) =>
+  mutateWithCsrf<EventDetails, { version: string; schedule: EventSchedule; match?: DraftMatchSelection }>(
+    "PATCH", `/events/${id}`, { version, schedule, match },
+  );
 export async function getParticipantSideChoices(id: string) {
   return (await apiClient.get<ParticipantSideChoice[]>(`/events/${id}/participant-side-choices`)).data;
 }
@@ -109,8 +112,8 @@ export const changeParticipation = (id: string, playerId: string, action: "withd
   mutateWithCsrf<EventDetails, { version: string; reason: string }>("POST", `/events/${id}/participants/${playerId}/${action}`, { version, reason });
 export const addEventParticipant = (id: string, body: { version: string; playerId: string; teamSeasonId: string }) =>
   mutateWithCsrf<EventDetails, typeof body>("POST", `/events/${id}/participants`, body);
-export async function getNotifications(page: number) {
-  return (await apiClient.get<PageResponse<Notice>>("/notifications", { params: { page } })).data;
+export async function getNotifications(page: number, size?: number) {
+  return (await apiClient.get<PageResponse<Notice>>("/notifications", { params: { page, size } })).data;
 }
 export async function getUnreadCount() {
   return (await apiClient.get<{ count: number }>("/notifications/unread-count")).data.count;

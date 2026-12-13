@@ -2,6 +2,9 @@ package cz.jpmad.springprojecttemplate;
 
 import cz.jpmad.springprojecttemplate.service.account.AdminPasswordRecovery;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -14,6 +17,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.Console;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.net.*;
 import java.net.http.*;
 import java.time.*;
@@ -21,6 +28,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -102,6 +110,43 @@ class GuardiansAndChildAccountsTests {
     }
 
     @Test
+    void accountCreationAndResetReportTheActualPasswordFieldAndShareTheUnicodePolicy() throws Exception {
+        var admin = admin();
+        String person = create(admin, "/persons", Map.of("firstName", "Offline", "lastName", "Member"));
+        String username = "unicode-member";
+        String tooLong = "ř".repeat(37);
+        String exactBoundary = "ř".repeat(36);
+        var invalid = admin.post("/admin/users", Map.of("personId", person, "username", username,
+                "accountType", "STANDARD", "password", tooLong));
+        assertPasswordError(invalid, "password", tooLong);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username=?", Long.class, username))
+                .isZero();
+
+        var created = admin.post("/admin/users", Map.of("personId", person, "username", username,
+                "accountType", "STANDARD", "password", exactBoundary));
+        ok(created, 201);
+        String path = "/admin/users/" + json(created).path("id").asText() + "/password-reset";
+        var member = new Browser(username);
+        ok(member.post("/auth/login", Map.of("username", username, "password", exactBoundary)), 200);
+
+        String tooShort = "🔒".repeat(5);
+        var reset = admin.post(path, Map.of("newPassword", tooShort, "reason", "Ověřeno správcem"));
+        assertPasswordError(reset, "newPassword", tooShort);
+        ok(member.get("/auth/me"), 200);
+
+        String newPassword = "🔒".repeat(6);
+        ok(admin.post(path, Map.of("newPassword", newPassword, "reason", "Ověřeno správcem")), 204);
+        error(member.get("/auth/me"), 401, "UNAUTHORIZED");
+        ok(member.post("/auth/login", Map.of("username", username, "password", newPassword)), 200);
+    }
+
+    private void assertPasswordError(HttpResponse<String> response, String field, String secret) throws Exception {
+        error(response, 400, "VALIDATION_ERROR");
+        assertThat(json(response).path("fieldErrors").get(0).path("field").asText()).isEqualTo(field);
+        assertThat(response.body()).doesNotContain(secret, "bajt");
+    }
+
+    @Test
     void authorizedPasswordResetRevokesLiveSessionAndLeavesIdentityAndChildRulesIntact() throws Exception {
         var a = admin();
         var member = account(true);
@@ -143,7 +188,14 @@ class GuardiansAndChildAccountsTests {
         var member = account(true);
         String person = a.person();
         var clock = java.time.Clock.systemUTC();
-        char[] replacement = "maintenance-replacement".toCharArray();
+        for (String invalid : List.of("🔒".repeat(5), "ř".repeat(37))) {
+            assertThatThrownBy(() -> AdminPasswordRecovery.recover(
+                    jdbc.getDataSource(), a.username, invalid.toCharArray(), clock))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        ok(a.get("/auth/me"), 200);
+        String boundaryPassword = "🔒".repeat(18);
+        char[] replacement = boundaryPassword.toCharArray();
         assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), member.username, replacement, clock)).isFalse();
         ok(a.patch("/admin/users/" + member.id + "/role", with("role", "ADMIN")), 200);
         assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isFalse();
@@ -152,13 +204,101 @@ class GuardiansAndChildAccountsTests {
 
         error(a.get("/auth/me"), 401, "UNAUTHORIZED");
         var renewed = new Browser(a.username);
-        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", "maintenance-replacement")), 200);
+        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", boundaryPassword)), 200);
         assertThat(renewed.person()).isEqualTo(person);
         assertThat(json(renewed.get("/auth/me")).path("role").asText()).isEqualTo("ADMIN");
         assertThat(jdbc.queryForObject("""
                         SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'
                             AND actor_user_id IS NULL AND reason IS NULL AND entity_key->>'id'=?
                         """, Long.class, a.id)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void recoveryCommandReadsDatabaseConfigurationAndClearsEnteredPasswords(boolean springConfig)
+            throws Exception {
+        var administrator = admin();
+        String oldPerson = administrator.person();
+        String replacement = "interactive-recovery-password";
+        char[] password = replacement.toCharArray();
+        char[] confirmation = replacement.toCharArray();
+        Console console = recoveryConsole(administrator.username, password, confirmation);
+        Map<String, String> environment = springConfig
+                ? Map.of("SPRING_DATASOURCE_URL", postgres.getJdbcUrl(),
+                        "SPRING_DATASOURCE_USERNAME", postgres.getUsername(),
+                        "SPRING_DATASOURCE_PASSWORD", postgres.getPassword())
+                : Map.of("DB_HOST", postgres.getHost(),
+                        "DB_PORT", postgres.getMappedPort(5432).toString(),
+                        "POSTGRES_DB", postgres.getDatabaseName(),
+                        "POSTGRES_USER", postgres.getUsername(),
+                        "POSTGRES_PASSWORD", postgres.getPassword());
+
+        assertThat(AdminPasswordRecovery.run(console, environment)).isZero();
+        assertThat(password).containsOnly('\0');
+        assertThat(confirmation).containsOnly('\0');
+        error(administrator.get("/auth/me"), 401, "UNAUTHORIZED");
+        ok(new Browser(administrator.username).post("/auth/login", credentials(administrator)), 401);
+        var renewed = new Browser(administrator.username);
+        ok(renewed.post("/auth/login",
+                Map.of("username", administrator.username, "password", replacement)), 200);
+        assertThat(renewed.person()).isEqualTo(oldPerson);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'
+                    AND actor_user_id IS NULL AND reason IS NULL AND entity_key->>'id'=?
+                """, Long.class, administrator.id)).isEqualTo(1);
+    }
+
+    @Test
+    void recoveryCommandRejectsMismatchedPasswordsWithoutChangingTheAccount() throws Exception {
+        var administrator = admin();
+        char[] password = "first-test-password".toCharArray();
+        char[] confirmation = "second-test-password".toCharArray();
+        Console console = recoveryConsole(administrator.username, password, confirmation);
+
+        assertThat(AdminPasswordRecovery.run(console, Map.of())).isEqualTo(1);
+        verify(console).printf("Heslo nesplňuje požadavky nebo se hodnoty neshodují.%n");
+        assertThat(password).containsOnly('\0');
+        assertThat(confirmation).containsOnly('\0');
+        ok(administrator.get("/auth/me"), 200);
+        ok(new Browser(administrator.username).post("/auth/login", credentials(administrator)), 200);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'",
+                Long.class)).isZero();
+    }
+
+    @Test
+    void recoveryLauncherRejectsInputWithoutAnInteractiveTerminal(@TempDir Path temporary)
+            throws Exception {
+        String classpath = System.getProperty("surefire.test.class.path",
+                System.getProperty("java.class.path")).replace("\\", "\\\\");
+        Path arguments = Files.writeString(temporary.resolve("java-args"),
+                "-Dfile.encoding=UTF-8\n-Dsun.stderr.encoding=UTF-8\n-Dstderr.encoding=UTF-8\n"
+                        + "-cp \"" + classpath + "\"\n" + SpringProjectTemplateApplication.class.getName()
+                        + "\n" + AdminPasswordRecovery.COMMAND + "\n");
+        Path output = temporary.resolve("output.txt");
+        var command = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "@" + arguments)
+                .redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start();
+        try {
+            command.getOutputStream().close();
+            assertThat(command.waitFor(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(command.exitValue()).isEqualTo(1);
+            assertThat(Files.readString(output, StandardCharsets.UTF_8))
+                    .contains("vyžaduje interaktivní terminál");
+        } finally {
+            if (command.isAlive()) command.destroyForcibly();
+        }
+    }
+
+    private static Console recoveryConsole(String username, char[] password, char[] confirmation) {
+        Console console = mock(Console.class);
+        when(console.readLine("Přihlašovací jméno jediného správce: ")).thenReturn(username);
+        when(console.readPassword("Nové heslo: ")).thenReturn(password);
+        when(console.readPassword("Zopakujte nové heslo: ")).thenReturn(confirmation);
+        return console;
     }
 
     @Test

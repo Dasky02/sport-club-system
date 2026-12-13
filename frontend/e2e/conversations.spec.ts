@@ -68,8 +68,10 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   const conversationId = detail.split("/").at(-1);
   const history = page.getByRole("region", { name: "Historie zpráv" });
   await page.getByLabel("Nová zpráva").fill("Původní zpráva trenéra");
-  await page.getByRole("button", { name: "Odeslat zprávu" }).click();
+  await page.getByLabel("Nová zpráva").press("Enter");
   await expect(history.getByText("Původní zpráva trenéra")).toBeVisible();
+  await expect(history.getByRole("listitem").first()).toHaveAttribute("data-own", "true");
+  await page.getByRole("button", { name: "Účastníci konverzace" }).click();
   await page.getByRole("button", { name: "Přidat účastníka" }).click();
   await page.getByRole("button", { name: "Přidat Testovací Rodič" }).click();
   await expect(page.getByRole("button", { name: "Odebrat Testovací Rodič" })).toBeVisible();
@@ -83,6 +85,7 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
 
   await signInAs(parentLogin);
   await page.goto("/messages");
+  await page.getByRole("searchbox", { name: "Hledat konverzace" }).fill("treninku");
   await page.getByRole("link", { name: "Domluva k tréninku" }).click();
   await expect(history.getByText("Odpověď hráče")).toBeVisible();
   await expect(history.getByText("Původní zpráva trenéra")).toHaveCount(0);
@@ -91,7 +94,36 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   await expect(history.getByRole("listitem")).toHaveCount(2);
   await expect(history.getByRole("listitem").nth(0)).toContainText("Odpověď hráče");
   await expect(history.getByRole("listitem").nth(1)).toContainText("Odpověď rodiče");
+  await expect(history.getByRole("listitem").nth(0)).toHaveAttribute("data-own", "false");
+  await expect(history.getByRole("listitem").nth(1)).toHaveAttribute("data-own", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  for (let index = 1; index <= 20; index++) {
+    await mutate(`/conversations/${conversationId}/messages`, { id: randomUUID(), body: `Zpráva ${index}` });
+  }
+  await page.getByRole("button", { name: "Obnovit zprávy" }).click();
+  await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
+  await history.evaluate((element) => { element.scrollTop = 0; });
+  const firstVisible = history.getByText("Zpráva 1", { exact: true });
+  const previousTop = await firstVisible.evaluate((element) => element.getBoundingClientRect().top);
+  await history.getByRole("button", { name: "Načíst starší zprávy" }).click();
+  await expect(history.getByRole("listitem")).toHaveCount(22);
+  await expect(history.getByRole("listitem").first()).toContainText("Odpověď hráče");
+  await expect(history.getByRole("listitem").last()).toContainText("Zpráva 20");
+  await expect.poll(async () => Math.abs(
+    await firstVisible.evaluate((element) => element.getBoundingClientRect().top) - previousTop,
+  )).toBeLessThan(2);
+  await history.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await mutate(`/conversations/${conversationId}/messages`, { id: randomUUID(), body: "Zpráva po návratu dolů" });
+  await expect(history.getByText("Zpráva po návratu dolů")).toBeVisible({ timeout: 20_000 });
+  await expect(history.getByRole("listitem")).toHaveCount(23);
+  if ((page.viewportSize()?.width ?? 0) <= 760) {
+    await expect(page.getByRole("complementary", { name: "Seznam konverzací" })).toBeHidden();
+    await page.getByRole("link", { name: "Zpět na zprávy" }).click();
+    await page.getByRole("link", { name: "Domluva k tréninku" }).click();
+  } else {
+    await expect(page.getByRole("link", { name: "Domluva k tréninku" })).toHaveAttribute("aria-current", "page");
+  }
 
   await signInAs(admin);
   expect((await page.request.get(`${api}/conversations/${conversationId}/messages`)).status()).toBe(404);
@@ -99,8 +131,9 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   await signInAs(parentLogin);
   await page.goto(detail);
   await expect(page.getByText("Konverzace sezóny je pouze ke čtení.")).toBeVisible();
-  await expect(history.getByText("Odpověď rodiče")).toBeVisible();
+  await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Odeslat zprávu" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Účastníci konverzace" }).click();
   await page.getByRole("button", { name: "Opustit konverzaci" }).click();
   await page.getByRole("button", { name: "Potvrdit odchod" }).click();
   await expect(page).toHaveURL(/\/messages$/);

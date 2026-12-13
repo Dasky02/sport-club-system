@@ -44,9 +44,9 @@ type Version = { assessmentVersion: string };
 const feePath = (id: string) => `/fees/${encodeURIComponent(id)}`;
 const paymentPath = (id: string) => `/payments/${encodeURIComponent(id)}`;
 
-export async function getFeeOverview(page: number, administrator: boolean, playerId?: string) {
+export async function getFeeOverview(page: number, administrator: boolean, playerId?: string, size?: number) {
   const path = administrator ? "/fees" : playerId ? `/me/children/${encodeURIComponent(playerId)}/fees` : "/me/fees";
-  return (await apiClient.get<FeeOverview>(path, { params: { page } })).data;
+  return (await apiClient.get<FeeOverview>(path, { params: { page, size } })).data;
 }
 
 export const getFee = async (id: string) => (await apiClient.get<FeeDetail>(feePath(id))).data;

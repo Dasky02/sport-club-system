@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getNotifications, getUnreadCount, markNoticeRead } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
-import { EmptyState, Pagination, ResourceView, useResource } from "@/components/club/Resource";
-import { displayDateTime } from "./clubTime";
+import { Pagination, ResourceView, useResource } from "@/components/club/Resource";
 import { eventError } from "./EventForm";
-import { noticeLabels } from "./labels";
+import { NoticeList } from "./NoticeList";
 
 export function Notifications() {
   const { user } = useAuth();
@@ -18,10 +16,18 @@ export function Notifications() {
     const [items, unread] = await Promise.all([getNotifications(page), getUnreadCount()]);
     return { items, unread };
   }, [page]);
-  const inbox = useResource(list, user?.id);
+  const inbox = useResource(list, user?.id, true);
   const read = async (id: string) => {
     setPending(id); setError("");
-    try { await markNoticeRead(id); inbox.reload(); }
+    try {
+      await markNoticeRead(id);
+      const readAt = new Date().toISOString();
+      inbox.update(({ items, unread }) => ({
+        items: { ...items, items: items.items.map((notice) => notice.id === id ? { ...notice, readAt } : notice) },
+        unread: Math.max(0, unread - 1),
+      }));
+      inbox.reload();
+    }
     catch (failure) { setError(eventError(failure)); }
     finally { setPending(null); }
   };
@@ -30,20 +36,7 @@ export function Notifications() {
     {error && <p className="message message-error" role="alert">{error}</p>}
     <ResourceView {...inbox}>{({ items, unread }) => <>
       <p role="status">Nepřečtená oznámení: {unread}</p>
-      {items.items.length ? <ul className="notice-list">
-        {items.items.map((notice) => <li className={`detail-card notice ${notice.readAt ? "" : "notice-unread"}`} key={notice.id}>
-          <div>
-            <p className="notice-meta">{noticeLabels[notice.type]} · <time dateTime={notice.deliveredAt}>{displayDateTime(notice.deliveredAt)}</time>{!notice.readAt && " · Nepřečteno"}</p>
-            <h2><Link href={notice.feeAssessmentId
-              ? `${user?.role === "ADMIN" ? "/admin/fees" : "/fees"}/${notice.feeAssessmentId}`
-              : `/events/${notice.eventId}`}>{notice.title}</Link></h2>
-            <p>{notice.body}</p>
-          </div>
-          {!notice.readAt && <button className="button button-secondary button-small" type="button" disabled={pending !== null} onClick={() => void read(notice.id)}>
-            {pending === notice.id ? "Ukládám…" : "Označit jako přečtené"}
-          </button>}
-        </li>)}
-      </ul> : <EmptyState>Schránka je prázdná.</EmptyState>}
+      <NoticeList notices={items.items} admin={user?.role === "ADMIN"} markRead={(id) => void read(id)} pending={pending} />
       {items.totalPages > 1 && <Pagination page={page} result={items} changePage={setPage} />}
     </>}</ResourceView>
   </section>;

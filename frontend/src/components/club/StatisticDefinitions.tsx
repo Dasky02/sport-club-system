@@ -9,10 +9,12 @@ import {
 } from "@/api/statistics";
 import type { SportResponse } from "@/api/types";
 import { AccessGate } from "../AccessGate";
+import { useSaveNotice } from "../SaveNotice";
 import { FormField } from "../FormField";
 import { FormError, SelectField } from "./Fields";
 import { AdminPageHeader } from "./AdminPageHeader";
-import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
+import { DataTable } from "./DataTable";
+import { Pagination, ResourceView, useResource } from "./Resource";
 
 const types: Record<ValueType,string> = { INTEGER: "Celé číslo", DECIMAL: "Desetinné číslo", BOOLEAN: "Ano/ne", TEXT: "Text" };
 export const aggregations: Record<Aggregation,string> = {
@@ -23,7 +25,7 @@ const allowed: Record<ValueType,Aggregation[]> = {
   BOOLEAN: ["COUNT_TRUE","COUNT","NONE"], TEXT: ["COUNT","NONE"],
 };
 
-function DefinitionForm({ definition, sports, saved }: { definition?: StatisticDefinition; sports: SportResponse[]; saved: () => void }) {
+function DefinitionForm({ definition, sports, saved, close }: { definition?: StatisticDefinition; sports: SportResponse[]; saved: () => void; close: () => void }) {
   const old = definition?.current.specification;
   const locked = definition?.lockedAt != null;
   const [type,setType] = useState<ValueType>(old?.valueType ?? "INTEGER");
@@ -50,7 +52,7 @@ function DefinitionForm({ definition, sports, saved }: { definition?: StatisticD
     } catch (failure) { setError(failure); }
     finally { setBusy(false); }
   };
-  return <form className="club-form" onSubmit={submit}>
+  return <form className="club-form" aria-label={definition ? "Upravit definici" : "Nová definice"} onSubmit={submit} aria-busy={busy}>
     <fieldset className="event-fieldset" disabled={busy}>
       {!definition && <SelectField name="sport" label="Sport" required defaultValue="">
         <option value="">Vyberte sport</option>
@@ -70,7 +72,7 @@ function DefinitionForm({ definition, sports, saved }: { definition?: StatisticD
         <FormField name="minValue" label="Nejnižší hodnota" disabled={locked} maxLength={22} defaultValue={old?.minValue ?? ""} />
         <FormField name="maxValue" label="Nejvyšší hodnota" disabled={locked} maxLength={22} defaultValue={old?.maxValue ?? ""} />
       </div>}
-      <button type="submit" className="button">{definition ? "Uložit verzi" : "Přidat definici"}</button>
+      <div className="actions"><button type="submit" className="button">{definition ? "Uložit verzi" : "Přidat definici"}</button><button type="button" className="text-button" onClick={close}>Zrušit</button></div>
     </fieldset>
     <FormError error={error} />
   </form>;
@@ -86,57 +88,58 @@ function VersionHistory({ definition }: { definition: StatisticDefinition }) {
   </>}</ResourceView>;
 }
 
-function DefinitionCard({ definition, saved }: { definition: StatisticDefinition; saved: () => void }) {
-  const { specification: spec } = definition.current;
-  const [showHistory,setShowHistory] = useState(false);
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState<unknown>(null);
-  const toggle = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await setDefinitionActive(definition.id,{ version: definition.version, active: !definition.active });
-      saved();
-    } catch (failure) { setError(failure); }
-    finally { setBusy(false); }
-  };
-  return <article className="detail-card club-stack">
-    <h2>{spec.name}</h2><p>{definition.sportName} · {types[spec.valueType]} · {aggregations[spec.aggregation]} · {definition.active ? "Aktivní" : "Neaktivní"}</p>
-    {definition.lockedAt && <p>Po použití lze změnit název a aktivitu.</p>}
-    <details><summary>Upravit definici</summary><DefinitionForm definition={definition} sports={[]} saved={saved} /></details>
-    <div className="actions">
-      <button type="button" className="text-button" disabled={busy} onClick={() => void toggle()}>{definition.active ? "Deaktivovat" : "Aktivovat"}</button>
+function DefinitionEditor({ definition, sports, saved, close }: {
+  definition: StatisticDefinition | null; sports: SportResponse[]; saved: () => void; close: () => void;
+}) {
+  const [showHistory, setShowHistory] = useState(false);
+  return <>
+    {definition?.lockedAt && <p className="subtle">Použitá definice. Upravit lze název a stav.</p>}
+    <DefinitionForm definition={definition ?? undefined} sports={sports} saved={saved} close={close} />
+    {definition && <>
       <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>Historie verzí</button>
-    </div>
-    <FormError error={error} />
-    {showHistory && <VersionHistory definition={definition} />}
-  </article>;
+      {showHistory && <VersionHistory definition={definition} />}
+    </>}
+  </>;
 }
 
+const definitionStatus = (active: boolean) => active ? "Aktivní" : "Neaktivní";
+
 function Content() {
-  const [page,setPage] = useState(0);
+  const notify = useSaveNotice();
   const [sport,setSport] = useState("");
-  const [formVersion,setFormVersion] = useState(0);
-  const load = useCallback(() => getDefinitions(page,sport || undefined),[page,sport]);
-  const definitions = useResource(load);
+  const load = useCallback(() => allPages((page, size) => getDefinitions(page, size, sport || undefined)), [sport]);
+  const definitions = useResource(load, null, true);
   const loadSports = useCallback(() => allPages(getSports),[]);
   const sports = useResource(loadSports);
+  const saved = () => { notify("Definice statistiky byla uložena."); definitions.reload(); };
   return <section className="club-page">
-    <AdminPageHeader title="Definice statistik" actions={[{ id: "nova-definice", label: "Nová definice" }]} />
+    <AdminPageHeader title="Definice statistik" />
     <ResourceView {...sports}>{(items) => <>
-      <SelectField name="sportFilter" label="Filtr sportu" value={sport} onChange={(event) => { setSport(event.target.value); setPage(0); }}>
-        <option value="">Všechny sporty</option>{items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </SelectField>
-      <div className="admin-split">
-        <div className="club-stack"><ResourceView {...definitions}>{(result) => <>
-          {result.items.length ? result.items.map((definition) => <DefinitionCard key={`${definition.id}:${definition.version}`} definition={definition} saved={definitions.reload} />)
-            : <EmptyState>Zatím nejsou žádné definice statistik.</EmptyState>}
-          <Pagination page={page} result={result} changePage={setPage} />
-        </>}</ResourceView></div>
-        <div id="nova-definice" className="detail-card admin-editor"><h2>Nová definice</h2>
-          <DefinitionForm key={formVersion} sports={items} saved={() => { setPage(0); setFormVersion((n) => n+1); definitions.reload(); }} />
-        </div>
-      </div>
+      <div className="inline-filter"><SelectField name="sportFilter" label="Filtr sportu" value={sport}
+        onChange={(event) => setSport(event.target.value)}>
+        <option value="">Všechny sporty</option>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </SelectField></div>
+      <ResourceView {...definitions}>{(rows) => <DataTable title="Evidované definice" rows={rows}
+        empty="Zatím nejsou žádné definice statistik." create={{ id: "nova-definice", label: "Nová definice", disabled: !items.some((item) => item.active) }}
+        columns={[
+          { id: "name", label: "Název statistiky", value: (item) => item.current.specification.name },
+          { id: "sport", label: "Sport", value: (item) => item.sportName },
+          { id: "type", label: "Typ hodnoty", value: (item) => types[item.current.specification.valueType] },
+          { id: "aggregation", label: "Agregace", value: (item) => aggregations[item.current.specification.aggregation] },
+          { id: "active", label: "Stav", value: (item) => definitionStatus(item.active),
+            cell: (item) => <span className={item.active ? "pill" : "pill pill-inactive"}>{definitionStatus(item.active)}</span>,
+            edit: { label: "Stav definice", initial: (item) => String(item?.active ?? true), when: (item) => item !== null,
+              options: () => [{ value: "true", label: "Aktivní" }, { value: "false", label: "Neaktivní" }] } },
+        ]}
+        edit={{ save: async (values, item) => {
+          if (!item) return;
+          await setDefinitionActive(item.id, { version: item.version, active: values.active === "true" });
+          saved();
+        } }}
+        detail={{ panelTitle: (definition) => definition ? `Definice statistiky · ${definition.current.specification.name}` : "Nová definice statistiky",
+          canOpen: (_definition, field) => field === "name", render: (definition, close) => <DefinitionEditor definition={definition} sports={items}
+          close={close} saved={() => { close(); saved(); }} /> }}
+      />}</ResourceView>
     </>}</ResourceView>
   </section>;
 }

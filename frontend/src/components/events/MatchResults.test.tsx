@@ -23,7 +23,7 @@ it("ukládá části a očekávanou řetězcovou verzi přes skutečný klient s
   mock.onGet("/auth/csrf").reply(200, { token: "test", headerName: "X-CSRF-TOKEN" });
   mock.onPut("/matches/test/result-revisions/draft").reply(200, history);
   const changed = vi.fn();
-  render(<MatchResults id="test" match={match} onChange={changed} />);
+  render(<MatchResults id="test" match={match} participationVersion="0" onChange={changed} />);
   fireEvent.click(await screen.findByRole("button", { name: "Přidat část" }));
   fireEvent.click(screen.getByRole("button", { name: "Přidat část" }));
   screen.getAllByLabelText("Skóre domácích").forEach((input) => fireEvent.change(input, { target: { value: "1" } }));
@@ -46,7 +46,7 @@ it("ukazuje historii čtenáři bez tlačítek k úpravě", async () => {
     ...history, matchVersion: null, format: null, canEdit: false,
     active: { id: "first", revision: 1, status: "CONFIRMED", score, parts: [] },
   });
-  render(<MatchResults id="test" match={match} onChange={vi.fn()} />);
+  render(<MatchResults id="test" match={match} participationVersion="0" onChange={vi.fn()} />);
   expect(await screen.findByText("2 : 0")).toBeInTheDocument();
   expect(screen.queryByText("Připravit opravu výsledku")).not.toBeInTheDocument();
   expect(screen.queryByText("Anulovat výsledek")).not.toBeInTheDocument();
@@ -57,7 +57,10 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
     ...history,
     format: { ...history.format, periodsRequired: false },
     statisticOptions: {
-      players: [{ id: "player", name: "Testovací hráč" }],
+      players: [
+        { id: "player", name: "Testovací hráč" }, { id: "second", name: "Druhý hráč" },
+        { id: "third", name: "Třetí hráč" },
+      ],
       definitions: [{
         id: "definition", current: { id: "definition-version", specification: { name: "Testovací výkon", valueType: "INTEGER", unit: null } },
       }],
@@ -66,11 +69,14 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
   mock.onGet("/auth/csrf").reply(200, { token: "test", headerName: "X-CSRF-TOKEN" });
   mock.onPut("/matches/test/result-revisions/draft").reply(200, history);
   const changed = vi.fn();
-  render(<MatchResults id="test" match={match} onChange={changed} />);
-  fireEvent.change(await screen.findByLabelText("Statistika pro hráče"), { target: { value: "player" } });
-  fireEvent.change(screen.getByLabelText("Definice statistiky"), { target: { value: "definition" } });
-  fireEvent.click(screen.getByRole("button", { name: "Přidat statistiku hráče" }));
-  fireEvent.change(screen.getByLabelText("Testovací hráč · Testovací výkon"), { target: { value: "9007199254740993" } });
+  render(<MatchResults id="test" match={match} participationVersion="0" onChange={changed} />);
+  fireEvent.change(await screen.findByLabelText("Testovací hráč · Testovací výkon"), { target: { value: "9007199254740993" } });
+  fireEvent.change(screen.getByLabelText("Druhý hráč · Testovací výkon"), { target: { value: "0" } });
+  const cleared = screen.getByLabelText("Třetí hráč · Testovací výkon");
+  fireEvent.change(cleared, { target: { value: "5" } });
+  fireEvent.change(cleared, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Testovací výkon" }));
+  expect(screen.queryByLabelText("Druhý hráč · Testovací výkon")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Konečné skóre domácích"), { target: { value: "1" } });
   fireEvent.change(screen.getByLabelText("Konečné skóre hostů"), { target: { value: "0" } });
   fireEvent.click(screen.getByRole("button", { name: "Uložit návrh" }));
@@ -78,11 +84,14 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
   expect(JSON.parse(mock.history.put[0].data).statistics).toEqual([{
     playerId: "player", statisticDefinitionId: "definition", statisticDefinitionVersionId: "definition-version",
     integerValue: "9007199254740993", decimalValue: null, booleanValue: null, textValue: null,
+  }, {
+    playerId: "second", statisticDefinitionId: "definition", statisticDefinitionVersionId: "definition-version",
+    integerValue: "0", decimalValue: null, booleanValue: null, textValue: null,
   }]);
 });
 
 it("vyžaduje důvod i pro první výsledek v archivované sezóně", async () => {
   mock.onGet("/matches/test/result-revisions").reply(200, { ...history, requiresCorrectionReason: true });
-  render(<MatchResults id="test" match={match} onChange={vi.fn()} />);
+  render(<MatchResults id="test" match={match} participationVersion="0" onChange={vi.fn()} />);
   expect(await screen.findByRole("textbox", { name: "Důvod (povinný)" })).toBeRequired();
 });
