@@ -1,0 +1,19 @@
+{
+  "title": "Rodič nebo zákonný zástupce",
+  "order": 40,
+  "audience": [
+    "guardian"
+  ],
+  "steps": [
+    "Použijte vlastní běžný účet a v navigaci otevřete [Moje děti](/my-children). Přístup vzniká po ověření vztahu správcem klubu.",
+    "U dítěte zvolte **Profil dítěte**. Zobrazí se jeho historie členství a odkaz **Příspěvky dítěte**. Aktuální soupisky najdete v [Týmech](/teams).",
+    "V [Kalendáři](/calendar) otevřete akci a v řádku dítěte vyplňte **Dostupnost** do uzávěrky. V detailu se zobrazí zveřejněná nominace a evidence docházky.",
+    "Pokud dítě v nabídce chybí, požádejte správce klubu o ověření rodičovské vazby ke správnému účtu. Dítě může být evidované i bez vlastního přihlášení."
+  ],
+  "faq": [
+    {
+      "question": "Chybí mi dítě v nabídce Moje děti",
+      "answer": "Ověřte, že používáte vlastní běžný účet. Požádejte správce o kontrolu schválení vazby mezi vaší evidovanou osobou a dítětem."
+    }
+  ]
+}

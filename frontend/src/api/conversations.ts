@@ -10,13 +10,14 @@ export type Conversation = {
   createdBy: string;
   createdAt: string;
   readOnly: boolean;
+  unreadCount: number;
 };
 export type ConversationDetail = {
   conversation: Conversation;
   participants: (Candidate & { joinedAt: string })[];
   canManageParticipants: boolean;
 };
-export type ConversationMessage = { id: string; authorId: string; authorName: string; sentAt: string; body: string };
+export type ConversationMessage = { id: string; authorId: string; authorName: string; sentAt: string; body: string; unread: boolean };
 export type CreateConversation = { teamSeasonId: string; title: string; participantIds: string[] };
 
 const root = "/conversations";
@@ -42,3 +43,7 @@ export const addParticipant = (id: string, userId: string) =>
   mutateWithCsrf<ConversationDetail, { userId: string }>("POST", `${path(id)}/participants`, { userId });
 export const removeParticipant = (id: string, userId: string) =>
   mutateWithCsrf<void>("DELETE", `${path(id)}/participants/${encodeURIComponent(userId)}`);
+
+export const getUnreadMessages = async () => (await get<{ count: number }>(`${root}/unread-count`)).count;
+export const readMessages = (id: string, messageIds: string[]) =>
+  mutateWithCsrf<void, { messageIds: string[] }>("POST", `${path(id)}/read`, { messageIds });

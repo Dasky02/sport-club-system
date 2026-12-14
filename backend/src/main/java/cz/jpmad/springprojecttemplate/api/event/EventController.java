@@ -185,6 +185,12 @@ public class EventController {
         return inbox.get(user.getId(), id);
     }
 
+    @PostMapping("/notifications/read-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void readAll(@AuthenticationPrincipal User user) {
+        inbox.markAllRead(user.getId());
+    }
+
     @PostMapping("/notifications/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void read(@AuthenticationPrincipal User user, @PathVariable UUID id) {

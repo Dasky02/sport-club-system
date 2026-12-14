@@ -1,0 +1,11 @@
+{
+  "title": "Registrace a přihlášení",
+  "order": 1,
+  "audience": [
+    "guest"
+  ],
+  "steps": [
+    "Na stránce [Registrace](/register) vyplňte jméno pro přihlášení a heslo dvakrát. Zvolte **Vytvořit účet** a pak se [přihlaste](/login).",
+    "Pokud už máte účet od klubu, přejděte rovnou na [Přihlášení](/login)."
+  ]
+}

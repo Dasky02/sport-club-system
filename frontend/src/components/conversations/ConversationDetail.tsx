@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import {
-  addParticipant, getConversation, getConversationCandidates, getMessages, removeParticipant, sendMessage,
+  addParticipant, getConversation, getConversationCandidates, getMessages, readMessages, removeParticipant, sendMessage,
   type ConversationDetail as Detail, type ConversationMessage,
 } from "@/api/conversations";
 import { ClubIcon } from "@/components/ClubIcon";
@@ -14,6 +14,7 @@ import { RecordDrawer } from "@/components/club/RecordDrawer";
 import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
 import { clubDateKey, displayDateTime, displayTime } from "@/components/events/clubTime";
 import { useAuth } from "@/context/AuthContext";
+import { refreshBadge, useInboxRefresh } from "../useInboxRefresh";
 import { CandidatePage } from "./CandidatePage";
 import { ChatAvatar, useReloadConversations } from "./ConversationList";
 import styles from "./ConversationViews.module.css";
@@ -49,13 +50,38 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
   useEffect(() => {
     if (refresh) reload();
   }, [refresh, reload]);
+  useInboxRefresh(() => {
+    if (!readOnly && !refreshing && newer.current && !sending.current) reload();
+  });
+
+  // Acknowledge only the messages rendered in this tab, never a newer unseen arrival.
   useEffect(() => {
-    if (readOnly || refreshing) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible" && newer.current && !sending.current) reload();
-    }, 12000);
-    return () => window.clearInterval(timer);
-  }, [readOnly, refreshing, reload]);
+    if (resource.state !== "ready" || refreshing || resource.refreshError) return;
+    const ids = resource.data.items.filter((item) => item.unread && item.authorId !== user?.id).map((item) => item.id);
+    if (!ids.length) return;
+    let active = true;
+    async function acknowledge() {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", acknowledge);
+      try {
+        for (let i = 0; active && i < ids.length; i += 100) {
+          await readMessages(id, ids.slice(i, i + 100));
+        }
+        if (active) {
+          refreshBadge("messages");
+          reloadList();
+        }
+      } catch (failure) {
+        if (active) setError(failure);
+      }
+    }
+    if (document.hidden) document.addEventListener("visibilitychange", acknowledge);
+    else void acknowledge();
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", acknowledge);
+    };
+  }, [id, resource, refreshing, reloadList, user?.id]);
 
   useLayoutEffect(() => {
     const region = scroller.current;
@@ -190,7 +216,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
     setError(null);
     try {
       await removeParticipant(conversation.id, userId);
-      if (userId === user?.id) { reloadList(); router.replace("/messages"); }
+      if (userId === user?.id) { refreshBadge("messages"); reloadList(); router.replace("/messages"); }
       else { setConfirmation(null); changed(); }
     } catch (failure) {
       setError(failure);

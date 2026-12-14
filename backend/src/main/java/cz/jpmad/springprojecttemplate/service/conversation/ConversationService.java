@@ -4,6 +4,7 @@ import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.conversation.ConversationDtos.*;
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.UnreadCount;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
 import cz.jpmad.springprojecttemplate.repository.ClubRepository;
 import cz.jpmad.springprojecttemplate.repository.ConversationRepository;
@@ -64,6 +65,17 @@ public class ConversationService {
         var scope = access(actor,false);
         validatePage(page, size);
         return conversations.list(actor,scope.today(),page,size);
+    }
+
+    public UnreadCount unread(UUID actor) {
+        var scope = access(actor, false);
+        return new UnreadCount(conversations.unread(actor, scope.today()));
+    }
+
+    public void read(UUID actor, UUID id, ReadMessages request) {
+        var scope = access(actor, true);
+        accessible(scope, id);
+        conversations.read(actor, id, request.messageIds());
     }
 
     public Detail detail(UUID actor, UUID id) {

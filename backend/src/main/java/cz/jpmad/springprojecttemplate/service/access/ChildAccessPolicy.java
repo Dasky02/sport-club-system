@@ -34,9 +34,10 @@ public final class ChildAccessPolicy {
             return path.equals("/auth/logout")
                     || path.equals("/auth/login")
                     || path.equals("/auth/register")
+                    || path.equals("/notifications/read-all")
                     || path.matches("/notifications/" + UUID + "/read")
                     || path.equals("/conversations")
-                    || path.matches("/conversations/" + UUID + "/(messages|participants)");
+                    || path.matches("/conversations/" + UUID + "/(messages|participants|read)");
         }
         if (method.equals("DELETE")) {
             return path.matches("/conversations/" + UUID + "/participants/" + UUID);
@@ -72,6 +73,7 @@ public final class ChildAccessPolicy {
                 || path.matches("/competition-seasons/" + UUID + "/(standings|matches)")
                 || path.matches("/matches/" + UUID + "/result-revisions")
                 || path.equals("/conversations")
+                || path.equals("/conversations/unread-count")
                 || path.equals("/conversations/teams")
                 || path.matches("/conversations/teams/" + UUID + "/candidates")
                 || path.matches("/conversations/" + UUID + "(/messages|/candidates)?");

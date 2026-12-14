@@ -198,7 +198,7 @@ Veřejný prefix API je `/api`. Změnové operace vyžadují session a CSRF. Vš
 | Docházka | `PUT /events/{id}/participants/{playerId}/attendance {version,attendance,attendanceComment,played,reason?}`. PRESENT/ABSENT/EXCUSED/LATE, played jen MATCH. |
 | Účastníci | `GET /events/{id}/eligible-participants?teamSeasonId`, `POST .../participants {version,teamSeasonId,playerId}`, `POST .../participants/{playerId}/withdraw` a `.../restore {version,reason}`. |
 | Hráč na obou soupiskách | Správce zápasu před zveřejněním načte `GET /events/{id}/participant-side-choices`. Položky mají `{playerId,name,teamSeasonIds}`. Při zveřejnění doplní do těla `participantSides:[{playerId,teamSeasonId}]` pro všechny nabídnuté hráče. Chybějící volba vrací `409 MATCH_PARTICIPANT_SIDE_REQUIRED`. |
-| `/notifications` | `GET /notifications?page&size`, `GET /notifications/unread-count`, `GET /notifications/{id}`, `POST /notifications/{id}/read` → 204. |
+| `/notifications` | `GET /notifications?page&size`, `GET /notifications/unread-count`, `GET /notifications/{id}`, `POST /notifications/{id}/read`, `POST /notifications/read-all` → 204. |
 
 `schedule` obsahuje `title,description,startsAt,endsAt,location,availabilityDeadline`. `match` je pro MATCH povinný a obsahuje `homeTeamSeasonId,awayTeamSeasonId,matchFormatId,competitionSeasonId`. Pro přátelský zápas je ročník null. Sezóna a typ jsou po vytvoření pevné. Volitelné pole `match` v PATCH nahradí strany, soutěžní ročník a formát pouze u konceptu zápasu. Vynechání pole ponechá zápasové údaje beze změny. Server ověří právo spravovat dosavadní i nové klubové strany, znovu odvodí klubové týmy a zapíše změny v jedné transakci s verzí akce. Po zveřejnění požadavek s `match` vrátí 409. Detaily vracejí `{event,teams,match,participants}` a pro zápas odvozené názvy stran, formátu a soutěže. Pro trénink a klubovou akci je třeba alespoň jeden klubový tým.
 
@@ -210,7 +210,7 @@ Data dostupnosti, návrhu nominace, zveřejněné nominace a docházky jsou samo
 
 Při běžném výsledku se zveřejněnou nominací je docházka povinná pro aktivní hráče `SELECTED`. Náhradník a ostatní hráči se zapisují podle skutečnosti. Jakmile trenér zapíše `PRESENT` nebo `LATE`, musí vyplnit i `played`. Bez zveřejněné nominace zůstává povinná docházka všech aktivních účastníků. K publikovanému zápasu lze do potvrzení výsledku doplnit chybějícího hráče s členstvím platným v den akce a jeho skutečnou účast zapsat standardním způsobem.
 
-Příjemce schránky se bere ze session. Oznámení, doručení a změna jsou v jedné transakci. Oznámení obsahuje typ, název a odkaz na akci. Deduplikační klíč je odvozen od verze události a typu. Počty, detaily i přečtení filtrují příjemce a přístup k akci. Opakované přečtení zachová první `readAt`. Finanční typy jsou vyhrazené pro P7.
+Příjemce schránky se bere ze session. Oznámení, doručení a změna jsou v jedné transakci. Oznámení obsahuje typ, název a odkaz na akci. Deduplikační klíč je odvozen od verze události a typu. Počty, detaily i přečtení filtrují příjemce a přístup k akci. Hromadné přečtení platí napříč stránkami jen pro aktuálně přístupná doručení. Opakované přečtení zachová první `readAt`. Finanční typy jsou vyhrazené pro P7.
 
 ## P4 — formáty zápasu
 
@@ -329,6 +329,8 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 | Operace | Smlouva |
 | --- | --- |
 | `GET /conversations` | Stránkovaný seznam podle času poslední zprávy viditelné účastníkovi, od nejnovější. Bez viditelné zprávy se použije čas založení konverzace. Shodné časy rozhodne vzestupné ID konverzace. |
+| `GET /conversations/unread-count` | `{count}` je počet viditelných nepřečtených zpráv od ostatních účastníků. Seznam i detail mají na konverzaci `unreadCount` a zpráva má `unread`. |
+| `POST /conversations/{id}/read` | `{messageIds}` obsahuje 1–100 UUID. Uloží přečtení zobrazených cizích zpráv aktuálního účtu, i v archivu. Ignoruje vlastní zprávy a ID mimo viditelnou historii. Opakovaně 204, bez přístupu ke konverzaci 404. |
 | `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
 | `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
 | `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |
@@ -343,3 +345,7 @@ Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti j
 ## E6 — společná akceptace
 
 Akceptace každé etapy ověří skutečné DTO/OpenAPI, CSRF, scoped seznamy/počty, 401/403/404/409, chybové/prázdné/loading stavy a mobilní UI. Povinné jsou solo ADMIN/trenér bez rodičů, STANDARD rodič více dětí, CHILD bez úniku financí a oba sporty bez změny kódu. E3 navíc ověří potvrzení/opravu/anulování a historii; E4 souběh i opakování plateb se stejným UUID. Tento dokument sám žádnou kontrolu neoznačuje za provedenou.
+
+## Nápověda
+
+Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuálního trenérského přiřazení. Příznak slouží výběru návodu, oprávnění kontrolují jednotlivé služby. Veřejný Next.js endpoint `GET /help/content` je mimo Spring API a vrací kapitoly bez ukládání do mezipaměti. Formát popisuje [nasazení](deployment.md#nápověda-za-běhu).

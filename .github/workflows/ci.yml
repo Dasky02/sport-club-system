@@ -54,3 +54,5 @@ jobs:
       - run: docker compose --env-file .env.example config --quiet
       - run: docker compose --env-file .env.example -f docker-compose.dev.yml config --quiet
       - run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - name: Verify help changes without restarting frontend
+        run: bash scripts/check_help_container.sh

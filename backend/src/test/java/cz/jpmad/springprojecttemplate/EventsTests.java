@@ -201,6 +201,11 @@ class EventsTests {
                 .isEqualTo(readAt);
         assertThat(parent.get("/notifications/unread-count", 200).path("count").asInt())
                 .isEqualTo(2);
+        assertThat(child.get("/notifications?size=1&page=2", 200).path("items").size()).isOne();
+        child.post("/notifications/read-all", Map.of(), 204);
+        child.post("/notifications/read-all", Map.of(), 204);
+        assertThat(child.get("/notifications/unread-count", 200).path("count").asInt()).isZero();
+        assertThat(parent.get("/notifications/unread-count", 200).path("count").asInt()).isEqualTo(2);
         parent.put(
                 participant + "/availability",
                 Map.of("version", "5", "availability", "UNKNOWN"),
@@ -210,6 +215,8 @@ class EventsTests {
         assertThat(parent.get("/notifications/unread-count", 200).path("count").asInt())
                 .isEqualTo(3);
 
+        parent.post("/notifications/read-all", Map.of(), 204);
+        assertThat(parent.get("/notifications/" + notice, 200).path("readAt").asText()).isEqualTo(readAt);
         admin.post(
                 "/players/" + childPlayer + "/guardians/" + parent.person + "/revoke",
                 Map.of("reason", REASON),

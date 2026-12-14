@@ -5,7 +5,7 @@ const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 test.use({ trace: "off" });
 
 test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršení relace", async ({ page, context }, testInfo) => {
-  test.setTimeout(150_000);
+  test.setTimeout(210_000);
   test.skip(process.env.E2E_SECURITY_HTTPS !== "true" || testInfo.project.name !== "desktop",
     "Vyžaduje izolované HTTPS nasazení s minutovým limitem relace.");
 
@@ -34,7 +34,7 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   async function completeProfile(firstName: string, lastName: string) {
     await page.goto("/profile");
-    await expect(page.getByRole("button", { name: "Odhlásit se" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: "Odhlásit se" })).toBeVisible();
     await page.getByLabel("Jméno", { exact: true }).fill(firstName);
     await page.getByLabel("Příjmení", { exact: true }).fill(lastName);
     const csrf = page.waitForResponse((response) => response.url().endsWith("/auth/csrf"));
@@ -52,10 +52,10 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
   expect(publicPage?.ok()).toBe(true);
   await expect(page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Nápověda" })).toBeVisible();
   const contents = page.getByRole("navigation", { name: "Obsah nápovědy" });
-  await expect(contents.getByRole("link")).toHaveCount(7);
-  await contents.getByRole("link", { name: "Dítě s vlastním účtem" }).click();
-  await expect(page).toHaveURL(/\/help#dite$/);
-  await expect(page.getByRole("region", { name: "Dítě s vlastním účtem" })).toBeVisible();
+  await expect(contents.getByRole("link", { name: "Administrátor" })).toHaveCount(0);
+  await contents.getByRole("link", { name: "Registrace a přihlášení" }).click();
+  await expect(page).toHaveURL(/\/help#prihlaseni$/);
+  await expect(page.getByRole("region", { name: "Registrace a přihlášení" })).toBeVisible();
 
   const password = randomUUID();
   const firstUser = `first-${randomUUID().slice(0, 8)}`;
@@ -87,7 +87,7 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   const otherTab = await context.newPage();
   await otherTab.goto("/profile");
-  await otherTab.getByRole("button", { name: "Odhlásit se" }).click();
+  await otherTab.getByRole("main").getByRole("button", { name: "Odhlásit se" }).click();
   const signIn = (tab: Page) => tab.getByRole("heading", { name: "Pro přístup se přihlaste." });
   await expect(signIn(otherTab)).toBeVisible();
   await expect(signIn(page)).toBeVisible();
@@ -104,9 +104,10 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
   expect((await page.request.get(`${api}/admin/users`)).status()).toBe(403);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Jiný Člen" })).toBeVisible();
-  const until = Date.now() + 65_000;
-  await expect.poll(Date.now, { timeout: 72_000, intervals: [1000] }).toBeGreaterThan(until);
-  const expiry = page.waitForResponse((response) => response.url().includes("/api/events") && response.status() === 401);
+  // Navigation polls for up to 45 seconds after the last activity.
+  const until = Date.now() + 110_000;
+  await expect.poll(Date.now, { timeout: 117_000, intervals: [1000] }).toBeGreaterThan(until);
+  const expiry = page.waitForResponse((response) => response.url().includes("/api/") && response.status() === 401);
   await page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Kalendář" }).click();
   await expiry;
   await expect(signIn(page)).toBeVisible();

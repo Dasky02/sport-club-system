@@ -11,6 +11,7 @@ import { RecordDrawer } from "@/components/club/RecordDrawer";
 import { FormError, SelectField } from "@/components/club/Fields";
 import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
+import { useInboxRefresh } from "../useInboxRefresh";
 import { CandidatePage } from "./CandidatePage";
 import styles from "./ConversationViews.module.css";
 
@@ -105,6 +106,7 @@ export function ConversationShell({ children }: { children: ReactNode }) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const result = useResource(loadConversations, user?.id, true);
+  useInboxRefresh(result.reload);
   const needle = searchText(query.trim());
   return <ConversationListContext.Provider value={result.reload}>
     <section className={`club-page ${styles.content}`}>
@@ -126,12 +128,13 @@ export function ConversationShell({ children }: { children: ReactNode }) {
               const matches = items.filter((item) => searchText(`${item.title} ${item.team.name} ${item.team.seasonName}`).includes(needle));
               return matches.length ? <nav className={styles.conversations} aria-label="Konverzace">
                 {matches.map((item) => <Link key={item.id} className={styles.conversation}
-                  aria-current={item.id === conversationId ? "page" : undefined} aria-label={item.title} href={`/messages/${item.id}`}>
+                  aria-current={item.id === conversationId ? "page" : undefined} aria-label={item.unreadCount ? item.title + ", nepřečteno " + item.unreadCount : item.title} href={`/messages/${item.id}`}>
                   <ChatAvatar name={item.title} />
                   <span className={styles.conversationText}><strong>{item.title}</strong>
                     <span>{item.team.name} · {item.team.seasonName}</span>
                     {item.readOnly && <span>Pouze ke čtení</span>}
                   </span>
+                  {item.unreadCount > 0 && <span className="unread-badge">{item.unreadCount}</span>}
                 </Link>)}
               </nav> : <EmptyState>{needle ? "Žádná konverzace neodpovídá hledání." : "Zatím nemáte žádné dostupné konverzace."}</EmptyState>;
             }}</ResourceView>

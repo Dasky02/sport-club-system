@@ -30,7 +30,7 @@ export interface AccountContext {
   accountType: AccountType;
   capabilities: Capability[];
   ownPlayerId: string | null;
-  teamContexts: { teamSeasonId: string; capabilities: "READ_TEAM"[] }[];
+  teamContexts: { teamSeasonId: string; capabilities: "READ_TEAM"[]; coach?: boolean }[];
   children: { playerId: string; displayName: string; capabilities: "READ_CHILD"[] }[];
 }
 

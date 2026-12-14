@@ -118,6 +118,7 @@ export async function getNotifications(page: number, size?: number) {
 export async function getUnreadCount() {
   return (await apiClient.get<{ count: number }>("/notifications/unread-count")).data.count;
 }
+export const markAllNoticesRead = () => mutateWithCsrf<void>("POST", "/notifications/read-all");
 export const markNoticeRead = (id: string) => mutateWithCsrf<void>("POST", `/notifications/${id}/read`);
 export async function getEligibleEventParticipants(id: string, teamSeasonId: string) {
   return (await apiClient.get<{ id: string; name: string }[]>(`/events/${id}/eligible-participants`, { params: { teamSeasonId } })).data;
