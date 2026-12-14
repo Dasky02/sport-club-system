@@ -115,6 +115,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(page.getByText("Návrh nominace uložen.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zveřejnit nominaci" })).toBeVisible();
 
+  const eventPath = new URL(page.url()).pathname;
   const month = clubDateKey(startsAt).slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   const event = page.getByRole("link", { name: /Večerní trénink/ });
@@ -141,6 +142,14 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
   await notices.getByRole("link", { name: "Všechna oznámení" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 1")).toBeVisible();
+  const badge = page.locator('a[href="/notifications"] .unread-badge');
+  await expect(badge).toHaveText("1");
   await page.getByRole("button", { name: "Označit jako přečtené" }).click();
+  await expect(badge).toHaveCount(0);
+  const detail = await (await page.request.get(apiUrl + eventPath)).json();
+  await post(eventPath + "/nomination/publish", { version: detail.event.version }, 200);
+  await expect(badge).toHaveText("1", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Označit vše jako přečtené" }).click();
+  await expect(badge).toHaveCount(0);
   await expect(page.getByText("Nepřečtená oznámení: 0")).toBeVisible();
 });

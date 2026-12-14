@@ -48,6 +48,12 @@ public class NotificationService {
         return visibleNotification(user, LocalDate.ofInstant(clock.instant(), CLUB_ZONE), id);
     }
 
+    public void markAllRead(UUID userId) {
+        User user = access.requireCompleteForWrite(userId);
+        OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
+        inbox.readAll(user, now.atZoneSameInstant(CLUB_ZONE).toLocalDate(), now);
+    }
+
     public void markRead(UUID userId, UUID id) {
         User user = access.requireCompleteForWrite(userId);
         OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);

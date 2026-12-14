@@ -37,11 +37,24 @@ public class ConversationRepository {
             WHERE p.user_id=:actor AND p.left_at IS NULL
                 AND p8_team_access(p.user_id,c.team_season_id,:today,p.context_checked_on)
             """;
+    private static final String UNREAD =
+            """
+            m.author_id<>:actor AND NOT EXISTS (
+                SELECT 1 FROM message_reads mr WHERE mr.user_id=:actor AND mr.message_id=m.id
+            )
+            """;
+    private static final String UNREAD_COUNT =
+            """
+            (SELECT count(*) FROM messages m
+                JOIN users author ON author.id=m.author_id
+                JOIN persons author_person ON author_person.id=author.person_id
+                WHERE m.conversation_id=c.id AND m.sent_at>=p.joined_at AND (%s))
+            """.formatted(UNREAD);
     private static final String CONVERSATION_SELECT =
             TEAM_SELECT
                     + """
-                            , c.id,c.title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only
-                            """;
+                            , c.id,c.title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only,
+                            """ + UNREAD_COUNT + " AS unread_count ";
     private static final String CANDIDATES =
             """
             FROM users u JOIN persons person ON person.id=u.person_id
@@ -70,7 +83,8 @@ public class ConversationRepository {
                             team(r),
                             id(r, "created_by"),
                             time(r, "created_at"),
-                            r.getBoolean("read_only"));
+                            r.getBoolean("read_only"),
+                            r.getLong("unread_count"));
     private static final RowMapper<Candidate> CANDIDATE =
             (r, i) -> new Candidate(id(r, "id"), r.getString("display_name"));
     private static final RowMapper<Participant> PARTICIPANT =
@@ -83,7 +97,8 @@ public class ConversationRepository {
                             id(r, "author_id"),
                             r.getString("author_name"),
                             time(r, "sent_at"),
-                            r.getString("body"));
+                            r.getString("body"),
+                            r.getBoolean("unread"));
 
     public Page<Team> teams(UUID actor, LocalDate today, int page, int size) {
         return page(
@@ -236,10 +251,25 @@ public class ConversationRepository {
                 == 1;
     }
 
+    public long unread(UUID actor, LocalDate today) {
+        return jdbc.queryForObject(
+                "SELECT coalesce(sum(" + UNREAD_COUNT + "),0) " + ALLOWED_CONVERSATIONS,
+                scope(actor, today), Long.class);
+    }
+
+    public void read(UUID actor, UUID id, List<UUID> ids) {
+        jdbc.update(
+                "INSERT INTO message_reads(user_id,message_id) SELECT :actor,m.id "
+                        + MESSAGES
+                        + " AND m.id IN (:ids) AND m.author_id<>:actor ON CONFLICT DO NOTHING",
+                conversation(id).addValue("actor", actor).addValue("ids", ids));
+    }
+
     public Page<Message> messages(
             UUID actor, UUID conversation, LocalDate today, int page, int size) {
         return page(
-                "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name ",
+                "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name, "
+                        + UNREAD + " AS unread ",
                 MESSAGES,
                 "m.sent_at DESC,m.id DESC",
                 scope(actor, today).addValue("conversation", conversation),
@@ -250,7 +280,7 @@ public class ConversationRepository {
 
     public Optional<Message> sentMessage(UUID actor, UUID conversation, UUID message) {
         return jdbc.query(
-                        "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name "
+                        "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name, false AS unread "
                                 + MESSAGES + " AND m.id=:id AND m.author_id=:actor",
                         conversation(conversation).addValue("actor", actor).addValue("id", message),
                         MESSAGE)
@@ -268,7 +298,7 @@ public class ConversationRepository {
                     ON CONFLICT (id) DO NOTHING
                     RETURNING *
                 )
-                SELECT m.*, person.first_name || ' ' || person.last_name AS author_name
+                SELECT m.*, person.first_name || ' ' || person.last_name AS author_name, false AS unread
                 FROM written m JOIN users u ON u.id=m.author_id JOIN persons person ON person.id=u.person_id
                 """,
                 conversation(conversation)

@@ -80,6 +80,16 @@ public class NotificationRepository {
                 .findFirst();
     }
 
+    public void readAll(User user, LocalDate today, OffsetDateTime now) {
+        jdbc.update(
+                """
+                UPDATE notification_deliveries SET read_at=GREATEST(:now,delivered_at)
+                WHERE recipient_id=:actor AND read_at IS NULL AND notification_id IN (
+                    SELECT d.notification_id
+                """ + NOTIFICATIONS + ")",
+                scope(user, today).addValue("now", now));
+    }
+
     public void read(UUID user, UUID id, OffsetDateTime now) {
         jdbc.update(
                 """

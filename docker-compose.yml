@@ -48,6 +48,8 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
+    volumes:
+      - ./frontend/help:/app/help:ro
     ports:
       - '127.0.0.1:${FRONTEND_HOST_PORT:-3000}:3000'
     depends_on:

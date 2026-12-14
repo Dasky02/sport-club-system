@@ -14,7 +14,7 @@ const sentAt = "2026-12-11T12:00:00Z";
 beforeEach(() => {
   vi.mocked(getConversation).mockResolvedValue({
     conversation: {
-      id: "chat", title: "Tým", createdBy: "coach", createdAt: sentAt, readOnly: false,
+      id: "chat", title: "Tým", createdBy: "coach", createdAt: sentAt, readOnly: false, unreadCount: 0,
       team: { teamSeasonId: "team", name: "Tým", seasonName: "Sezóna" },
     },
     participants: [], canManageParticipants: false,
@@ -29,7 +29,7 @@ afterEach(() => {
 it("po výpadku znovu odešle stejný text se stejným UUID", async () => {
   vi.mocked(getMessages).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 });
   vi.mocked(sendMessage).mockRejectedValueOnce(new ApiError(0, "NETWORK_ERROR", ""))
-    .mockResolvedValueOnce({ id: "saved", authorId: "coach", authorName: "Trenér", sentAt, body: "Zpráva" });
+    .mockResolvedValueOnce({ id: "saved", unread: false, authorId: "coach", authorName: "Trenér", sentAt, body: "Zpráva" });
 
   render(<ConversationDetail id="chat" />);
   const input = await screen.findByLabelText("Nová zpráva");
@@ -48,7 +48,7 @@ it("po načtení historie obnovuje zprávy až po návratu dolů", async () => {
   vi.useFakeTimers();
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   const message = (body: string) => ({
-    id: body, body, sentAt: "2026-12-01T10:00:00Z", authorName: "Trenér", authorId: "coach",
+    id: body, body, sentAt: "2026-12-01T10:00:00Z", authorName: "Trenér", unread: false, authorId: "coach",
   });
   let received = false;
   vi.mocked(getMessages).mockImplementation(async (_id, page) => ({

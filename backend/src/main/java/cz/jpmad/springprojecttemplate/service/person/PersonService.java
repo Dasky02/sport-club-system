@@ -137,9 +137,10 @@ public class PersonService {
                     user.getAccountType(), capabilities, null, List.of(), List.of());
         }
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague")));
+        var coached = java.util.Set.copyOf(teamData.currentCoachTeamIds(actorId, today));
         var teams =
                 teamData.currentTeamIds(user.getId(), user.getPersonId(), today).stream()
-                        .map(id -> new ContextResponse.TeamContext(id, List.of("READ_TEAM")))
+                        .map(id -> new ContextResponse.TeamContext(id, List.of("READ_TEAM"), coached.contains(id)))
                         .toList();
         return new ContextResponse(
                 user.getAccountType(),

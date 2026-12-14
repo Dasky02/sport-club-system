@@ -685,7 +685,7 @@ Table conversation_participants {
   checks {
     `left_at IS NULL OR left_at >= joined_at`
   }
-  Note: 'Aktivní účast vyžaduje left_at IS NULL a aktuální oprávnění k týmu. Odchod je konečný; řádek zůstává kvůli autorství. Další komunikace vyžaduje novou konverzaci. Účastník čte zprávy až od joined_at.'
+  Note: 'Aktivní účast vyžaduje left_at IS NULL a aktuální oprávnění k týmu. Po odchodu zůstává řádek kvůli autorství. Návrat otevírá nové období. Účastník čte zprávy až od joined_at.'
 }
 
 Table conversation_participation_periods {
@@ -717,6 +717,15 @@ Table messages {
     `length(trim(body)) > 0`
   }
   Note: 'Autor musí patřit do konverzace; při odeslání musí mít aktivní účast a aktuální oprávnění. Ukončená účast se nemaže.'
+}
+
+Table message_reads {
+  user_id uuid [not null, ref: > users.id]
+  message_id uuid [not null, ref: > messages.id]
+  indexes {
+    (user_id, message_id) [pk]
+  }
+  Note: 'Přečtení zobrazené zprávy konkrétním účtem. Rozsah vždy vyžaduje aktuální účast a platnou týmovou vazbu.'
 }
 
 Table notifications {
@@ -813,6 +822,7 @@ TableGroup komunikace {
   conversations
   conversation_participants
   messages
+  message_reads
   notifications
   notification_deliveries
 }

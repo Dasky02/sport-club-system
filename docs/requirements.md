@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V14 realizuje všech 38 cílových tabulek. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V20 realizuje 40 tabulek včetně historie účasti a přečtení zpráv. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -20,7 +20,7 @@ Předpisy a historie úhrad pro R07 používají MUI X Data Grid. Správce můž
 
 Profil hráče používá tabulky MUI X pro historii členství a výsledky statistik (R01, R15, R16). Přehled tréninků používá MUI X Charts a existující data o dostupnosti a docházce (R03, R04, R06). Součty jsou dostupné u zveřejněných a dokončených tréninků v rozsahu správy potvrzeném serverem.
 
-Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Nápověda v aplikaci popisuje postupy všech klubových rolí (R02, T14). Profil nabízí odhlášení přes stávající serverovou relaci. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
+Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Oznámení lze hromadně označit jako přečtená. Zprávy si evidují přečtení zvlášť pro každého účastníka (R11). Navigace zobrazuje oba počty samostatně a nabízí odhlášení. Nápověda vybírá kapitoly podle uživatele a jeho vazeb (R02, T14). Provozovatel může měnit texty za běhu. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
 
 ## Funkční požadavky ODT
 

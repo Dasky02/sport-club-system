@@ -4,7 +4,7 @@ import { clubDateKey } from "../src/components/events/clubTime";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
-test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nové zprávy a může odejít i v archivu", async ({ page }, testInfo) => {
+test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nové zprávy a může odejít i v archivu", async ({ page, browser }, testInfo) => {
   test.setTimeout(100_000);
   const token = process.env.E2E_SETUP_TOKEN;
   test.skip(!token || testInfo.project.name !== (process.env.E2E_SETUP_PROJECT ?? "desktop"),
@@ -67,10 +67,31 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   const detail = new URL(page.url()).pathname;
   const conversationId = detail.split("/").at(-1);
   const history = page.getByRole("region", { name: "Historie zpráv" });
+  const receiver = await browser.newPage({ viewport: page.viewportSize() });
+  const receiverCsrf = await (await receiver.request.get(api + "/auth/csrf")).json();
+  const login = await receiver.request.post(api + "/auth/login", {
+    data: childLogin, headers: { [receiverCsrf.headerName]: receiverCsrf.token },
+  });
+  expect(login.status()).toBe(200);
+  await receiver.goto(new URL("/messages", page.url()).href);
+  await expect(receiver.getByRole("link", { name: "Domluva k tréninku", exact: true })).toBeVisible();
   await page.getByLabel("Nová zpráva").fill("Původní zpráva trenéra");
   await page.getByLabel("Nová zpráva").press("Enter");
   await expect(history.getByText("Původní zpráva trenéra")).toBeVisible();
   await expect(history.getByRole("listitem").first()).toHaveAttribute("data-own", "true");
+  const unread = receiver.getByRole("link", { name: "Domluva k tréninku, nepřečteno 1" });
+  await expect(unread).toBeVisible({ timeout: 20_000 });
+  const menu = receiver.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  const badge = receiver.locator('a[href="/messages"] .unread-badge');
+  await expect(badge).toHaveText("1");
+  await expect(badge).toHaveAccessibleName("Nepřečteno 1");
+  if (await menu.isVisible()) await menu.click();
+  await unread.click();
+  await expect(receiver.getByText("Původní zpráva trenéra")).toBeVisible();
+  await expect(badge).toHaveCount(0);
+  await expect.poll(async () => (await (await receiver.request.get(api + "/conversations/unread-count")).json()).count).toBe(0);
+  await receiver.close();
   await page.getByRole("button", { name: "Účastníci konverzace" }).click();
   await page.getByRole("button", { name: "Přidat účastníka" }).click();
   await page.getByRole("button", { name: "Přidat Testovací Rodič" }).click();

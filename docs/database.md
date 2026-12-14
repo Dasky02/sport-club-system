@@ -1,10 +1,12 @@
 # Databáze sportovního klubu
 
-Tento dokument a [DBML](sport-club.dbml) popisují **39 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
+Tento dokument a [DBML](sport-club.dbml) popisují **40 implementovaných tabulek pro PostgreSQL 16**. Jedna instalace má jeden klub a více databázových sportů, každý tým právě jeden sport. [Požadavky](requirements.md) a [ověření](verification.md) popisují rozsah a doložené kontroly.
 
-## P8 — týmové konverzace (V14)
+## P8 — týmové konverzace (V14, V17, V20)
 
 V14 přidává `conversations`, `conversation_participants` a `messages`. Zpráva odkazuje na dvojici konverzace a účastníka. Triggery chrání historii účasti a zpráv. Zápisy používají výhradní klubový zámek. Při změně členství, rodičovské vazby či účtu se účast ověří v téže transakci před změnou i po ní.
+
+V20 přidává `message_reads(user_id, message_id)`. Dvojice je primární klíč. Vlastní zprávy se nepočítají a platí aktuální období účasti. Starší viditelné zprávy ostatních bez záznamu o přečtení se při přechodu zobrazí jako nepřečtené.
 
 V17 přidává `conversation_participation_periods`. Při ověřeném návratu se poslední uzavřené období přesune do neměnné historie a na stabilní dvojici účtu a konverzace se otevře nové období. Autorství zpráv zůstává na stejné dvojici. Nový začátek následuje po uzavření starého období a po již uložených zprávách.
 
@@ -92,6 +94,7 @@ NOT NULL pro users.person_id vyžaduje pozdější backfill a novou migraci. Vý
 | `fee_payments`                 | Ručně evidované úhrady příspěvků.                            |
 | `conversations`                | Konverzace navázané na sezónní tým.                          |
 | `conversation_participants`    | Účastníci konverzací.                                        |
+| `message_reads` | Přečtení zprávy konkrétním účtem. |
 | `messages`                     | Zprávy v konverzacích.                                       |
 | `notifications`                | Oznámení vytvořená při změnách nebo blížící se splatnosti.   |
 | `notification_deliveries`      | Doručení a přečtení oznámení jednotlivými uživateli.         |
@@ -280,7 +283,7 @@ Platební brána, bankovní integrace, vratky, slevy, odměny a kredit nejsou so
 
 Konverzace v `conversations` patří konkrétnímu sezónnímu týmu a má alespoň dva oprávněné účastníky včetně zakladatele. Při čtení i odesílání zprávy musí mít uživatel aktivní záznam v `conversation_participants` a platný vztah k týmu. U starší sezóny se kontroluje také příslušný historický vztah. Administrátor nemá automatický přístup do všech konverzací; musí být jejich účastníkem.
 
-Účastník přidaný později vidí zprávy až od `joined_at`. Odchod nebo ztráta posledního oprávnění nastaví `left_at`; záznam se nemaže kvůli autorství starších zpráv. Jednou ukončená účast se znovu neotevírá. Po obnovení oprávnění se pro další komunikaci založí nová konverzace. Zánik jedné vazby přístup neukončí, pokud existuje jiná platná vazba ke stejnému týmu.
+Účastník přidaný později vidí zprávy až od `joined_at`. Odchod nebo ztráta posledního oprávnění nastaví `left_at`; záznam se nemaže kvůli autorství starších zpráv. Opětovné přidání účtu zahájí nové období bez přístupu ke starší historii. Zánik jedné vazby přístup neukončí, pokud existuje jiná platná vazba ke stejnému týmu.
 
 `context_checked_on` ukládá klubový den posledního ověření nepřerušeného přístupu. Čtení i zápis kontrolují, zda kombinace členských intervalů tento rozsah souvisle pokrývá. U skončené sezóny kontrola končí posledním dnem členství v sezóně, současný účet i schválení rodiče musí být nadále platné. Ukončené a archivované sezóny umožňují čtení a vlastní odchod. Přirozená mezera v členství blokuje přístup už při požadavku a pravidelná kontrola ji zaznamená do historie.
 

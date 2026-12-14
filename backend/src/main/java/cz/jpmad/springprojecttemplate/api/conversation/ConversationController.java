@@ -1,6 +1,7 @@
 package cz.jpmad.springprojecttemplate.api.conversation;
 
 import cz.jpmad.springprojecttemplate.api.conversation.ConversationDtos.*;
+import cz.jpmad.springprojecttemplate.api.event.EventDtos.UnreadCount;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.Page;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.service.conversation.ConversationService;
@@ -25,6 +26,18 @@ public class ConversationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return conversations.list(user.getId(), page, size);
+    }
+
+    @GetMapping("/unread-count")
+    public UnreadCount unread(@AuthenticationPrincipal User user) {
+        return conversations.unread(user.getId());
+    }
+
+    @PostMapping("/{id}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void read(@AuthenticationPrincipal User user, @PathVariable UUID id,
+                     @Valid @RequestBody ReadMessages request) {
+        conversations.read(user.getId(), id, request);
     }
 
     @GetMapping("/teams")

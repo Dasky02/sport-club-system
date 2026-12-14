@@ -69,3 +69,24 @@ Po reviewed změně: checkout schváleného commitu/release, rebuild `up --build
 ## Release a images
 
 VERSION a release notes mění tým v PR. Ruční Release workflow na main spustí CI a vytvoří tag a release; volba publish_images publikuje backend/frontend právě jednou přes jediný reusable GHCR workflow. Image názvy odvozujeme z nového `github.repository`, nikoli z template/configviz. Frontend veřejnou API URL pro GHCR nastavte jako repository variable NEXT_PUBLIC_API_URL před build; nejde o secret. CI se spouští při push a PR v [novém veřejném repozitáři](https://github.com/Dasky02/sport-club-system/actions/workflows/ci.yml). Release/GHCR workflow dosud nebylo spuštěno; publikování zdrojového repozitáře neznamená nasazení webu nebo vydání images.
+
+## Nápověda za běhu
+
+Compose připojuje adresář `frontend/help` do `/app/help` pouze pro čtení. Správce upravuje soubory na hostiteli. Při samostatném spuštění Next.js se používá složka `help` v pracovním adresáři serveru nebo cesta v proměnné `HELP_DIR`. Při nasazení z hotového obrazu zachovejte kopii výchozích kapitol v připojovaném adresáři a zálohujte vlastní změny.
+
+1. Pro opravu upravte text v `steps` stávající kapitoly. Pro novou kapitolu vytvořte například `vybava.json` v UTF-8. Název začíná malým písmenem anglické abecedy a dál smí obsahovat malá písmena, číslice a pomlčky. Název bez přípony určuje kotvu.
+2. Vyberte pořadí a jednu či více cílových skupin. Stačí shoda s jednou z nich. Vyšší `order` řadí kapitolu níže. Podporované jsou obyčejný text, `**zvýraznění**` a místní odkazy jako `[Kalendář](/calendar)`.
+3. Uložte soubor a znovu otevřete nebo obnovte `/help`. Aktualizuje se obsah i rozcestník. Službu není potřeba restartovat ani sestavovat. Neplatný soubor se přeskočí a jeho název se vypíše do logu frontendu.
+
+```json
+{
+  "title": "Co vzít na trénink",
+  "order": 35,
+  "audience": ["player", "guardian"],
+  "steps": ["V [Kalendáři](/calendar) ověřte místo tréninku.", "Přibalte **pití**."]
+}
+```
+
+Skupiny jsou `all` (všichni), `guest` (host), `pending` (chybí profil), `member` (hotový profil), `standard` (běžný účet s profilem), `setup` (dostupné první nastavení), `admin`, `coach`, `player`, `guardian` a `child`. Dítě s hráčským profilem patří také do skupiny `player`. Všechny návody jsou veřejné texty. Výběr v rozhraní slouží orientaci uživatele. Do souborů nepatří soukromé údaje ani přístupové informace.
+
+Test `bash scripts/check_help_container.sh` používá vlastní dočasný adresář a jeden běžící kontejner. Pro kontrolu v prohlížeči nastavte `E2E_HELP_DIR` na dočasnou kopii kapitol připojenou k izolované testovací sestavě a spusťte ve `frontend` příkaz `npm run test:e2e -- help-runtime.spec.ts --project=desktop`.

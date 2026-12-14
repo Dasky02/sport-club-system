@@ -379,3 +379,18 @@
   .data-toolbar, .data-grid-toolbar, .data-footer { padding-inline: .8rem; }
   .dashboard-banner .button { min-height: 40px; }
 }
+
+.unread-badge {
+  flex: none;
+  margin-inline-start: auto;
+  min-width: 1.5rem;
+  padding: .12rem .45rem;
+  border-radius: 1rem;
+  background: #d3f581;
+  color: #173c2c;
+  text-align: center;
+  font-size: .82rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-account .button { width: 100%; }

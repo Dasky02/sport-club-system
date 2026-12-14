@@ -46,7 +46,13 @@ test("reálné API, registrace, login, session refresh a logout", async ({ page 
   await expect(page.getByRole("heading", { name: "Ahoj, " + username + "." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("dashboard.png"), fullPage: true });
-  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await page.goto("/help");
+  await expect(page.getByRole("region", { name: "Dokončení profilu" })).toBeVisible();
+  const menu = page.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" }).click();
+  await expect(page.getByRole("region", { name: "Registrace a přihlášení" })).toBeVisible();
+  await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Pro přístup se přihlaste." })).toBeVisible();
   expect((await page.context().cookies(apiUrl)).find(item => item.name === "JSESSIONID")).toBeUndefined();
   expect((await page.request.get(apiUrl + "/auth/me")).status()).toBe(401);

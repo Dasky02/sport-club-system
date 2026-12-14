@@ -1,6 +1,6 @@
 # Příprava úplné implementace
 
-P1–P3 dodávají členský a rodičovský základ. P4 dodává soutěžní konfiguraci. P5 přidává události, účast a sportovní oznámení. P6 poskytuje výsledkové revize, soutěžní pořadí a statistiky. P7 přidává členské příspěvky, úhrady a výzvy. P8 dodává týmové konverzace. Flyway V1–V14 realizuje 38 cílových tabulek. Zbývá P9. Skutečné výsledky testů eviduje [ověření](verification.md).
+P1–P3 dodávají členský a rodičovský základ. P4 dodává soutěžní konfiguraci. P5 přidává události, účast a sportovní oznámení. P6 poskytuje výsledkové revize, soutěžní pořadí a statistiky. P7 přidává členské příspěvky, úhrady a výzvy. P8 dodává týmové konverzace. Flyway V1–V20 realizuje 40 tabulek. Zbývá P9. Skutečné výsledky testů eviduje [ověření](verification.md).
 
 P3 poskytuje správu účtů na ověřené osoby, person-link, odůvodněné změny role/typu/přístupu a CHILD aktivaci, guardian grant/revoke a Moje děti. PENDING má jen povolené auth/onboarding/context operace. CHILD má vlastní osobu ke čtení a povolené vlastní sportovní čtení; finanční cesty odmítá allowlist. ADMIN má osm skutečných správních capabilities; READ_TEAM plyne z dnešních vlastních/trenérských/dětských vazeb, READ_CHILD jen ze schváleného vztahu. Všechny zbývající R/T/U zůstávají povinné.
 
@@ -72,6 +72,7 @@ V1 zná pouze username, BCrypt hash, roli a časy. Neobsahuje skutečné jméno,
 | P6 — statistiky (V11) | `statistic_definitions`, `statistic_definition_versions`, `player_match_statistics` | 33 |
 | P7 — finance (V12–V13) | `fee_assessments`, `fee_payments`, finanční zdroj oznámení a ochrana hranic použité sezóny | 35 |
 | P8 — komunikace (V14) | `conversations`, `conversation_participants`, `messages` | 38 |
+| Historie účasti a přečtení (V17, V20) | `conversation_participation_periods`, `message_reads` | 40 |
 
 Důležité závislosti:
 

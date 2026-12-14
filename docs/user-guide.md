@@ -10,9 +10,13 @@ Po přihlášení otevřete **Přehled**. S dokončeným profilem uvidíte posle
 
 Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Rozpracované údaje se při zavření bez uložení zahodí.
 
-V hlavní navigaci otevřete **Nápověda**. Najdete v ní postupy pro běžný účet, správce, trenéra, hráče, rodiče i dítě. Pokud máte více klubových vazeb, můžete použít všechny odpovídající kapitoly.
+V hlavní navigaci otevřete **Nápověda**. Obsah se vybírá podle vašeho účtu. Pokud současně spravujete klub a trénujete, uvidíte obě kapitoly. Host uvidí přihlášení a účet bez profilu návod k jeho doplnění.
 
-**Přehled** zobrazuje pět nejnovějších oznámení z vaší schránky spolu s časem a stavem přečtení. Přes **Všechna oznámení** otevřete celou schránku. Tlačítko **Odhlásit se** je v Přehledu a dole v **Osobních údajích**, včetně stránky pro doplnění profilu.
+**Přehled** zobrazuje pět nejnovějších oznámení z vaší schránky spolu s časem a stavem přečtení. Přes **Všechna oznámení** otevřete celou schránku. V nabídce ukazují čísla u **Zpráv** a **Oznámení** počty nepřečtených položek zvlášť. Nulový počet se nezobrazuje. V aktivní záložce se počty obnovují přibližně po 12 sekundách. Po 45 sekundách nečinnosti se kontrola pozastaví do dalšího kliknutí, posunu, stisku klávesy nebo návratu do záložky.
+
+V **Oznámeních** tlačítko **Označit vše jako přečtené** zahrne i další stránky. Obsah zůstane ve schránce. Ve **Zprávách** se po otevření konverzace označí jen načtené zprávy ostatních účastníků. Starší položky zobrazíte volbou **Načíst starší zprávy**.
+
+Tlačítko **Odhlásit se** je dole v navigaci v části **Účet**, v Přehledu a dole v **Osobních údajích**, včetně stránky pro doplnění profilu.
 
 Osobní údaje hráčů, sporty, sezóny, týmy, členství a názvy soutěží upravujete přímo v tabulce. Klikněte na hodnotu nebo vyberte buňku šipkami a stiskněte **Enter**. **Tab** přesune kurzor dál, **Enter** uloží hodnoty v řádku a **Esc** je vrátí. Kliknutí mimo upravovaný existující řádek změnu také uloží. Nový záznam přidáte tlačítkem v záhlaví tabulky. Rozpracovaný nový řádek uložte výslovně nebo zrušte. Kliknutím na zvýrazněný název otevřete podrobnosti. Formulář pro založení hráče, přiřazení do týmu nebo správu účtu se otevře v panelu vpravo. Na telefonu lze širší tabulku posouvat vodorovně. Tlačítko **?** otevře nápovědu.
 

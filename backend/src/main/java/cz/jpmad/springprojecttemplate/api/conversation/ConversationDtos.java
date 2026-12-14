@@ -23,6 +23,8 @@ public final class ConversationDtos {
 
     public record AddParticipant(@NotNull UUID userId) {}
 
+    public record ReadMessages(@NotNull @Size(min = 1, max = 100) List<@NotNull UUID> messageIds) {}
+
     public record Send(
             UUID id,
             @NotBlank @Size(max = 5000) @JsonDeserialize(using = MessageText.class) String body) {}
@@ -51,7 +53,8 @@ public final class ConversationDtos {
             Team team,
             UUID createdBy,
             OffsetDateTime createdAt,
-            boolean readOnly) {}
+            boolean readOnly,
+            long unreadCount) {}
 
     public record Detail(
             Conversation conversation,
@@ -59,5 +62,5 @@ public final class ConversationDtos {
             boolean canManageParticipants) {}
 
     public record Message(
-            UUID id, UUID authorId, String authorName, OffsetDateTime sentAt, String body) {}
+            UUID id, UUID authorId, String authorName, OffsetDateTime sentAt, String body, boolean unread) {}
 }

@@ -1,5 +1,12 @@
 # Ověření projektu
 
+## 14. 12. 2026 — Nápověda, schránky a odhlášení (#86, #87, #91–94)
+
+- Lokální Java 17 sestavila JAR. V izolované kopii prošlo 38 testů `EventsTests` a `ConversationTests`. Kvůli nedostupnému Dockeru se v této kopii změnil pouze způsob spuštění databáze na samostatný PostgreSQL 16.16. V repozitáři zůstávají Testcontainers.
+- Node 24.14.0, `npm ci`, lint, typecheck, 135 testů Vitest a produkční sestavení prošly.
+- Playwright nad samostatným Next.js, Spring Boot a čistými testovacími databázemi prošel na desktopu i emulovaném mobilu. Zahrnuje odhlášení z nápovědy, oddělené relace trenéra a dítěte, doručení a přečtení zprávy a změnu i přidání kapitoly v běžícím procesu. Desktopový scénář kalendáře ověřil příchod oznámení do otevřené schránky, počet a jednotlivé i hromadné přečtení.
+- Konfigurace Compose pro lokální i produkční sestavu prošla kontrolou. Lokálně neběžel kontejnerový test ani scénář expirace přes HTTPS.
+
 ## 12. 12. 2026 — Agregace, rollback, souběh a lokální obnova hesla
 
 - Offline Maven `verify` nad pracovním stromem z `bc52332` na Java 21 (cílový bytecode Java 17) a izolovaných kontejnerech PostgreSQL 16 prošlo s **214 testy**, bez chyb a přeskočených případů. Prošlo i sestavení JAR.

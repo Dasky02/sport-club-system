@@ -4,10 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { getUnreadMessages } from "@/api/conversations";
+import { getUnreadCount } from "@/api/events";
+import { useResource } from "./club/Resource";
+import { LogoutButton } from "./LogoutButton";
+import { useInboxRefresh } from "./useInboxRefresh";
 import { AdminNav } from "./club/AdminNav";
 import { ClubIcon, type ClubIconName } from "./ClubIcon";
 
 type NavItem = { href: string; label: string; icon: ClubIconName; related?: string };
+
+function InboxBadge({ inbox }: { inbox: "messages" | "notifications" }) {
+  const { user } = useAuth();
+  const { resource, reload } = useResource(inbox === "messages" ? getUnreadMessages : getUnreadCount, user?.id, true);
+  useInboxRefresh(reload, inbox);
+  if (resource.state !== "ready" || !resource.data) return null;
+  return <span className="unread-badge" role="img" aria-label={"Nepřečteno " + resource.data}>{resource.data}</span>;
+}
 
 function WorkspaceNav({ pathname }: { pathname: string }) {
   const { user, context } = useAuth();
@@ -58,6 +71,8 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
             const active = pathname === href || pathname.startsWith(href + "/") || (related && pathname.startsWith(related));
             return <Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined}>
               <ClubIcon name={icon} /> {label}
+              {href === "/messages" && <InboxBadge inbox="messages" />}
+              {href === "/notifications" && <InboxBadge inbox="notifications" />}
             </Link>;
           })}
         </nav>
@@ -70,6 +85,7 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
             <ClubIcon name="person" />
             <span>{user?.username}<small>Osobní údaje</small></span>
           </Link>
+          <LogoutButton />
         </nav>
       </div>
     </header>
@@ -89,7 +105,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user, initialized, loading, sessionError } = useAuth();
   if (initialized && user && !loading && !sessionError) {
-    return <WorkspaceNav key={pathname} pathname={pathname} />;
+    return <WorkspaceNav key={user.id + pathname} pathname={pathname} />;
   }
 
   return (

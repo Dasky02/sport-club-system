@@ -129,6 +129,35 @@ class ConversationTests {
     }
 
     @Test
+    void unreadMessagesArePerRecipientAndLimitedToDisplayedIdsAndCurrentParticipation() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today.minusDays(7), null);
+        assertThat(coach.get("/me/context", 200).path("teamContexts").get(0).path("coach").asBoolean()).isTrue();
+        assertThat(player.get("/me/context", 200).path("teamContexts").get(0).path("coach").asBoolean()).isFalse();
+        String path = create(coach, List.of(player.id));
+        String count = "/conversations/unread-count";
+        var first = coach.post(path + "/messages", Map.of("body", "První"), 201).path("id").asText();
+        var read = Map.of("messageIds", List.of(first));
+        player.post(path + "/messages", Map.of("body", "Vlastní"), 201);
+        coach.post(path + "/messages", Map.of("body", "Další"), 201);
+        assertThat(player.get(count, 200).path("count").asInt()).isEqualTo(2);
+        assertThat(player.get(path + "/messages", 200).path("items").get(0).path("unread").asBoolean()).isTrue();
+        assertThat(admin.get(count, 200).path("count").asInt()).isZero();
+        admin.post(path + "/read", read, 404);
+        player.send("POST", path + "/read", read, false, 403);
+        player.post(path + "/read", read, 204);
+        player.post(path + "/read", read, 204);
+        assertThat(player.get(count, 200).path("count").asInt()).isOne();
+        assertThat(player.get("/conversations", 200).path("items").get(0).path("unreadCount").asInt()).isOne();
+        assertThat(coach.get(count, 200).path("count").asInt()).isOne();
+        player.delete(path + "/participants/" + player.id, 204);
+        assertThat(player.get(count, 200).path("count").asInt()).isZero();
+        player.post(path + "/read", read, 404);
+        coach.post(path + "/participants", Map.of("userId", player.id), 201);
+        assertThat(player.get(count, 200).path("count").asInt()).isZero();
+    }
+
+    @Test
     void reportsInvalidPaginationFieldsAndAcceptsBoundarySizes() throws Exception {
         var invalidPage = coach.get("/conversations?page=-1", 400);
         assertThat(invalidPage.path("code").asText()).isEqualTo("VALIDATION_ERROR");
