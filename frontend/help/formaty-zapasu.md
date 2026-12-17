@@ -1,20 +1,23 @@
 ---
-order: 12
+order: 43
 audience: admin
+section: Zápasy, soutěže a statistiky
 ---
 
 # Jak nastavit formát zápasu
 
-V [Formátech zápasu](/admin/match-formats) přiřaďte pravidla ke sportu a zvolte, jak se rozhoduje o výsledku.
+## Založit formát
 
-## Součet skóre
+V [Formátech zápasu](/admin/match-formats) zvolte **Nový formát**. Vyberte aktivní sport, název a označení částí, například Poločas, Čtvrtina nebo Set. Formát určuje způsob zápisu skóre a povolená zakončení.
 
-Použijte, když o výsledku rozhoduje skóre ze všech částí dohromady. Zvolte označení části, například Poločas. Podle pravidel sportu doplňte počet částí a povolte remízu, prodloužení nebo nájezdy. Bonus bez povolených nájezdů ponechte na 0.
+## Vyhodnotit zápas součtem skóre
 
-## Vyhrané části
+Při **Součtu skóre** rozhoduje celkové skóre. Podle pravidel sportu nastavte počet částí základní doby, požadavek na jejich evidenci a možnosti remízy, prodloužení nebo nájezdů. Například fotbal může používat dva poločasy s remízou, basketbal čtyři čtvrtiny a prodloužení. Bonus bez povolených nájezdů ponechte na 0.
 
-Použijte, když o výsledku rozhoduje počet vyhraných setů nebo jiných částí. Zapněte povinnou evidenci částí a zadejte počet vítězství potřebných k výhře. Počet částí základní doby nechte prázdný. Remíza, prodloužení a nájezdy se v tomto režimu nepovolují.
+## Vyhodnotit zápas podle vyhraných částí
 
-## Přátelská kontumace
+Zvolte režim **Počet vyhraných částí**, zapněte povinnou evidenci částí a uveďte počet vítězství potřebných k výhře. Počet částí základní doby ponechte prázdný. Remízu, prodloužení a nájezdy tento režim nepovoluje.
 
-Zadejte výchozí skóre pro vítěze a poraženého při kontumaci přátelského zápasu, například 3 a 0. Soutěžní kontumace se nastavují v pravidlech ročníku.
+## Nastavit kontumaci a upravit již použitý formát
+
+Zadejte výchozí skóre vítěze a poraženého při přátelské kontumaci. Soutěžní kontumace patří do [pravidel ročníku](/help/souteze). V nastavení můžete upravit volný formát, pokud změna zachová platnost připojených ročníků. Použitý formát lze přejmenovat. Pro nová pravidla založte nový formát. Při konfliktu porovnejte rozepsanou konfiguraci s aktuálním stavem zobrazeným po obnově.

@@ -1,0 +1,24 @@
+---
+order: 22
+audience: standard
+section: Zprávy a příspěvky
+---
+
+# Vlastní příspěvky a příspěvky dětí
+
+## Najít předpis a splatnost
+
+V nabídce otevřete [Příspěvky](/fees). Uvidíte vlastní předpisy a součty po měnách. Sloupec **Zůstatek** ukazuje, kolik ještě zbývá uhradit. Pro dítě otevřete [Moje děti](/my-children), vyberte jeho profil a zvolte **Příspěvky dítěte**.
+
+## Rozlišit stavy a najít úhrady
+
+- **Nezaplaceno** znamená, že k předpisu zatím není evidována platná úhrada.
+- **Částečně zaplaceno** označuje evidovanou úhradu a zbývající částku.
+- **Zaplaceno** označuje plně uhrazený předpis.
+- **Zrušeno** znamená, že správce předpis zrušil a záznam zůstal v historii.
+
+Šipkou ve sloupci **Stav** vyberete přesně jeden stav. Kliknutím na předpis otevřete splatnost, zůstatek a historii úhrad. Za dítě se vrátíte odkazem **Zpět na příspěvky dítěte**.
+
+## Zaplatil jsem nebo mi přišla výzva
+
+Platba probíhá podle pokynů klubu. Správce ji následně zapíše do portálu. Pokud zůstatek nesouhlasí s dokladem, sdělte správci bezpečně, kterého předpisu se platba týká. Výzvy ke zbývajícímu dluhu hledejte v [Oznámeních](/notifications) od sedmi dnů před splatností a po jejím překročení.

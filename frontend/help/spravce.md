@@ -1,11 +1,21 @@
 ---
-order: 10
+order: 30
 audience: admin
+section: Správa klubu
 ---
 
-# Administrátor
+# Administrace klubu a pořadí nastavení
 
-1. V [Hráči a osoby](/admin/players) evidujte osoby a hráče. V [Přístupových účtech](/admin/accounts) založte účet ověřené osobě, propojte existující účet nebo vyřiďte žádost. Kliknutím na uživatelské jméno otevřete správu jeho role, typu, přístupu a obnovy hesla.
-2. V [Týmy a členství](/admin/teams) otevřete klubový tým v příslušné sezóně. Přidejte hráče nebo trenéra a uveďte začátek a případný konec přiřazení. Trenérovi se tým zpřístupní po začátku jeho přiřazení.
-3. U hráče otevřete **Zástupci** a zvolte **Schválit rodiče**. Dětský účet založte na osobě hráče. Po schválení rodiče s povoleným běžným účtem otevřete dětský účet a použijte **Aktivovat dětský účet**.
-4. V [Administraci](/admin) najdete sporty, sezóny, formáty zápasu, soutěže a ročníky, definice statistik a členské příspěvky. Před archivací sezóny dořešte akce, na které odkáže potvrzovací panel.
+Otevřete [Administraci](/admin). Tlačítka se zobrazují podle oprávnění účtu. Stejný správce může být i trenérem, pokud je přiřazený k sezónnímu týmu.
+
+## Připravit nový klub od začátku
+
+1. Přidejte [sport a sezónu](/help/sporty-a-sezony).
+2. Založte [týmy, zařaďte je do sezóny a přidejte členství](/help/sprava-tymu).
+3. Vytvořte nebo zkontrolujte [evidované osoby a hráče](/help/osoby-a-hraci). Hráč bez přihlášení může být na soupisce a v zápase.
+4. Při zřizování přístupu postupujte podle [správy účtů](/help/sprava-uctu). Před aktivací dítěte připravte [schválené zastupování](/help/zastupci).
+5. Pro zápasy nastavte [formáty](/help/formaty-zapasu) a případně [soutěže a ročníky](/help/souteze). Zaznamenávané statistiky připravte v [definicích](/help/definice-statistik).
+
+## Běžný provoz
+
+Při změně trenéra nebo přestupu hráče upravte intervaly v týmech. Před koncem sezóny prověřte otevřené akce. Pro novou sezónu připravte navazující soupisky. Ve [správě příspěvků](/help/sprava-prispevku) vystavujte předpisy a zapisujte skutečně přijaté platby.

@@ -7,6 +7,7 @@ export type Chapter = {
   title: string;
   order: number;
   audience: Audience[];
+  section?: string;
   steps: string[];
   markdown?: string;
   faq?: { question: string; answer: string }[];

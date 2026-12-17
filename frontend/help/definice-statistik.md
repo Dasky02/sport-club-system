@@ -1,20 +1,24 @@
 ---
-order: 11
+order: 45
 audience: admin
+section: Zápasy, soutěže a statistiky
 ---
 
 # Jak nastavit statistiku
 
-V [Definicích statistik](/admin/statistic-definitions) vyberte sport a pojmenujte veličinu, kterou chcete zaznamenávat u zápasu.
+## Přidat definici pro sport
 
-## Příklady
+V [Definicích statistik](/admin/statistic-definitions) zvolte **Nová definice**, vyberte aktivní sport a zadejte název, typ hodnoty a způsob souhrnu. U čísla můžete vyplnit povolené meze a jednotku. Potvrďte **Přidat definici**.
 
-- **Góly.** Typ Celé číslo, souhrn Součet, nejnižší hodnota 0. Nejvyšší hodnotu můžete nechat prázdnou.
-- **Hodnocení hráče od 1 do 5.** Typ Celé číslo, souhrn Průměr, hranice 1 a 5.
-- **Čisté konto.** Typ Ano/ne, souhrn Počet ano.
+## Vybrat typ a souhrn
 
-## Jak funguje souhrn
+- **Góly.** Celé číslo, součet a dolní mez 0.
+- **Hodnocení od 1 do 5.** Celé číslo, průměr a meze 1 a 5.
+- **Čisté konto.** Ano/ne a souhrn Počet ano.
+- **Krátká poznámka.** Text a Bez agregace, pokud chcete zachovat jednotlivý zápis bez součtu.
 
-Souhrn určuje, jak se zapsané hodnoty promítnou do přehledu. Počet hodnot počítá vyplněné záznamy. Počet ano započítá jen odpovědi Ano. Pokud potřebujete číst jednotlivé hodnoty bez souhrnu, zvolte Bez agregace.
+Součet sčítá vyplněné hodnoty, průměr počítá z dostupných hodnot, počet hodnot počítá vyplněné zápisy a počet ano jen kladné odpovědi. Prázdné pole v zápase představuje nezadanou hodnotu. Jednotka je popisek, například min nebo km.
 
-Jednotka a číselné hranice jsou nepovinné. Jednotka je popisek, například min nebo km. Hranice omezují hodnotu při zápisu statistiky. Jakmile už byla definice použita, její pravidla zůstávají spojená s historickými záznamy.
+## Přejmenovat, vypnout nebo změnit pravidla
+
+Klikněte na název definice a otevřete její detail. Použitou definici lze přejmenovat nebo označit jako neaktivní pro nové zápisy. Pro změnu typu, jednotky, mezí nebo souhrnu založte novou definici. Historie zachová používané názvy a hodnoty. Aktuální definice se správcům zápasu nabídne při [zápisu statistik](/help/zapis-statistik).

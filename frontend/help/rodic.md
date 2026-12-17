@@ -1,15 +1,25 @@
 ---
-order: 40
+order: 12
 audience: guardian
+section: Sport a účast
 ---
 
 # Rodič nebo zákonný zástupce
 
-1. Použijte vlastní běžný účet a v navigaci otevřete [Moje děti](/my-children). Přístup vzniká po ověření vztahu správcem klubu.
-2. U dítěte zvolte **Profil dítěte**. Zobrazí se jeho historie členství a odkaz **Příspěvky dítěte**. Aktuální soupisky najdete v [Týmech](/teams).
-3. V [Kalendáři](/calendar) otevřete akci a v řádku dítěte vyplňte **Dostupnost** do uzávěrky. V detailu se zobrazí zveřejněná nominace a evidence docházky.
-4. Pokud dítě v nabídce chybí, požádejte správce klubu o ověření rodičovské vazby ke správnému účtu. Dítě může být evidované i bez vlastního přihlášení.
+## Najít dítě a jeho tým
 
-## Chybí mi dítě v nabídce Moje děti
+1. Přihlaste se vlastním běžným účtem a otevřete [Moje děti](/my-children).
+2. Vyberte **Profil dítěte**. Uvidíte historii členství. Odkaz na soupisku se zobrazí u týmu s aktuálním přístupem. Ze soupisky můžete otevřít sportovní profil dítěte a jeho statistiky.
+3. Pokud vidíte více dětí, vybírejte podle jména. Dítě může mít vlastní přihlášení nebo může být v klubu evidované bez účtu.
 
-Ověřte, že používáte vlastní běžný účet. Požádejte správce o kontrolu schválení vazby mezi vaší evidovanou osobou a dítětem.
+## Odpovědět za dítě nebo zkontrolovat změnu
+
+V [Kalendáři](/calendar) otevřete akci a ve správném řádku dítěte vyplňte **Dostupnost** do uzávěrky. Po zveřejnění uvidíte nominaci. Po zápisu trenérem uvidíte evidovanou docházku. Změny termínu, zrušení a nominaci hledejte v [Oznámeních](/notifications).
+
+## Zkontrolovat příspěvky
+
+V profilu dítěte zvolte **Příspěvky dítěte**. Z přehledu otevřete konkrétní předpis a zkontrolujte jeho splatnost, stav a zůstatek. Odkaz **Zpět na příspěvky dítěte** vás vrátí ke stejnému dítěti. Podrobněji viz [Příspěvky a stav úhrad](/help/prispevky).
+
+## Dítě se v seznamu nezobrazuje
+
+Správce ověří, že máte vlastní povolený běžný účet a že schválená vazba vede od vaší evidované osoby ke správnému dítěti. Pokud jste o vazbu přišli, jiná schválená zastupování zůstanou dostupná.

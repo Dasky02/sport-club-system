@@ -39,6 +39,24 @@ async function loadChapters(): Promise<Chapter[]> {
   return response.json();
 }
 
+function HelpContents({ chapters, topic }: { chapters: Chapter[]; topic?: string }) {
+  const bySection = new Map<string, Chapter[]>();
+  for (const chapter of chapters) {
+    const section = chapter.section ?? "Další návody";
+    const entries = bySection.get(section);
+    if (entries) entries.push(chapter);
+    else bySection.set(section, [chapter]);
+  }
+  return <nav className="help-contents" aria-label="Obsah nápovědy">
+    {[...bySection].map(([section, entries]) => <div key={section} className="help-section">
+      {topic ? <p>{section}</p> : <h2>{section}</h2>}
+      <ul>{entries.map(({ id, title }) => <li key={id}>
+        <Link href={`/help/${id}`} aria-current={id === topic ? "page" : undefined}>{title}</Link>
+      </li>)}</ul>
+    </div>)}
+  </nav>;
+}
+
 export function Help({ topic }: { topic?: string }) {
   const { user, loading, initialized, sessionError } = useAuth();
   const ready = initialized && !loading && !sessionError;
@@ -69,11 +87,7 @@ export function Help({ topic }: { topic?: string }) {
         if (topic && !selected) return <><h1>Téma není dostupné</h1><p>Vyberte jiné téma z rozcestníku nápovědy.</p></>;
         if (!chapters.length) return <p>Pro tento účet zatím chybí návod.</p>;
         return <div className={selected ? "help-layout" : "help-index"}>
-          <nav className="help-contents" aria-label="Obsah nápovědy">
-            <ul>{chapters.map(({ id, title }) => <li key={id}>
-              <Link href={`/help/${id}`} aria-current={id === topic ? "page" : undefined}>{title}</Link>
-            </li>)}</ul>
-          </nav>
+          <HelpContents chapters={chapters} topic={topic} />
           {selected && <article className="help-chapter" aria-labelledby="help-topic-title">
             <h1 id="help-topic-title">{selected.title}</h1>
             {selected.markdown ? <MarkdownArticle source={selected.markdown} /> : <>

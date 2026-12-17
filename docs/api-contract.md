@@ -350,4 +350,4 @@ Akceptace každé etapy ověří skutečné DTO/OpenAPI, CSRF, scoped seznamy/po
 
 ## Nápověda
 
-Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuálního trenérského přiřazení. Příznak slouží výběru návodu, oprávnění kontrolují jednotlivé služby. Veřejný Next.js endpoint `GET /help/content` je mimo Spring API a vrací kapitoly bez ukládání do mezipaměti. Formát popisuje [nasazení](deployment.md#nápověda-za-běhu).
+Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuálního trenérského přiřazení. Příznak slouží výběru návodu, oprávnění kontrolují jednotlivé služby. Veřejný Next.js endpoint `GET /help/content` je mimo Spring API a vrací kapitoly bez ukládání do mezipaměti. Volitelné pole `section` určuje skupinu v rozcestníku. Formát popisuje [nasazení](deployment.md#nápověda-za-běhu).

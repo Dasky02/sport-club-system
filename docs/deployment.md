@@ -75,13 +75,14 @@ VERSION a release notes mění tým v PR. Ruční Release workflow na main spust
 Compose připojuje adresář `frontend/help` do `/app/help` pouze pro čtení. Správce upravuje soubory na hostiteli. Při samostatném spuštění Next.js se používá složka `help` v pracovním adresáři serveru nebo cesta v proměnné `HELP_DIR`. Při nasazení z hotového obrazu zachovejte kopii výchozích kapitol v připojovaném adresáři a zálohujte vlastní změny.
 
 1. Pro novou kapitolu vytvořte například `vybava.md` v UTF-8. Název začíná malým písmenem anglické abecedy a dál smí obsahovat malá písmena, číslice a pomlčky. Jméno souboru určuje adresu `/help/vybava`.
-2. Na začátku souboru uveďte pořadí a skupiny podle příkladu. Stačí shoda s jednou skupinou. Vyšší `order` řadí kapitolu níže. Oddělujte bloky prázdným řádkem. Podporované jsou nadpisy druhé a třetí úrovně, odstavce, jednořádkové položky seznamů, zvýraznění, krátký kód a odkazy uvnitř portálu.
+2. Na začátku souboru uveďte pořadí a skupiny podle příkladu. Stačí shoda s jednou skupinou. Vyšší `order` řadí kapitolu níže. Volitelné `section` zařadí kapitolu pod stejný název sekce v rozcestníku. Kapitoly bez této hodnoty najdete v sekci **Další návody**. Oddělujte bloky prázdným řádkem. Podporované jsou nadpisy druhé a třetí úrovně, odstavce, jednořádkové položky seznamů, zvýraznění, krátký kód a odkazy uvnitř portálu.
 3. Uložte soubor a obnovte rozcestník nebo stránku tématu. Službu není potřeba restartovat ani sestavovat. Neplatný soubor se přeskočí a jeho název se vypíše do logu frontendu. Stávající vlastní kapitoly v JSON lze dál načíst. Při shodném názvu má přednost platný Markdown.
 
 ```md
 ---
 order: 35
 audience: player, guardian
+section: Sport a účast
 ---
 
 # Co vzít na trénink

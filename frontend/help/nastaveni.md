@@ -1,8 +1,13 @@
 ---
 order: 5
 audience: setup
+section: Účet a orientace
 ---
 
 # První nastavení klubu
 
-1. Při prvním nastavení se přihlaste běžným účtem s hotovým profilem. V [Nastavení klubu](/setup) zadejte instalační token od provozovatele a použijte **Převzít správu klubu**.
+1. Přihlaste se běžným účtem a dokončete osobní údaje.
+2. Otevřete [Nastavení klubu](/setup) a soukromě si vyžádejte instalační token od provozovatele.
+3. Zadejte ho do pole **Instalační token** a zvolte **Převzít správu klubu**. Oprávnění získá stávající účet. Poté pokračujte do [Administrace](/admin).
+
+Pokud aplikace uvádí, že správa už je nastavená, použijte účet stávajícího správce. Když je nastavení nedostupné a klub správce dosud nemá, požádejte provozovatele o ověření konfigurace. Token sdílejte pouze soukromě.

@@ -11,27 +11,50 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ initialized: true, u
 vi.mock("@/api/club", () => ({ getAccountContext: vi.fn(), getClubSetupStatus: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());
 
-async function check(identity: UserResponse | null, context: AccountContext, titles: string[]) {
+async function check(identity: UserResponse | null, context: AccountContext, topics: string[]) {
   user = identity;
   vi.stubGlobal("fetch", GET);
   vi.mocked(getAccountContext).mockResolvedValue(context);
   vi.mocked(getClubSetupStatus).mockResolvedValue({ completed: true, available: false, clubName: "Klub" });
   render(<Help />);
   const nav = await screen.findByRole("navigation", { name: "Obsah nápovědy" });
-  const expected = [...titles, "Zapomenuté heslo", "Nejčastější potíže"];
-  expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(expected);
-  expect(within(nav).getAllByRole("link").every((link) => /^\/help\/[a-z-]+$/.test(link.getAttribute("href") ?? ""))).toBe(true);
+  expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href")))
+    .toEqual([...topics, "potize"].map((id) => `/help/${id}`));
 }
 
 const team = { teamSeasonId: "team", capabilities: [] as "READ_TEAM"[], coach: true };
 const combined = { ...adminContext, ownPlayerId: "player", teamContexts: [team],
   children: [{ playerId: "child", displayName: "Hráč", capabilities: [] as "READ_CHILD"[] }] };
 
-it("host vidí přihlášení", () => check(null, userContext, ["Registrace a přihlášení"]));
-it("nedokončený účet vidí onboarding", () => check(pendingUser, userContext, ["Dokončení profilu"]));
+const memberTopics = ["ucet", "tabulky", "obnova-hesla"];
+const inboxTopics = ["oznameni", "zpravy"];
+
+it("host vidí přihlášení", () => check(null, userContext, ["prihlaseni", "obnova-hesla"]));
+it("nedokončený účet vidí onboarding", () => check(pendingUser, userContext, ["profil", "obnova-hesla"]));
+it("člen bez týmu vidí obecné postupy a vlastní příspěvky", () => check(completeUser, userContext,
+  [...memberTopics, "kalendar", ...inboxTopics, "prispevky"]));
 it("trenér bez správy vidí trénování", () => check(completeUser, { ...userContext, teamContexts: [team] },
-  ["Přehled a zprávy", "Trenér"]));
+  [...memberTopics, "kalendar", "soupisky", "trener", "planovani-akci", "ucast-a-dochazka",
+    ...inboxTopics, "prispevky", "vysledky-zapasu", "poradi", "zapis-statistik"]));
 it("spojuje vazby správce", () => check(adminUser, combined,
-  ["Přehled a zprávy", "Administrátor", "Jak nastavit statistiku", "Jak nastavit formát zápasu", "Trenér", "Hráč", "Rodič nebo zákonný zástupce"]));
+  [...memberTopics, "kalendar", "hrac", "rodic", "soupisky", "trener", "planovani-akci", "ucast-a-dochazka",
+    ...inboxTopics, "prispevky", "sprava-prispevku", "spravce", "sporty-a-sezony", "sprava-tymu",
+    "osoby-a-hraci", "sprava-uctu", "zastupci", "vysledky-zapasu", "poradi", "zapis-statistik",
+    "formaty-zapasu", "souteze", "definice-statistik"]));
 it("dětské omezení má přednost", () => check({ ...completeUser, accountType: "CHILD" },
-  { ...combined, accountType: "CHILD" }, ["Přehled a zprávy", "Hráč", "Dítě s vlastním účtem"]));
+  { ...combined, accountType: "CHILD" },
+  [...memberTopics, "kalendar", "hrac", "dite", "soupisky", ...inboxTopics, "poradi"]));
+
+it("zobrazí postup a označí aktivní téma v příslušné sekci", async () => {
+  user = adminUser;
+  vi.stubGlobal("fetch", GET);
+  vi.mocked(getAccountContext).mockResolvedValue(adminContext);
+  vi.mocked(getClubSetupStatus).mockResolvedValue({ completed: true, available: false, clubName: "Klub" });
+  render(<Help topic="sprava-prispevku" />);
+  const article = await screen.findByRole("article", { name: "Vystavení příspěvku, úhrady a storna" });
+  expect(within(article).getByRole("heading", { name: "Při ukládání platby vypadlo spojení" })).toBeVisible();
+  expect(within(article).getByRole("link", { name: "Členských příspěvcích" })).toHaveAttribute("href", "/admin/fees");
+  const nav = within(screen.getByRole("navigation", { name: "Obsah nápovědy" }));
+  expect(nav.getByText("Zprávy a příspěvky")).toBeVisible();
+  expect(nav.getByRole("link", { name: "Vystavení příspěvku, úhrady a storna" })).toHaveAttribute("aria-current", "page");
+});

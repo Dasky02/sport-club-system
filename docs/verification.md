@@ -1,5 +1,11 @@
 # Ověření projektu
 
+## 18. 12. 2026 — Rozšíření aplikační nápovědy
+
+- Prošlo sedm testů nápovědy včetně nabídky pro hosta, nedokončený a běžný účet, trenéra, správce s více vazbami a dětský účet. Test detailu ověřil nadpis postupu, odkaz do aplikace a označení aktivní kapitoly.
+- Kontrola obsahu ověřila metadata 31 kapitol a cíle 71 interních odkazů. Prošly také lint upravených komponent, typecheck a kontrola veřejného obsahu.
+- `scripts/check_help_container.sh` sestavil produkční frontend a v témže běžícím kontejneru ověřil úpravu JSON, přidání a změnu Markdownu a přednost Markdownu při shodném názvu kapitoly.
+
 ## 17. 12. 2026 — Přihlášení, navigace a potvrzení výsledku
 
 - Na produkčním frontendu v izolovaném Compose proběhlo přihlášení správce, trenéra, rodiče a hráče. Na mobilní šířce 390 px bylo ověřeno zobrazení a skrytí hesla, odkaz na návod obnovy a zobrazení formuláře bez vodorovného posuvu. Playwright na desktopu i emulovaném mobilu ověřil formuláře bez JavaScriptu, registraci, přihlášení, odhlášení a výpadek API.

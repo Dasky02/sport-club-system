@@ -1,14 +1,21 @@
 ---
-order: 30
+order: 11
 audience: player
+section: Sport a účast
 ---
 
-# Hráč
+# Hráč, členství a vlastní statistiky
 
-1. V nabídce účtu otevřete **Profil a členství**. V historii lze hledat tým nebo sezónu. Totéž členství najdete na aktuální soupisce v [Týmech](/teams).
-2. V [Kalendáři](/calendar) otevřete trénink či zápas. Ve svém řádku otevřete **Dostupnost**, vyberte odpověď, případně přidejte poznámku a zvolte **Uložit dostupnost**. Odpověď můžete měnit do uzávěrky.
-3. V detailu zápasu uvidíte zveřejněnou nominaci a potvrzený výsledek. Souhrn sportovních statistik najdete v profilu hráče, kde můžete vybrat sezónu.
+## Zobrazit vlastní profil a historii
 
-## Chybí mi tým nebo hráčský profil
+Otevřete **Profil a členství** v nabídce účtu. V **Historii členství** najdete týmy, sporty, sezóny a intervaly členství od nejnovějšího. Profil zachovává členství i po přestupu. Odkaz na soupisku vede jen k týmu, ke kterému máte přístup.
 
-Správce ověří propojení účtu s klubovou osobou a platnost členství nebo trenérského přiřazení. Historický tým můžete najít v historii členství.
+## Odpovědět na pozvánku k akci
+
+V [Kalendáři](/calendar) otevřete akci a ve svém řádku otevřete **Dostupnost**. Vyberte **Mohu**, **Nemohu** nebo **Zatím nevím**, případně přidejte poznámku, a zvolte **Uložit dostupnost**. Odpověď můžete měnit do uzávěrky. Pokud akce nemá vlastní uzávěrku, platí její začátek.
+
+## Najít nominaci, docházku a výsledek
+
+Zveřejněná nominace v detailu říká, zda jste nominovaní, náhradník nebo nenominovaní. Docházku a u zápasu i nastoupení eviduje trenér po začátku. Informaci o změně akce nebo nominace hledejte v [Oznámeních](/notifications). Potvrzený výsledek se zobrazuje v detailu zápasu a vlastní souhrny v profilu hráče, kde lze vybrat sezónu.
+
+Pokud chybí **Profil a členství** nebo očekávaný tým, požádejte správce o kontrolu propojení účtu s klubovou osobou a data členství.

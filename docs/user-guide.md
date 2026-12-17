@@ -12,7 +12,7 @@ Při zapomenutém hesle zvolte na přihlašovací stránce **Zapomněli jste hes
 
 Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Rozpracované údaje se při zavření bez uložení zahodí.
 
-V hlavní navigaci otevřete **Nápověda**. Obsah se vybírá podle vašeho účtu. Pokud současně spravujete klub a trénujete, uvidíte obě kapitoly. Host uvidí přihlášení a účet bez profilu návod k jeho doplnění.
+V nabídce účtu otevřete **Nápověda**. Rozcestník seskupuje návody podle oblastí portálu a zobrazuje témata dostupná vašemu účtu. Otevřete konkrétní postup, například **Dostupnost, nominace a docházka** nebo **Vystavení příspěvku, úhrady a storna**. Pokud současně spravujete klub a trénujete, uvidíte postupy pro obě činnosti. Host uvidí přihlášení a účet bez profilu návod k jeho doplnění.
 
 **Přehled** zobrazuje tři nejnovější oznámení. Zelená tečka označuje nepřečtené oznámení. Volba **Všechna** otevře celou schránku. V nabídce ukazují čísla u **Zpráv** a **Oznámení** počty nepřečtených položek zvlášť. Nulový počet se nezobrazuje. V aktivní záložce se počty obnovují přibližně po 12 sekundách. Po 45 sekundách nečinnosti se kontrola pozastaví do dalšího kliknutí, posunu, stisku klávesy nebo návratu do záložky.
 
