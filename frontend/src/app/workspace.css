@@ -331,24 +331,36 @@ body:has(.site-header--app) { background: var(--white); }
 .data-grid-search .club-icon { width: 17px; height: 17px; flex: none; }
 .data-grid-search button { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 0; border-radius: 5px; background: transparent; color: var(--green); padding: 0; }
 .data-grid-search button:hover { background: #e4efe5; }
-.table-filters {
-  padding: .8rem .85rem;
-  border-block-end: 1px solid var(--line);
-  background: #f5f8f5;
+.table-column-heading {
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+  min-width: 0;
+  overflow: hidden;
 }
-.table-filter-fields {
+.table-column-filter-trigger {
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-  gap: .6rem .8rem;
+  place-items: center;
+  width: 23px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--green-dark);
 }
-.table-filter-fields label {
+.table-column-filter-trigger .club-icon { width: 15px; height: 15px; stroke-width: 2; }
+.table-column-filter-trigger:hover { background: #dce8d7; }
+.table-column-filter-trigger:is([data-active], [aria-expanded="true"]) { color: white; background: var(--green-dark); }
+.table-column-filter.MuiPopover-paper { width: 14rem; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; }
+.table-column-filter label {
   display: grid;
-  align-content: end;
-  gap: .2rem;
+  gap: .35rem;
   font-size: .82rem;
   font-weight: 650;
 }
-.table-filter-fields input {
+.table-column-filter input {
   min-width: 0;
   min-height: 36px;
   padding: .25rem .55rem;
@@ -358,7 +370,6 @@ body:has(.site-header--app) { background: var(--white); }
   color: var(--ink);
   font-weight: 400;
 }
-.table-filters > .text-button { margin-top: .5rem; }
 .data-panel .MuiDataGrid-root {
   --DataGrid-containerBackground: #edf2eb;
   --DataGrid-rowBorderColor: #e4e9e3;
@@ -574,6 +585,34 @@ body:has(.site-header--app) { background: var(--white); }
 .fee-totals dt { color: var(--muted); font-size: .85rem; }
 .fee-totals dd { margin: .12rem 0 0; font-size: 1.18rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .fee-balance { background: #edf5ed; color: var(--green-dark); }
+.fee-detail-nav.actions { justify-content: space-between; margin-block: 0 1.25rem; }
+.fee-detail-nav .back-link { margin: 0; }
+.fee-detail-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1.5rem; margin-block-end: 1.5rem; }
+.fee-detail-header h1 { margin-block-end: .3rem; }
+.fee-detail-header p { color: var(--muted); margin: 0; }
+.fee-detail-header .actions { margin: 0; }
+.fee-payment-layout { display: grid; align-items: start; gap: clamp(1.25rem, 3vw, 2.5rem); }
+.fee-payment-layout[data-can-record] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.fee-payment-summary {
+  padding: clamp(1.15rem, 2.5vw, 1.85rem);
+  border-radius: 12px;
+  background: #174332;
+  color: #fff;
+}
+.fee-payment-layout:not([data-can-record]) .fee-payment-summary { max-width: 39rem; }
+.fee-payment-status { display: flex; align-items: center; gap: .5rem; margin-block-end: 1.15rem; color: #d7edcf; font-size: .94rem; font-weight: 650; letter-spacing: 0; }
+.fee-payment-status .club-icon { width: 18px; height: 18px; }
+.fee-payment-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: .6rem 1rem; margin: 0; }
+.fee-payment-summary .fee-payment-balance { grid-column: 1 / -1; padding-block-end: .95rem; margin-block-end: .25rem; border-block-end: 1px solid #608675; }
+.fee-payment-summary dt { color: #d7e8dc; font-size: .84rem; }
+.fee-payment-summary dd { margin: .15rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fee-payment-balance dd { font-size: clamp(1.75rem, 3.2vw, 2.65rem); line-height: 1.12; letter-spacing: -.035em; }
+.fee-payment-entry h2 { margin-block-end: .9rem; }
+.fee-payment-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); align-items: start; gap: .85rem 1rem; }
+.fee-payment-form .field { margin: 0; }
+.fee-payment-amount .text-button { margin-block-start: .2rem; font-size: .82rem; }
+.fee-payment-reference { grid-column: 1 / -1; }
+.fee-payment-form .actions { margin: .9rem 0 0; }
 
 .notice-popup {
   display: flex;

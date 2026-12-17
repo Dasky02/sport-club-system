@@ -24,7 +24,7 @@ V tabulce zvolte **Upravit** u řádku, který chcete změnit. V bočním panelu
 
 Klikáním na záhlaví sloupce přepínáte mezi vzestupným řazením, sestupným řazením a původním pořadím záznamů. Velikost stránky a šipky pro listování jsou pod tabulkou.
 
-Pole **Hledat v tabulce** prochází všechny datové sloupce a všechny stránky. Slova se mohou najít v různých sloupcích stejného řádku. Pod tlačítkem **Filtry sloupců** můžete zadat část hodnoty do jednoho nebo více sloupců. Řádek musí vyhovět všem zadaným filtrům i hledání. Psát můžete i bez diakritiky.
+Pole **Hledat v tabulce** prochází všechny datové sloupce a všechny stránky. Slova se mohou najít v různých sloupcích stejného řádku. Filtr sloupce otevřete šipkou v jeho záhlaví. Zvýrazněná šipka označuje aktivní filtr. Řádek musí vyhovět všem zadaným filtrům i hledání. Psát můžete i bez diakritiky.
 
 Potvrzení o uložení se krátce zobrazí v pravém dolním rohu a samo zmizí. Po založení některých záznamů nabízí také odkaz na další krok. Chyby při ukládání se zobrazí nahoře uprostřed obrazovky. Hlášku můžete zavřít křížkem. Pole k opravě zůstanou označená a zadané hodnoty zůstanou v editoru.
 
@@ -202,7 +202,7 @@ Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu,
 ## Členské příspěvky
 
 1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. V bočním panelu vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu. V tabulce **Předpisy** můžete vyhledávat a řadit. Název, splatnost a částku změníte volbou **Upravit** u řádku.
-2. Po přijetí platby otevřete příspěvek a použijte **Zapsat úhradu**. Zadejte částku, datum přijetí a případně referenci dokladu. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
+2. Po přijetí platby otevřete příspěvek. V části **Nová úhrada** zadejte částku nebo použijte **Doplnit zůstatek**. Zkontrolujte datum přijetí, případně přidejte referenci dokladu a zvolte **Zapsat úhradu**. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
 3. V tabulce **Historie úhrad** zvolte u chybného zápisu **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
 4. Když se při zápisu platby přeruší spojení, formulář nejdřív ověří její stav. Pokud výsledek zůstane nejasný, použijte **Ověřit stav platby** nebo **Zopakovat stejný zápis**. Formulář při opakování zachová ID i údaje platby. Dokud je výsledek nejasný, tlačítko **Načíst aktuální stav** zůstane vypnuté. Pokud jste stránku zavřeli, před novým zápisem nejdřív zkontrolujte historii úhrad.
 

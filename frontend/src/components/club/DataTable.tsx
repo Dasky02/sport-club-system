@@ -6,6 +6,7 @@ import {
   type GridColDef, type GridPaginationModel, type GridRowProps, type GridValidRowModel,
 } from "@mui/x-data-grid";
 import { csCZ } from "@mui/x-data-grid/locales";
+import Popover from "@mui/material/Popover";
 import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { mapFieldErrors } from "@/api/errorMapper";
 import { ClubIcon } from "../ClubIcon";
@@ -90,7 +91,7 @@ export function DataTable<Row extends { id: string }>({
   title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
   const api = useGridApiRef();
-  const filtersId = useId();
+  const filterId = useId();
   const searchColumns = useMemo(() => columns.flatMap(({ id, label, value }) =>
     value ? [{ id, label, value }] : []), [columns]);
   const canBrowse = searchColumns.length > 0;
@@ -100,7 +101,7 @@ export function DataTable<Row extends { id: string }>({
   const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
   const [query, setQuery] = useState("");
   const [columnFilters, setColumnFilters] = useState<GridValues>({});
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterTarget, setFilterTarget] = useState<{ field: string; anchor: HTMLButtonElement } | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown; fields: Record<string, string> } | null>(null);
   const createId = create?.id;
@@ -142,6 +143,7 @@ export function DataTable<Row extends { id: string }>({
     const text = searchText(columnFilters[column.id] ?? "");
     return text ? [{ ...column, text }] : [];
   }), [columnFilters, searchColumns]);
+  const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
   const visibleRecords = useMemo(() => {
     if (!activeFilters.length && !searchTerms.length) return records;
     return records.filter(({ source }) => {
@@ -156,11 +158,35 @@ export function DataTable<Row extends { id: string }>({
     setPagination((current) => current.page === 0 ? current : { ...current, page: 0 });
   }
 
+  function changeColumnFilter(field: string, value: string) {
+    setColumnFilters((current) => ({ ...current, [field]: value }));
+    resetPage();
+  }
+
   const definitions = columns.map<GridColDef<RecordRow<Row>>>(({ id, label, value, sortValue = value, cell, minWidth, weight, align }, index) => {
     const column: GridColDef<RecordRow<Row>> = {
       field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: minWidth ?? 92,
       align, headerAlign: align,
       sortable: sortValue !== undefined, filterable: false, disableColumnMenu: true,
+      renderHeader: value ? () => {
+        const active = Boolean(searchText(columnFilters[id] ?? ""));
+        const open = id === openFilter?.id;
+        return <span className="table-column-heading">
+          <span className="MuiDataGrid-columnHeaderTitle" title={label}>{label}</span>
+          <button type="button" className="table-column-filter-trigger" data-active={active || undefined}
+            aria-label={`Filtrovat sloupec ${label}${active ? " (aktivní filtr)" : ""}`}
+            aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? filterId : undefined}
+            onClick={(event) => {
+              event.stopPropagation();
+              setFilterTarget({ field: id, anchor: event.currentTarget });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+            }}>
+            <ClubIcon name="chevronDown" />
+          </button>
+        </span>;
+      } : undefined,
       getSortComparator: sortValue && ((direction) => (_a, _b, first, second) => {
         const left = api.current?.getRow<RecordRow<Row>>(first.id)?.source;
         const right = api.current?.getRow<RecordRow<Row>>(second.id)?.source;
@@ -233,31 +259,11 @@ export function DataTable<Row extends { id: string }>({
           setQuery(value);
           resetPage();
         }} />}
-        {canSearch && <button className="button button-secondary button-small" type="button"
-          aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)}>
-          Filtry sloupců{activeFilters.length > 0 && ` (${activeFilters.length})`}
-        </button>}
         {toolbar}
         {create && <button className="button button-small" type="button"
           disabled={!canCreate || saving || panel !== null} onClick={begin}><ClubIcon name="plus" />{create.label}</button>}
       </div>}
     </header>}
-    {canSearch && <div id={filtersId} className="table-filters" hidden={!filtersOpen}>
-      <div className="table-filter-fields">
-        {searchColumns.map(({ id, label }) => <label key={id}>
-          <span>{label}</span>
-          <input type="search" value={columnFilters[id] ?? ""} onChange={(event) => {
-            const value = event.target.value;
-            setColumnFilters((current) => ({ ...current, [id]: value }));
-            resetPage();
-          }} />
-        </label>)}
-      </div>
-      {activeFilters.length > 0 && <button className="text-button" type="button" onClick={() => {
-        setColumnFilters({});
-        resetPage();
-      }}>Vymazat filtry sloupců</button>}
-    </div>}
     <DataGrid
       aria-label={title}
       apiRef={api}
@@ -282,6 +288,17 @@ export function DataTable<Row extends { id: string }>({
       localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText,
         noRowsLabel: records.length ? "Žádné záznamy neodpovídají hledání a filtrům." : empty }}
     />
+    <Popover open={Boolean(openFilter)} anchorEl={filterTarget?.anchor} onClose={() => setFilterTarget(null)}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      transformOrigin={{ vertical: "top", horizontal: "right" }} disableScrollLock
+      slotProps={{ paper: { id: filterId, className: "table-column-filter", role: "dialog",
+        "aria-label": openFilter ? `Filtr sloupce ${openFilter.label}` : undefined } }}>
+      {openFilter && <label>
+        <span>{openFilter.label}</span>
+        <input type="search" autoFocus placeholder="Obsahuje…" value={columnFilters[openFilter.id] ?? ""}
+          onChange={(event) => changeColumnFilter(openFilter.id, event.target.value)} />
+      </label>}
+    </Popover>
     {(create || detail || hasRowEditor) && <RecordDrawer title={panelTitle} open={panel !== null} onClose={closePanel}>
       {panel && (showForm ? (
         <form className="club-form" onSubmit={(event) => void submitRecord(event)} aria-busy={saving}>

@@ -55,7 +55,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await expect(page.getByRole("heading", { name: "Vlastní testovací příspěvek" })).toBeVisible();
   await memberPage.bringToFront();
   await memberPage.getByRole("link", { name: "Vlastní testovací příspěvek" }).click({ timeout: 20_000 });
-  await expect(memberPage.getByRole("region", { name: "Stav předpisu" })).toContainText(/Zůstatek 250,00/);
+  await expect(memberPage.getByRole("region", { name: "Stav předpisu" }).getByText("250,00 CZK", { exact: true }).first()).toBeVisible();
   await memberContext.close();
 
   await page.goto("/admin/fees");
@@ -116,7 +116,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await page.getByRole("dialog", { name: "Storno úhrady" }).getByLabel("Důvod storna", { exact: true }).fill("Chybná evidence");
   await page.getByRole("button", { name: "Potvrdit storno" }).click();
   await expect(page.getByRole("grid", { name: "Historie úhrad" }).getByRole("gridcell", { name: "Chybná evidence" })).toBeVisible();
-  await expect(balance.getByText(/Zůstatek 600,00/)).toBeVisible();
+  await expect(balance.getByText("600,00 CZK", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await mutate("/auth/logout", {}, 200);
@@ -124,7 +124,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await page.goto(`/my-children/${player.id}`);
   await page.getByRole("link", { name: "Příspěvky dítěte" }).click();
   await page.getByRole("link", { name: "Upravený příspěvek v tabulce" }).click();
-  await expect(page.getByText(/Zůstatek 600,00/)).toBeVisible();
+  await expect(balance.getByText("600,00 CZK", { exact: true })).toBeVisible();
   await expect(page.getByText(/Stornováno/)).toBeVisible();
   await expect(page.getByText("Chybná evidence", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Zapsat úhradu" })).toHaveCount(0);

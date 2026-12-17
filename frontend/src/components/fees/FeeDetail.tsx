@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { cancelFee, getFee, type FeeDetail as Detail, type FeePayment } from "@/api/fees";
 import { DataTable, type TableColumn } from "@/components/club/DataTable";
+import { ClubIcon } from "@/components/ClubIcon";
 import { RecordDrawer } from "@/components/club/RecordDrawer";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { FormError } from "@/components/club/Fields";
@@ -25,6 +26,7 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
   const [paymentUnresolved, setPaymentUnresolved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const canEdit = administrator && fee.status !== "CANCELLED";
+  const canRecord = canEdit && fee.status !== "PAID";
   const childFees = !administrator && childPlayerId ? `/my-children/${encodeURIComponent(childPlayerId)}/fees` : null;
   const money = (amount: string) => feeMoney(amount, fee.currency);
   const saved = (message: string) => { notify(message); reload(); };
@@ -56,37 +58,47 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
   }
 
   return <>
-    <div className="actions">
+    <div className="fee-detail-nav actions">
       <Link className="back-link" href={administrator ? "/admin/fees" : childFees ?? "/fees"}>
         {administrator ? "← Všechny předpisy" : childFees ? "← Zpět na příspěvky dítěte" : "← Moje příspěvky"}
       </Link>
       {!administrator && user?.role === "ADMIN" && <Link className="text-button" href={`/admin/fees/${fee.id}`}>Spravovat předpis</Link>}
-      {administrator && <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} onClick={reload}>Načíst aktuální stav</button>}
+      {administrator && <button className="text-button" type="button" disabled={paymentUnresolved} onClick={reload}>Načíst aktuální stav</button>}
     </div>
-    <h1>{fee.title}</h1>
-    <p>{fee.personName} · {fee.seasonName}</p>
-    <section className="detail-card" aria-label="Stav předpisu">
-      <h2>{feeStatus[fee.status]}</h2>
-      <p>Splatnost <time dateTime={fee.dueOn}>{feeDate(fee.dueOn)}</time></p>
-      <p>Předepsáno {money(fee.amount)} · Uhrazeno {money(fee.paidAmount)}</p>
-      <p><strong>Zůstatek {money(fee.balance)}</strong></p>
+    <header className="fee-detail-header">
+      <div>
+        <h1>{fee.title}</h1>
+        <p>{fee.personName} · {fee.seasonName}</p>
+      </div>
       {canEdit && <div className="actions">
-        <button className="button button-secondary" type="button" disabled={paymentUnresolved} aria-expanded={editing} onClick={() => setEditing((value) => !value)}>Upravit předpis</button>
-        {fee.status === "UNPAID" && <button className="button button-secondary" type="button" disabled={paymentUnresolved} aria-expanded={cancelling} onClick={() => setCancelling((value) => !value)}>Zrušit předpis</button>}
+        <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} aria-expanded={editing}
+          onClick={() => setEditing((value) => !value)}><ClubIcon name="pencil" /> Upravit předpis</button>
+        {fee.status === "UNPAID" && <button className="text-button" type="button" disabled={paymentUnresolved} aria-expanded={cancelling} onClick={() => setCancelling((value) => !value)}>Zrušit předpis</button>}
       </div>}
-      {cancelling && !paymentUnresolved && <div className="club-section">
-        <p>Zrušený předpis zůstane v historii a dál se nebude upomínat.</p>
-        <FormError error={error} />
-        <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>Potvrdit zrušení předpisu</button>
-      </div>}
-    </section>
+    </header>
+    {cancelling && !paymentUnresolved && <div className="club-section">
+      <p>Zrušený předpis zůstane v historii a dál se nebude upomínat.</p>
+      <FormError error={error} />
+      <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>Potvrdit zrušení předpisu</button>
+    </div>}
+    <div className="fee-payment-layout" data-can-record={canRecord || undefined}>
+      <section className="fee-payment-summary" aria-label="Stav předpisu">
+        <h2 className="fee-payment-status"><ClubIcon name="wallet" /> {feeStatus[fee.status]}</h2>
+        <dl>
+          <div className="fee-payment-balance"><dt>Zbývá uhradit</dt><dd>{money(fee.balance)}</dd></div>
+          <div><dt>Předepsáno</dt><dd>{money(fee.amount)}</dd></div>
+          <div><dt>Uhrazeno</dt><dd>{money(fee.paidAmount)}</dd></div>
+          <div><dt>Splatnost</dt><dd><time dateTime={fee.dueOn}>{feeDate(fee.dueOn)}</time></dd></div>
+        </dl>
+      </section>
+      {canRecord && <section className="fee-payment-entry" aria-labelledby="new-payment-title">
+        <h2 id="new-payment-title">Nová úhrada</h2>
+        <PaymentForm fee={fee} onSaved={() => saved("Úhrada byla zapsána.")} onUnresolvedChange={setPaymentUnresolved} />
+      </section>}
+    </div>
     <RecordDrawer title="Úprava předpisu" open={editing && !paymentUnresolved} onClose={() => setEditing(false)}>
       {editing && <FeeForm fee={fee} onSaved={() => { setEditing(false); saved("Předpis byl uložen."); }} />}
     </RecordDrawer>
-    {canEdit && fee.status !== "PAID" && <section className="club-section detail-card">
-      <h2>Nová úhrada</h2>
-      <PaymentForm fee={fee} onSaved={() => saved("Úhrada byla zapsána.")} onUnresolvedChange={setPaymentUnresolved} />
-    </section>}
     <section className="club-section">
       <DataTable title="Historie úhrad" rows={payments} columns={columns} empty="Zatím nebyla evidována žádná úhrada."
         actions={canEdit ? (payment, busy) => !payment.cancelledAt &&

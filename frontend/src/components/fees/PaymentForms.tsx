@@ -25,6 +25,7 @@ export function PaymentForm({ fee, onSaved, onUnresolvedChange }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [status, setStatus] = useState("");
+  const [amount, setAmount] = useState("");
 
   async function check(request: PaymentInput) {
     try {
@@ -83,13 +84,20 @@ export function PaymentForm({ fee, onSaved, onUnresolvedChange }: {
     void run(request);
   }
 
-  return <form className="club-form" onSubmit={submit}>
+  return <form className="club-form fee-payment-form" onSubmit={submit}>
     <FormError error={error} />
     {status && <p role="status">{status}</p>}
     <div className="form-grid">
-      <FormField name="amount" label="Částka úhrady" inputMode="decimal" pattern={moneyPattern} required disabled={busy || pending !== null} />
+      <div className="fee-payment-amount">
+        <FormField name="amount" label="Částka úhrady" inputMode="decimal" pattern={moneyPattern} required
+          value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || pending !== null} />
+        <button className="text-button" type="button" disabled={busy || pending !== null}
+          onClick={() => setAmount(fee.balance.replace(".", ","))}>Doplnit zůstatek</button>
+      </div>
       <FormField name="paidOn" label="Datum přijetí" type="date" defaultValue={clubToday()} max={clubToday()} required disabled={busy || pending !== null} />
-      <FormField name="reference" label="Reference platby" maxLength={160} disabled={busy || pending !== null} />
+      <div className="fee-payment-reference">
+        <FormField name="reference" label="Reference platby" maxLength={160} disabled={busy || pending !== null} />
+      </div>
     </div>
     <div className="actions">
       <button className="button" disabled={busy}>{pending ? "Zopakovat stejný zápis" : "Zapsat úhradu"}</button>
