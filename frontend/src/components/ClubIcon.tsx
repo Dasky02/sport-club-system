@@ -10,6 +10,7 @@ const paths = {
   field: "M2 5h20v14H2zM12 5v14M2 9h3v6H2m20-6h-3v6h3m-4-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "m6 6 12 12M18 6 6 18",
+  logout: "M10 17v3H4V4h6v3m5 1 4 4-4 4m4-4H8",
   check: "m5 12 4 4L19 6",
   error: "M12 8v4m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z",
   chevron: "m9 6 6 6-6 6",

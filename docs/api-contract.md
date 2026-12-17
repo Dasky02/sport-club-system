@@ -260,7 +260,7 @@ Rozhraní je vidět v detailu zápasu `/events/[eventId]` a ve Swaggeru. Identit
 
 | Metoda a podcesta | Vstup a účinek |
 | --- | --- |
-| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions}`. Stránka historie obsahuje jen konečné revize. |
+| GET | Výchozí stránka `page=0&size=20`. Vrací `{matchVersion,latestFinalRevisionId,canEdit,canAnnul,requiresCorrectionReason,format,draft,active,history,statisticOptions,attendanceIssues}`. Stránka historie obsahuje jen konečné revize. |
 | PUT `/draft` | `{matchVersion,supersedesRevisionId,correctionReason,result,statistics?}`. Vytvoří nebo přepíše jediný návrh a zachytí pravidla, podle kterých byl ověřen. |
 | POST `/{revisionId}/confirm` | `{matchVersion}`. Ověří pravidla a účast, potvrdí návrh a atomicky přepne aktivní výsledek. |
 | DELETE `/{revisionId}` | `{matchVersion}` v JSON těle. Zahodí návrh. Případný zámek ze starší potvrzené revize trvá. |
@@ -273,6 +273,8 @@ První úspěšné potvrzení uzamkne formát a případný ročník soutěže. 
 `result` obsahuje `decision`, `ending`, `homeScore`, `awayScore`, `shootoutWinnerHome` a pole `parts` s položkami `{phase,homeScore,awayScore}` v časovém pořadí. U úplného běžného výsledku bez částí pošlete skóre a při nájezdech i vítěze. Při rozpisu částí pošlete ukončení podle poslední fáze, výsledek i vítěze určí server. Kontumace přijímá jen rozhodnutí a prázdné části, skóre se převezme z pravidel. Revize vrací odvozený objekt `score`, části, pořadové číslo, stav, vazbu na předchozí revizi a časy.
 
 Čtení přebírá rozsah detailu akce. Návrh, editor, verzi zápasu a důvod historie vidí správce akce. API výsledku nevrací osobní údaje ze snímku účasti. Zápis provede ADMIN nebo trenér všech klubových týmů akce, po konci zveřejněného zápasu. Archivovanou historii může opravit jen ADMIN. Mutace vyžadují session a CSRF. Přístup vrací 401/403 nebo obecnou 404 pro zápas mimo rozsah. Neplatné skóre a důvod vracejí 400. Zastaralá verze vrací 409 `OPTIMISTIC_LOCK_CONFLICT`, nesprávný základ `RESULT_BASE_CONFLICT` a nezaznamenaná nebo neúplná účast `RESULT_ATTENDANCE_INCOMPLETE`.
+
+U editovatelného návrhu obsahuje `attendanceIssues` položky `{playerId,missingAttendance,missingPlayed,invalidMembership}`. Jména pocházejí z oprávněného detailu akce. Při souběžné změně potvrzení vrátí `RESULT_ATTENDANCE_INCOMPLETE` s konkrétními poli ve tvaru `participants.{playerId}.attendance`, `.played` nebo `.membership`.
 
 Jakmile potvrzení uspěje, zápas v nearchivované sezóně má stav `COMPLETED` a platný výsledek je ihned v tabulce a souhrnných statistikách. Potvrzení i anulování zvýší `resultsRevision` soutěžního ročníku jednou. Doplnění výsledku do starší již dokončené akce ani pozdější anulování její stav nemění.
 
@@ -310,7 +312,7 @@ Souhrn vrací `{played,teamTotals,values,seasons}`. `teamTotals` obsahuje u tým
 
 ## P7 — příspěvky, platby a výzvy
 
-STANDARD `/fees` používá `GET /me/fees`. Rodičovské `GET /me/children/{playerId}/fees` vyžaduje schválenou vazbu. ADMIN používá `GET /fees`. Všechny tři seznamy vrací `{assessments,totals}` se stránkovanými předpisy a součty všech nezrušených předpisů v odpovídajícím rozsahu, po jednotlivých měnách. `GET /fees/{id}` vrací `{assessment,payments}` a `GET /payments/{id}` jednotlivou platbu. Přístup k detailu má správce, vlastník a schválený zástupce. Reference platby, důvod storna a ID aktérů dostává jen správce. CHILD má zakázané celé finanční API.
+STANDARD `/fees` používá `GET /me/fees`. Rodičovské `GET /me/children/{playerId}/fees` vyžaduje schválenou vazbu. ADMIN používá `GET /fees`. Všechny tři seznamy vrací `{assessments,totals}` se stránkovanými předpisy a součty všech nezrušených předpisů v odpovídajícím rozsahu, po jednotlivých měnách. `GET /fees/{id}` vrací `{assessment,payments,childPlayerId}` a `GET /payments/{id}` jednotlivou platbu. Přístup k detailu má správce, vlastník a schválený zástupce. `childPlayerId` určuje návrat do přehledu dítěte jen při aktuální schválené vazbě k osobě předpisu. U vlastního předpisu má hodnotu `null`. Reference platby, důvod storna a ID aktérů dostává jen správce. CHILD má zakázané celé finanční API.
 
 ADMIN `POST /fees` přijímá `{personId,seasonId,title,amount,currency,dueOn}` a vrací předpis s 201. `PUT /fees/{id}` přijímá `{assessment,assessmentVersion}`, kde `assessment` má stejná pole jako vytvoření. `POST /fees/{id}/cancel` přijímá `{assessmentVersion}`. Obě operace vrací změněný předpis. Částky mají tvar desetinného řetězce s nejvýše dvanácti číslicemi před tečkou a dvěma za ní. Verze předpisu je řetězec, který klient vrací jako `assessmentVersion` při změně. Stavy jsou `UNPAID`, `PARTIALLY_PAID`, `PAID` a `CANCELLED`. Zrušený předpis má nulový zůstatek.
 

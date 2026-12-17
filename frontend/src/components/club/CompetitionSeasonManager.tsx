@@ -9,7 +9,7 @@ import { allPages, getTeamSeasons } from "@/api/teams";
 import { AccessGate } from "../AccessGate";
 import { useSaveNotice } from "../SaveNotice";
 import { competitionFieldErrors } from "./CompetitionsManager";
-import { CompetitionConfigurationFields, configurationFromForm } from "./CompetitionConfigurationFields";
+import { CompetitionConfigurationFields, CompetitionRulesOverview, configurationFromForm } from "./CompetitionConfigurationFields";
 import { FormError, SelectField } from "./Fields";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable } from "./DataTable";
@@ -59,10 +59,16 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
       reload();
     } catch (caught) { setError(caught); } finally { submitting.current = false; setPending(false); }
   };
-  return <><AdminPageHeader title={`${season.competitionName} · ${season.seasonName}`} /><p className="lead">{season.sportName} · {season.matchFormatName}</p>
-    <Link className="back-link" href={`/competitions/${season.id}`}>Zobrazit soutěžní pořadí</Link>
-    {locked && <p className="message">{season.archived ? "Sezóna je archivovaná." : "Ročník má historicky použitá pravidla."} Pravidla a přihlášky jsou pouze ke čtení.</p>}
-    <section className="detail-card"><h2>Pravidla ročníku</h2>
+  return <div className="club-stack">
+    <AdminPageHeader title={season.competitionName} subtitle={`${season.seasonName} · ${season.sportName} · ${season.matchFormatName}`}
+      action={<Link className="button button-secondary" href={`/competitions/${season.id}`}>Soutěžní pořadí</Link>} />
+    {locked && <p className="season-lock-note">{season.archived ? "Archivovaná sezóna" : "Pravidla ročníku už byla použita"} · Pravidla a přihlášky jsou jen ke čtení.</p>}
+    <section className="list-panel">
+      <header className="panel-heading">
+        <h2>Pravidla ročníku</h2>
+        {!locked && !editing && <button className="button button-secondary button-small" disabled={pending}
+          onClick={() => { setEditing(true); setError(null); }}>Upravit pravidla</button>}
+      </header>
       {editing ? <form className="club-form" aria-label="Upravit pravidla ročníku" onSubmit={save} aria-busy={pending}>
         <ResourceView resource={formats.resource} reload={formats.reload}>{available => (
           <SelectField name="matchFormatId" label="Formát zápasu" defaultValue={season.matchFormatId}
@@ -75,9 +81,9 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
         )}</ResourceView>
         <CompetitionConfigurationFields initial={configuration} disabled={pending || locked} errors={errors} />
         <FormError error={error} fieldErrors={errors} /><div className="actions"><button className="button" disabled={pending || locked}>{pending ? "Ukládám…" : "Uložit pravidla ročníku"}</button><button type="button" className="text-button" disabled={pending} onClick={() => { setEditing(false); setError(null); }}>Zrušit úpravy</button></div><ReloadConflict error={error} reload={reload} />
-      </form> : <><details><summary>Zobrazit pravidla ročníku</summary><CompetitionConfigurationFields initial={configuration} disabled /></details>{!locked && <button className="button button-secondary" disabled={pending} onClick={() => { setEditing(true); setError(null); }}>Upravit pravidla ročníku</button>}</>}
+      </form> : <CompetitionRulesOverview configuration={configuration} />}
     </section>
-    <div className="section-space">
+    <div>
       {!editing && <><FormError error={error} fieldErrors={errors} /><ReloadConflict error={error} reload={reload} /></>}
       {!locked && candidates.resource.state === "error" && <ResourceView {...candidates}>{() => null}</ResourceView>}
       <ResourceView {...entries}>{(rows) => {
@@ -91,7 +97,7 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
           ]}
           actions={locked ? undefined : (entry, busy) => <button className="button button-secondary button-small"
             disabled={pending || editing || busy} onClick={() => void entryMutation(entry.teamSeasonId, true)}>Odebrat přihlášku</button>}
-          detail={{ render: (_entry, close) => <form className="club-form" aria-label="Přihlásit tým"
+          detail={{ render: (_entry, close) => <form className="club-form" aria-label="Přihlásit tým" aria-busy={pending}
             onSubmit={(event) => { event.preventDefault(); void entryMutation(String(new FormData(event.currentTarget).get("teamSeasonId")), false); }}>
             <SelectField name="teamSeasonId" label="Tým do soutěže" required defaultValue="" disabled={pending || editing} error={errors.teamSeasonId}>
               <option value="" disabled>Vyberte sezónní tým</option>
@@ -106,7 +112,8 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
       }}</ResourceView>
       {!locked && candidates.resource.state === "ready" && !candidates.resource.data.length &&
         <p className="subtle section-space"><Link href="/admin/teams#zaradit-tym">Zařaďte tým tohoto sportu do stejné sezóny</Link>.</p>}
-    </div></>;
+    </div>
+  </div>;
 }
 function Content({ id }: { id: string }) {
   const load = useCallback(() => getCompetitionSeason(id), [id]); const detail = useResource(load, null, true);

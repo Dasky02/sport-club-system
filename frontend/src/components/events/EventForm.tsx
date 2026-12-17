@@ -25,8 +25,10 @@ export function eventError(error: unknown) {
 
 const fields = ["schedule.title", "schedule.description", "schedule.startsAt", "schedule.endsAt", "schedule.location", "schedule.availabilityDeadline", "match.matchFormatId"];
 
-export function EventForm({ options, event, draftMatch, onSaved, initialTeamId }: {
+export function EventForm({ options, event, draftMatch, onSaved, onCancel, initialTeamId, returnQuery = "" }: {
   options?: EventOptions; event?: ClubEvent; draftMatch?: Match; onSaved?: () => void; initialTeamId?: string;
+  onCancel?: () => void;
+  returnQuery?: string;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -110,14 +112,14 @@ export function EventForm({ options, event, draftMatch, onSaved, initialTeamId }
         const result = await createEvent({ seasonId: season, type, schedule,
           teamSeasonIds: isMatch ? [homeTeam, awayTeam].flatMap((team) => team?.clubTeam ? [team.id] : []) : teams,
           match: isMatch ? { competitionSeasonId: competition || null, matchFormatId: selectedFormat, homeTeamSeasonId: home, awayTeamSeasonId: away } : null });
-        router.push(`/events/${result.event.id}`);
+        router.push(`/events/${result.event.id}${returnQuery}`);
       }
     } catch (failure) {
       reportError(eventError(failure));
       setInvalid(mapFieldErrors(failure, fields));
     } finally { setBusy(false); }
   };
-  return <form className="club-form" onSubmit={submit} aria-busy={busy}>
+  return <form className="club-form event-editor" onSubmit={submit} aria-busy={busy}>
     {error && <ErrorNotice message={error.message} occurrence={error} />}
     <fieldset disabled={busy} className="event-fieldset">
       {(!event || draftMatch) && <section className="event-form-section">
@@ -162,40 +164,42 @@ export function EventForm({ options, event, draftMatch, onSaved, initialTeamId }
         </>}
       </section>}
       <section className="event-form-section">
-        <h2>Údaje o akci</h2>
         <FormField name="title" label="Název" required maxLength={160} defaultValue={previous?.title} error={invalid["schedule.title"]} />
         <FormField name="location" label="Místo" maxLength={200} defaultValue={previous?.location ?? ""} error={invalid["schedule.location"]} />
         <label className="field">Popis<textarea name="description" rows={3} maxLength={4000} defaultValue={previous?.description ?? ""} aria-invalid={!!invalid["schedule.description"]} /></label>
       </section>
-      <section className="event-form-section">
-        <h2>Termín</h2>
-        <p className="field-hint">Časy zadávejte v českém místním čase.</p>
+      <fieldset className="event-editor-dates">
+        <legend>Termín</legend>
+        <p className="field-hint">Místní čas v Česku</p>
         <div className="form-grid">
           <FormField name="startsAt" label="Začátek" type="datetime-local" min={selectedSeason && `${selectedSeason.startsOn}T00:00`} max={selectedSeason && `${selectedSeason.endsOn}T00:00`} required defaultValue={inputTime("startsAt")} error={invalid["schedule.startsAt"]} />
           <FormField name="endsAt" label="Konec" type="datetime-local" min={selectedSeason && `${selectedSeason.startsOn}T00:00`} max={selectedSeason && `${selectedSeason.endsOn}T00:00`} required defaultValue={inputTime("endsAt")} error={invalid["schedule.endsAt"]} />
         </div>
-        <FormField name="availabilityDeadline" label="Uzávěrka dostupnosti" type="datetime-local" defaultValue={inputTime("availabilityDeadline")} error={invalid["schedule.availabilityDeadline"]} />
-      </section>
-      <button className="button" type="submit" disabled={(!event || !!draftMatch) && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>
+        <div className="event-editor-deadline"><FormField name="availabilityDeadline" label="Uzávěrka dostupnosti" type="datetime-local" help="Pokud pole necháte prázdné, dostupnost se uzavře při začátku akce." defaultValue={inputTime("availabilityDeadline")} error={invalid["schedule.availabilityDeadline"]} /></div>
+      </fieldset>
+      <div className="actions">
+        <button className="button" type="submit" disabled={(!event || !!draftMatch) && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>
+        {onCancel && <button className="button button-secondary" type="button" onClick={onCancel}>Zrušit</button>}
+      </div>
     </fieldset>
   </form>;
 }
 
-export function DraftMatchForm({ event, match, onSaved }: { event: ClubEvent; match: Match; onSaved: () => void }) {
+export function DraftMatchForm({ event, match, onSaved, onCancel }: { event: ClubEvent; match: Match; onSaved: () => void; onCancel?: () => void }) {
   const { user } = useAuth();
   const options = useResource(getEventOptions, user?.id);
-  return <ResourceView {...options}>{(data) => <EventForm event={event} draftMatch={match} options={data} onSaved={onSaved} />}</ResourceView>;
+  return <ResourceView {...options}>{(data) => <EventForm event={event} draftMatch={match} options={data} onSaved={onSaved} onCancel={onCancel} />}</ResourceView>;
 }
 
-export function NewEvent({ initialTeamId }: { initialTeamId?: string }) {
+export function NewEvent({ initialTeamId, returnQuery }: { initialTeamId?: string; returnQuery: string }) {
   const { user } = useAuth();
   const options = useResource(getEventOptions, user?.id);
   return <section className="club-page event-page">
-    <Link className="back-link" href="/calendar">← Kalendář</Link>
+    <Link className="back-link" href={`/calendar${returnQuery}`}>← Kalendář</Link>
     <h1>Nová akce</h1>
     <div className="detail-card">
       <ResourceView {...options}>{(data) => data.seasons.length
-        ? <EventForm key={initialTeamId} initialTeamId={initialTeamId} options={data} />
+        ? <EventForm key={initialTeamId} initialTeamId={initialTeamId} options={data} returnQuery={returnQuery} />
         : <div className="event-prerequisite">
           <p>{user?.role === "ADMIN" ? "K naplánování akce potřebujete otevřenou sezónu a tým zařazený v této sezóně." : "K založení akce potřebujete trenérské přiřazení v sezóně."}</p>
           {user?.role === "ADMIN" && <Link href="/admin/seasons#nova-sezona">Založit sezónu</Link>}

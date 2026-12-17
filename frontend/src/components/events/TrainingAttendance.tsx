@@ -1,8 +1,6 @@
 "use client";
 
-import { PieChart } from "@mui/x-charts/PieChart";
 import type { Attendance, Availability, Participant } from "@/api/events";
-import { EmptyState } from "../club/Resource";
 
 const replies: { id: Availability | "none"; label: string; color: string }[] = [
   { id: "AVAILABLE", label: "Přijdou", color: "#21694f" },
@@ -26,20 +24,14 @@ export function TrainingAttendance({ participants, started }: { participants: Pa
     const key = (started ? participant.attendance : participant.availability) ?? "none";
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  if (!counts.size) return <EmptyState>Trénink zatím nemá žádné účastníky.</EmptyState>;
+  if (!counts.size) return <p className="subtle training-empty">Trénink zatím nemá žádné účastníky.</p>;
 
   const items = (started ? attendance : replies).map((item) => ({ ...item, value: counts.get(item.id) ?? 0 }));
   const label = started ? "Evidovaná docházka" : "Odpovědi na trénink";
-  return <div className="training-overview">
-    <figure className="training-chart" aria-label={label}>
-      <PieChart height={182} hideLegend skipAnimation
-        series={[{ data: items.filter((item) => item.value > 0), innerRadius: 52, outerRadius: 80, paddingAngle: 2, cornerRadius: 3 }]} />
-    </figure>
-    <dl className="training-chart-legend" aria-label={label}>
-      {items.map(({ id, color, label: caption, value }) => <div key={id}>
-        <dt><span style={{ backgroundColor: color }} aria-hidden="true" />{caption}</dt>
-        <dd>{value}</dd>
-      </div>)}
-    </dl>
-  </div>;
+  return <dl className="training-counts" aria-label={label}>
+    {items.map(({ id, color, label: caption, value }) => <div key={id}>
+      <dt><span style={{ backgroundColor: color }} aria-hidden="true" />{caption}</dt>
+      <dd>{value}</dd>
+    </div>)}
+  </dl>;
 }

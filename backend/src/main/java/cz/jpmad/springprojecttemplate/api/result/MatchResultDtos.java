@@ -77,6 +77,8 @@ public final class MatchResultDtos {
             String correctionReason,
             List<StatisticDtos.Recorded> statistics) {}
 
+    public record AttendanceIssue(UUID playerId, boolean missingAttendance, boolean missingPlayed, boolean invalidMembership) {}
+
     public record ResultHistory(
             String matchVersion,
             UUID latestFinalRevisionId,
@@ -87,5 +89,6 @@ public final class MatchResultDtos {
             Revision draft,
             Revision active,
             Page<Revision> history,
-            StatisticDtos.DraftOptions statisticOptions) {}
+            StatisticDtos.DraftOptions statisticOptions,
+            List<AttendanceIssue> attendanceIssues) {}
 }

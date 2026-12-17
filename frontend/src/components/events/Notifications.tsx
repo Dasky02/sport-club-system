@@ -18,7 +18,9 @@ export function Notifications() {
     return { items, unread };
   }, [page]);
   const inbox = useResource(list, user?.id, true);
-  useInboxRefresh(() => { if (!pending) inbox.reload(); });
+  useInboxRefresh(() => {
+    if (!pending && inbox.resource.state === "ready" && !inbox.resource.refreshing) inbox.reload();
+  });
   const read = async (id: string) => {
     setPending(id); setError("");
     try {
@@ -39,9 +41,11 @@ export function Notifications() {
     <h1>Oznámení</h1>
     {error && <p className="message message-error" role="alert">{error}</p>}
     <ResourceView {...inbox}>{({ items, unread }) => <>
-      <p role="status">Nepřečtená oznámení: {unread}</p>
-      {unread > 0 && <button className="button button-secondary button-small" disabled={pending !== null}
-        onClick={() => void read("all")}>{pending === "all" ? "Ukládám…" : "Označit vše jako přečtené"}</button>}
+      <div className="notice-toolbar">
+        <p role="status" className="subtle">Nepřečtená oznámení: {unread}</p>
+        {unread > 0 && <button className="text-button" type="button" disabled={pending !== null}
+          onClick={() => void read("all")}>{pending === "all" ? "Ukládám…" : "Označit vše jako přečtené"}</button>}
+      </div>
       <NoticeList notices={items.items} admin={user?.role === "ADMIN"} markRead={(id) => void read(id)} pending={pending} />
       {items.totalPages > 1 && <Pagination page={page} result={items} changePage={setPage} />}
     </>}</ResourceView>

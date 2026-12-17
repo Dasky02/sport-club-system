@@ -151,7 +151,7 @@ function PlayersContent() {
     if (player.personId === user?.personId) void refreshUser();
   };
   return <section className="club-page">
-    <AdminPageHeader title="Správa hráčů a osob" />
+    <AdminPageHeader title="Hráči a osoby" />
     <RecordDrawer title={assigning ? `Přiřadit do týmu · ${fullName(assigning)}` : "Přiřadit do týmu"}
       open={Boolean(canAssign && assigning)} onClose={() => setAssigning(null)}>
       {assigning && <PlayerTeamPicker key={assigning.id} player={assigning} />}
@@ -161,6 +161,7 @@ function PlayersContent() {
         create={{ id: "novy-hrac", label: "Přidat hráče" }}
         columns={personColumns()}
         edit={{ save }}
+        actionWidth={225}
         actions={(player, busy) => <div className="data-actions">
           <Link className="text-button" aria-label="Profil a členství" href={`/players/${player.id}`}>Profil</Link>
           <Link className="text-button" aria-label="Rodiče a zástupci" href={`/admin/players/${player.id}/guardians`}>Zástupci</Link>

@@ -10,6 +10,7 @@ import { DataTable, GridValidationError, type GridValues, type TableColumn } fro
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { useSaveNotice } from "@/components/SaveNotice";
 import { useAuth } from "@/context/AuthContext";
+import { useInboxRefresh } from "../useInboxRefresh";
 import { FeeForm, moneyPattern, readAmount } from "./FeeForm";
 
 export const feeStatus: Record<FeeStatus, string> = {
@@ -44,10 +45,13 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
     return { rows, totals: first.totals };
   }, [administrator, playerId]);
   const overview = useResource(load, user?.id, true);
+  useInboxRefresh(() => {
+    if (!administrator && overview.resource.state === "ready" && !overview.resource.refreshing) overview.reload();
+  });
   const base = administrator ? "/admin/fees" : "/fees";
   const canEdit = (fee: FeeAssessment | null) => !!fee && fee.status !== "CANCELLED";
   const columns: TableColumn<FeeAssessment>[] = [
-    { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 170,
+    { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 215, weight: 2.4,
       cell: (fee) => administrator ? <span className="fee-title-cell">
         {fee.title}
         <Link className="fee-detail-link" aria-label={`Detail předpisu ${fee.title}`} href={`${base}/${fee.id}`} title="Detail předpisu">
@@ -57,14 +61,14 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
       edit: { label: "Název předpisu", initial: (fee) => fee?.title ?? "", maxLength: 160, when: canEdit } },
     { id: "person", label: "Osoba", value: (fee) => fee.personName, minWidth: 135 },
     { id: "season", label: "Sezóna", value: (fee) => fee.seasonName, minWidth: 120 },
-    { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: 135,
+    { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: administrator ? 160 : 111,
       edit: { label: "Splatnost", initial: (fee) => fee?.dueOn ?? "", type: "date", when: canEdit } },
-    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), minWidth: 125,
-      edit: { label: "Částka předpisu", initial: (fee) => fee?.amount ?? "", maxLength: 15, when: canEdit } },
-    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), minWidth: 125 },
-    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), minWidth: 125 },
-    { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 150,
-      cell: (fee) => <span className={fee.status === "PAID" ? "pill" : "pill pill-inactive"}>{feeStatus[fee.status]}</span> },
+    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 116,
+      edit: { label: "Částka předpisu", initial: (fee) => fee?.amount ?? "", maxLength: 15, inputMode: "decimal", when: canEdit } },
+    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 116 },
+    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 116 },
+    { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 176,
+      cell: (fee) => <span className="fee-status" data-status={fee.status}>{feeStatus[fee.status]}</span> },
   ];
   async function save(values: GridValues, fee: FeeAssessment | null) {
     if (!fee) return;
@@ -85,13 +89,12 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
     {administrator ? <AdminPageHeader title="Členské příspěvky" /> : <h1>{playerId ? "Příspěvky dítěte" : "Moje příspěvky"}</h1>}
     {playerId && <Link className="text-button" href={`/my-children/${playerId}`}>Zpět na profil dítěte</Link>}
     <ResourceView {...overview}>{({ rows, totals }) => <div className="club-stack">
-      {totals.length > 0 && <section aria-label="Součty příspěvků">
-        <h2>Součty podle měny</h2>
-        <div className="club-cards">{totals.map((total) => <article className="detail-card" key={total.currency}>
-          <h3>{total.currency}</h3>
-          <p>Předepsáno {feeMoney(total.amount, total.currency)} · Uhrazeno {feeMoney(total.paidAmount, total.currency)}</p>
-          <p><strong>Zbývá {feeMoney(total.balance, total.currency)}</strong></p>
-        </article>)}</div>
+      {totals.length > 0 && <section className="fee-summary" aria-label="Součty příspěvků">
+        {totals.map((total) => <dl className="fee-totals" key={total.currency} aria-label={total.currency}>
+          <div><dt>Předepsáno</dt><dd>{feeMoney(total.amount, total.currency)}</dd></div>
+          <div><dt>Uhrazeno</dt><dd>{feeMoney(total.paidAmount, total.currency)}</dd></div>
+          <div className="fee-balance"><dt>Zbývá uhradit</dt><dd>{feeMoney(total.balance, total.currency)}</dd></div>
+        </dl>)}
       </section>}
       <DataTable title="Předpisy" rows={rows} columns={columns} empty="Žádné předpisy k zobrazení."
         create={administrator ? { id: "novy-predpis", label: "Nový předpis" } : undefined}

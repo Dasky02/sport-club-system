@@ -9,8 +9,8 @@ import { getUnreadCount } from "@/api/events";
 import { useResource } from "./club/Resource";
 import { LogoutButton } from "./LogoutButton";
 import { useInboxRefresh } from "./useInboxRefresh";
-import { AdminNav } from "./club/AdminNav";
 import { ClubIcon, type ClubIconName } from "./ClubIcon";
+import { AdminNav } from "./club/AdminNav";
 
 type NavItem = { href: string; label: string; icon: ClubIconName; related?: string };
 
@@ -29,15 +29,16 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
   const complete = user?.profileState === "COMPLETE";
   const capabilities = context?.capabilities ?? [];
   const items: NavItem[] = [{ href: "/dashboard", label: "Přehled", icon: "home" }];
+  const inbox: NavItem[] = [];
 
   if (complete) {
-    items.push(
-      { href: "/calendar", label: "Kalendář", icon: "calendar", related: "/events/" },
+    items.push({ href: "/calendar", label: "Kalendář", icon: "calendar", related: "/events/" });
+    inbox.push(
       { href: "/notifications", label: "Oznámení", icon: "bell" },
       { href: "/messages", label: "Zprávy", icon: "chat", related: "/messages/" },
     );
     if (context?.teamContexts.length || capabilities.includes("MANAGE_TEAMS")) {
-      items.push({ href: "/teams", label: "Týmy", icon: "team" });
+      items.push({ href: "/teams", label: "Týmy", icon: "team", related: "/players/" });
     }
     if (user.accountType === "STANDARD") {
       items.push({ href: "/fees", label: "Příspěvky", icon: "wallet" });
@@ -49,7 +50,18 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
       items.push({ href: "/admin", label: "Administrace", icon: "settings" });
     }
   }
-  items.push({ href: "/help", label: "Nápověda", icon: "help" });
+  const playerHref = complete && context?.ownPlayerId ? `/players/${encodeURIComponent(context.ownPlayerId)}` : undefined;
+  const inAdministration = complete && capabilities.includes("MANAGE_CLUB") && pathname.startsWith("/admin/");
+
+  function navLink({ href, label, icon, related }: NavItem) {
+    const active = pathname === href || pathname.startsWith(href + "/") ||
+      (related && pathname.startsWith(related) && pathname !== playerHref);
+    return <Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined}>
+      <ClubIcon name={icon} /> <span>{label}</span>
+      {href === "/messages" && <InboxBadge inbox="messages" />}
+      {href === "/notifications" && <InboxBadge inbox="notifications" />}
+    </Link>;
+  }
 
   return (
     <header className="site-header site-header--app" onKeyDown={(event) => {
@@ -60,32 +72,29 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
     }}>
       <div className="site-header-bar">
         <Brand href="/dashboard" />
-        <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="workspace-navigation"
-          onClick={() => setOpen((value) => !value)}>
-          <ClubIcon name={open ? "close" : "menu"} /> Menu
-        </button>
+        <div className="workspace-mobile-actions">
+          <LogoutButton />
+          <button ref={toggle} type="button" className="menu-toggle" aria-label="Menu" aria-expanded={open} aria-controls="workspace-navigation"
+            onClick={() => setOpen((value) => !value)}>
+            <ClubIcon name={open ? "close" : "menu"} />
+          </button>
+        </div>
       </div>
       <div className="workspace-navigation" id="workspace-navigation" data-open={open}>
-        <nav aria-label="Hlavní navigace" className="workspace-links">
-          {items.map(({ href, label, icon, related }) => {
-            const active = pathname === href || pathname.startsWith(href + "/") || (related && pathname.startsWith(related));
-            return <Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined}>
-              <ClubIcon name={icon} /> {label}
-              {href === "/messages" && <InboxBadge inbox="messages" />}
-              {href === "/notifications" && <InboxBadge inbox="notifications" />}
-            </Link>;
-          })}
-        </nav>
-        {complete && pathname.startsWith("/admin") && <AdminNav />}
+        {inAdministration ? <AdminNav /> : <nav aria-label="Hlavní navigace" className="workspace-links">
+          <div className="workspace-link-group">{items.map(navLink)}</div>
+          {inbox.length > 0 && <div className="workspace-link-group workspace-inbox">{inbox.map(navLink)}</div>}
+        </nav>}
         <nav className="workspace-account" aria-label="Účet">
-          {complete && context?.ownPlayerId && <Link href={`/players/${encodeURIComponent(context.ownPlayerId)}`}>
-            <ClubIcon name="field" /> Profil a členství
-          </Link>}
-          <Link href="/profile" aria-label="Osobní údaje" aria-current={pathname === "/profile" ? "page" : undefined}>
-            <ClubIcon name="person" />
-            <span>{user?.username}<small>Osobní údaje</small></span>
-          </Link>
-          <LogoutButton />
+          {navLink({ href: "/help", label: "Nápověda", icon: "help" })}
+          {playerHref && navLink({ href: playerHref, label: "Profil a členství", icon: "field" })}
+          <div className="workspace-account-row">
+            <Link href="/profile" className="workspace-user" aria-current={pathname === "/profile" ? "page" : undefined}>
+              <ClubIcon name="person" />
+              <span><strong>{user?.username}</strong><small>Osobní údaje</small></span>
+            </Link>
+            <div className="workspace-desktop-logout"><LogoutButton /></div>
+          </div>
         </nav>
       </div>
     </header>

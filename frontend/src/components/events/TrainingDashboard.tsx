@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getEvent, getEvents } from "@/api/events";
 import { allPages } from "@/api/teams";
-import { EmptyState, ResourceView, useResource } from "../club/Resource";
+import { ResourceView, useResource } from "../club/Resource";
 import { displayDateTime } from "./clubTime";
 import { TrainingAttendance } from "./TrainingAttendance";
 
@@ -22,11 +22,8 @@ function TrainingSummary({ id, scope }: { id: string; scope: unknown }) {
   const summary = useResource(load, scope);
   return <ResourceView {...summary}>{({ event, participants }) => (
     event.canManage && event.status === "PUBLISHED"
-      ? <>
-        <TrainingAttendance participants={participants} started={false} />
-        <Link className="text-button training-detail-link" href={`/events/${event.id}`}>Detail tréninku →</Link>
-      </>
-      : <EmptyState>Přehled tohoto tréninku už není dostupný.</EmptyState>
+      ? <TrainingAttendance participants={participants} started={false} />
+      : <p className="subtle">Přehled tohoto tréninku už není dostupný.</p>
   )}</ResourceView>;
 }
 
@@ -36,10 +33,10 @@ export function TrainingDashboard({ scope, admin }: { scope: unknown; admin: boo
   return <ResourceView {...list}>{(events) => {
     if (!admin && !events.length) return null;
     const current = events.find((event) => event.id === selected) ?? events[0];
-    return <section className="detail-card training-dashboard" aria-labelledby="training-dashboard-title">
+    return <section className="training-dashboard" aria-labelledby="training-dashboard-title">
       <h2 id="training-dashboard-title">Účast na tréninku</h2>
       {current ? <>
-        <label className="field training-select">Nejbližší tréninky
+        <label className="field training-select">Trénink
           <select value={current.id} onChange={(event) => setSelected(event.target.value)}>
             {events.map(({ id, schedule }) => <option value={id} key={id}>
               {displayDateTime(schedule.startsAt)} · {schedule.title}
@@ -47,7 +44,8 @@ export function TrainingDashboard({ scope, admin }: { scope: unknown; admin: boo
           </select>
         </label>
         <TrainingSummary id={current.id} scope={scope} />
-      </> : <EmptyState>V příštích 30 dnech nemáte žádné zveřejněné tréninky ke správě.</EmptyState>}
+        <Link className="text-button training-detail" href={`/events/${current.id}`}>Detail tréninku</Link>
+      </> : <p className="subtle">V příštích 30 dnech nemáte žádné zveřejněné tréninky ke správě.</p>}
     </section>;
   }}</ResourceView>;
 }

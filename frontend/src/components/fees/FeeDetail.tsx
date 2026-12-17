@@ -15,7 +15,7 @@ import { FeeForm } from "./FeeForm";
 import { CancelPaymentForm, PaymentForm } from "./PaymentForms";
 
 function FeeContent({ detail, administrator, reload }: { detail: Detail; administrator: boolean; reload: () => void }) {
-  const { assessment: fee, payments } = detail;
+  const { assessment: fee, payments, childPlayerId } = detail;
   const { user } = useAuth();
   const notify = useSaveNotice();
   const [editing, setEditing] = useState(false);
@@ -25,6 +25,7 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
   const [paymentUnresolved, setPaymentUnresolved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const canEdit = administrator && fee.status !== "CANCELLED";
+  const childFees = !administrator && childPlayerId ? `/my-children/${encodeURIComponent(childPlayerId)}/fees` : null;
   const money = (amount: string) => feeMoney(amount, fee.currency);
   const saved = (message: string) => { notify(message); reload(); };
   const columns: TableColumn<FeePayment>[] = [
@@ -54,7 +55,9 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
 
   return <>
     <div className="actions">
-      <Link className="text-button" href={administrator ? "/admin/fees" : "/fees"}>{administrator ? "Všechny předpisy" : "Moje příspěvky"}</Link>
+      <Link className="back-link" href={administrator ? "/admin/fees" : childFees ?? "/fees"}>
+        {administrator ? "← Všechny předpisy" : childFees ? "← Zpět na příspěvky dítěte" : "← Moje příspěvky"}
+      </Link>
       {!administrator && user?.role === "ADMIN" && <Link className="text-button" href={`/admin/fees/${fee.id}`}>Spravovat předpis</Link>}
       {administrator && <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} onClick={reload}>Načíst aktuální stav</button>}
     </div>

@@ -5,6 +5,23 @@ import { expect, test } from "@playwright/test";
 const appVersion = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
+test("přihlašovací formuláře bez JavaScriptu neodesílají hesla a přihlášení má odkaz na obnovu", async ({ browser, baseURL, page }) => {
+  const anonymous = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const staticPage = await anonymous.newPage();
+    for (const route of ["/login", "/register"]) {
+      await staticPage.goto(route);
+      await expect(staticPage.locator("form")).toHaveAttribute("method", "post");
+      await expect(staticPage.getByLabel("Heslo", { exact: true })).toBeDisabled();
+      await expect(staticPage.locator("button[type=submit]")).toBeDisabled();
+    }
+  } finally { await anonymous.close(); }
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Zapomněli jste heslo?" }).click();
+  await expect(page).toHaveURL(/\/help\/obnova-hesla$/);
+  await expect(page.getByRole("article", { name: "Zapomenuté heslo" })).toContainText("Kontaktujte správce svého klubu");
+});
+
 test("reálné API, registrace, login, session refresh a logout", async ({ page }, testInfo) => {
   const username = "e2e-" + randomUUID();
   const password = "E2e-test-password-2026";

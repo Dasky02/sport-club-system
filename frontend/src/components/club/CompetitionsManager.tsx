@@ -53,7 +53,7 @@ function NewSeasonForm({ options, close }: { options: Options; close: () => void
       router.push(`/admin/competitions/${encodeURIComponent(result.season.id)}`);
     } catch (caught) { setError(caught); } finally { submitting.current = false; setPending(false); }
   };
-  return <form className="club-form" aria-label="Nový soutěžní ročník" onSubmit={submit} aria-busy={pending}><h2>Nový soutěžní ročník</h2>
+  return <form className="club-form" aria-label="Nový soutěžní ročník" onSubmit={submit} aria-busy={pending}>
     <SelectField name="competitionId" label="Soutěž ročníku" required value={competitionId} disabled={pending} error={errors.competitionId} onChange={(event) => { setCompetitionId(event.target.value); setFormatId(""); }}><option value="" disabled>Vyberte soutěž</option>{options.competitions.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.sportName}</option>)}</SelectField>
     <SelectField name="seasonId" label="Sezóna ročníku" required defaultValue="" disabled={pending} error={errors.seasonId}><option value="" disabled>Vyberte sezónu</option>{options.seasons.filter((s) => !s.archived).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
     <SelectField name="matchFormatId" label="Formát ročníku" required value={formatId} disabled={pending || !competition} error={errors.matchFormatId} onChange={(event) => setFormatId(event.target.value)}><option value="" disabled>Vyberte formát</option>{formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</SelectField>

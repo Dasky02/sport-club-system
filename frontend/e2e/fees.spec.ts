@@ -4,8 +4,8 @@ import { clubDateKey } from "../src/components/events/clubTime";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
-test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vidí zůstatek", async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník i rodič vidí zůstatek", async ({ page, browser, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
   const token = process.env.E2E_SETUP_TOKEN;
   test.skip(!token || testInfo.project.name !== (process.env.E2E_SETUP_PROJECT ?? "desktop"),
     "Vyžaduje samostatnou čistou databázi s instalačním tokenem.");
@@ -34,6 +34,29 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   const childLogin = { username: "dite-" + randomUUID().slice(0, 8), password: randomUUID() };
   const child = await mutate("/admin/users", { ...childLogin, personId: player.personId, accountType: "CHILD" });
   await mutate(`/admin/users/${child.id}/activate`, { reason: "Testovací aktivace" }, 200);
+
+  const memberContext = await browser.newContext({ baseURL });
+  const memberPage = await memberContext.newPage();
+  await memberPage.goto("/login");
+  await memberPage.getByLabel("Uživatelské jméno").fill(parentLogin.username);
+  await memberPage.getByLabel("Heslo").fill(parentLogin.password);
+  await memberPage.getByRole("button", { name: "Přihlásit se" }).click();
+  await memberPage.getByRole("link", { name: "Příspěvky", exact: true }).click();
+  await expect(memberPage.getByText("Žádné předpisy k zobrazení.")).toBeVisible();
+
+  await page.goto("/admin/fees");
+  await page.getByRole("button", { name: "Nový předpis", exact: true }).click();
+  await page.getByLabel("Osoba", { exact: true }).selectOption(parent.id);
+  await page.getByLabel("Sezóna", { exact: true }).selectOption(season.id);
+  await page.getByLabel("Název předpisu").fill("Vlastní testovací příspěvek");
+  await page.getByLabel("Částka", { exact: true }).fill("250");
+  await page.getByLabel("Splatnost", { exact: true }).fill(clubDateKey(new Date()));
+  await page.getByRole("button", { name: "Vystavit předpis" }).click();
+  await expect(page.getByRole("heading", { name: "Vlastní testovací příspěvek" })).toBeVisible();
+  await memberPage.bringToFront();
+  await memberPage.getByRole("link", { name: "Vlastní testovací příspěvek" }).click({ timeout: 20_000 });
+  await expect(memberPage.getByRole("region", { name: "Stav předpisu" })).toContainText(/Zůstatek 250,00/);
+  await memberContext.close();
 
   await page.goto("/admin/fees");
   await page.getByRole("button", { name: "Nový předpis", exact: true }).click();
@@ -104,6 +127,9 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a rodič vid
   await expect(page.getByText(/Stornováno/)).toBeVisible();
   await expect(page.getByText("Chybná evidence", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Zapsat úhradu" })).toHaveCount(0);
+  await page.getByRole("link", { name: /Zpět na příspěvky dítěte/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/my-children/${player.id}/fees$`));
+  await expect(page.getByRole("heading", { name: "Příspěvky dítěte" })).toBeVisible();
 
   await mutate("/auth/logout", {}, 200);
   await mutate("/auth/login", childLogin, 200);

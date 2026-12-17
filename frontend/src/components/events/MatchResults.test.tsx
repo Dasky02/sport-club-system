@@ -16,6 +16,7 @@ const history: ResultHistory = {
   draft: null, active: null, history: { items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 },
 };
 const mock = new MockAdapter(apiClient);
+const panel = { id: "test", match, participationVersion: "0", participants: [], teamCoach: false, onAttendanceIssues: vi.fn() };
 afterEach(() => { cleanup(); mock.reset(); });
 
 it("ukládá části a očekávanou řetězcovou verzi přes skutečný klient s CSRF", async () => {
@@ -23,7 +24,7 @@ it("ukládá části a očekávanou řetězcovou verzi přes skutečný klient s
   mock.onGet("/auth/csrf").reply(200, { token: "test", headerName: "X-CSRF-TOKEN" });
   mock.onPut("/matches/test/result-revisions/draft").reply(200, history);
   const changed = vi.fn();
-  render(<MatchResults id="test" match={match} participationVersion="0" onChange={changed} />);
+  render(<MatchResults {...panel} onChange={changed} />);
   fireEvent.click(await screen.findByRole("button", { name: "Přidat část" }));
   fireEvent.click(screen.getByRole("button", { name: "Přidat část" }));
   screen.getAllByLabelText("Skóre domácích").forEach((input) => fireEvent.change(input, { target: { value: "1" } }));
@@ -46,7 +47,7 @@ it("ukazuje historii čtenáři bez tlačítek k úpravě", async () => {
     ...history, matchVersion: null, format: null, canEdit: false,
     active: { id: "first", revision: 1, status: "CONFIRMED", score, parts: [] },
   });
-  render(<MatchResults id="test" match={match} participationVersion="0" onChange={vi.fn()} />);
+  render(<MatchResults {...panel} onChange={vi.fn()} />);
   expect(await screen.findByText("2 : 0")).toBeInTheDocument();
   expect(screen.queryByText("Připravit opravu výsledku")).not.toBeInTheDocument();
   expect(screen.queryByText("Anulovat výsledek")).not.toBeInTheDocument();
@@ -69,7 +70,7 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
   mock.onGet("/auth/csrf").reply(200, { token: "test", headerName: "X-CSRF-TOKEN" });
   mock.onPut("/matches/test/result-revisions/draft").reply(200, history);
   const changed = vi.fn();
-  render(<MatchResults id="test" match={match} participationVersion="0" onChange={changed} />);
+  render(<MatchResults {...panel} onChange={changed} />);
   fireEvent.change(await screen.findByLabelText("Testovací hráč · Testovací výkon"), { target: { value: "9007199254740993" } });
   fireEvent.change(screen.getByLabelText("Druhý hráč · Testovací výkon"), { target: { value: "0" } });
   const cleared = screen.getByLabelText("Třetí hráč · Testovací výkon");
@@ -92,6 +93,15 @@ it("odesílá individuální celé číslo jako přesný řetězec s verzí defi
 
 it("vyžaduje důvod i pro první výsledek v archivované sezóně", async () => {
   mock.onGet("/matches/test/result-revisions").reply(200, { ...history, requiresCorrectionReason: true });
-  render(<MatchResults id="test" match={match} participationVersion="0" onChange={vi.fn()} />);
+  render(<MatchResults {...panel} onChange={vi.fn()} />);
   expect(await screen.findByRole("textbox", { name: "Důvod (povinný)" })).toBeRequired();
+});
+
+it("trenérovi bez oprávnění spravovat zápas vysvětlí, kdo může potvrdit výsledek", async () => {
+  mock.onGet("/matches/test/result-revisions").reply(200, {
+    ...history, matchVersion: null, format: null, canEdit: false,
+  });
+  render(<MatchResults {...panel} teamCoach onChange={vi.fn()} />);
+  expect(await screen.findByText(/Výsledek potvrzuje správce nebo trenér/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Potvrdit výsledek" })).not.toBeInTheDocument();
 });

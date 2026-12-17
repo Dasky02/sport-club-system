@@ -48,9 +48,9 @@ function SportsContent() {
   }
 
   return <section className="club-page">
-    <AdminPageHeader title="Správa sportů" />
+    <AdminPageHeader title="Sporty" />
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
-      title="Evidované sporty" rows={rows} empty="Zatím nejsou evidované žádné sporty."
+      title="Evidované sporty" hideTitle rows={rows} empty="Zatím nejsou evidované žádné sporty."
       create={{ id: "novy-sport", label: "Přidat sport" }}
       columns={[
         { id: "name", label: "Název sportu", value: (sport) => sport.name, minWidth: 105,

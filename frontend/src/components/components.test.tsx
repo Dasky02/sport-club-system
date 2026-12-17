@@ -30,7 +30,11 @@ describe("Czech UI integration", () => {
     mock.onPost("/auth/register").reply(201, user);
     const actor = userEvent.setup();
     render(<AuthProvider><AuthForm mode="register" /></AuthProvider>);
-    await actor.type(screen.getByLabelText("Uživatelské jméno"), "tester");
+    const username = screen.getByLabelText("Uživatelské jméno");
+    expect(username.closest("form")).toHaveAttribute("method", "post");
+    expect(username).toBeDisabled();
+    await waitFor(() => expect(username).toBeEnabled());
+    await actor.type(username, "tester");
     await actor.type(screen.getByLabelText("Heslo", { exact: true }), "test-password");
     await actor.type(screen.getByLabelText("Heslo znovu"), "test-password");
     await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
@@ -43,6 +47,7 @@ describe("Czech UI integration", () => {
   it("validuje shodu hesel a BCrypt limit UTF-8 před odesláním", async () => {
     const actor = userEvent.setup();
     render(<AuthProvider><AuthForm mode="register" /></AuthProvider>);
+    await waitFor(() => expect(screen.getByLabelText("Uživatelské jméno")).toBeEnabled());
     await actor.type(screen.getByLabelText("Uživatelské jméno"), "tester");
     await actor.type(screen.getByLabelText("Heslo", { exact: true }), "test-password");
     await actor.type(screen.getByLabelText("Heslo znovu"), "other-password");
@@ -76,6 +81,7 @@ describe("Czech UI integration", () => {
     mock.onPost("/auth/login").reply(200, user);
     const actor = userEvent.setup();
     render(<AuthProvider><AuthForm mode="login" /></AuthProvider>);
+    await waitFor(() => expect(screen.getByLabelText("Uživatelské jméno")).toBeEnabled());
     await actor.type(screen.getByLabelText("Uživatelské jméno"), "tester");
     await actor.type(screen.getByLabelText("Heslo"), "test-password");
     await actor.click(screen.getByRole("button", { name: /Přihlásit se/ }));
@@ -95,7 +101,20 @@ describe("Czech UI integration", () => {
     expect(screen.queryByText("tester")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }));
     await screen.findByRole("heading", { name: "Ahoj, tester." });
-    expect(screen.getByText("Běžný uživatel")).toBeInTheDocument();
+    expect(screen.getByText("Členský účet")).toBeInTheDocument();
+  });
+
+  it("po návratu na Přehled načte také nejbližší akce", async () => {
+    mock.onGet("/auth/me").reply(200, user);
+    render(<AuthProvider><Dashboard /></AuthProvider>);
+    const agenda = within(await screen.findByRole("region", { name: "Nejbližší akce" }));
+    await agenda.findByText(/nemáte naplánované žádné akce/);
+    mock.onGet("/events").reply(200, { totalPages: 1, items: [{
+      id: "training", type: "TRAINING", status: "PUBLISHED",
+      schedule: { title: "Nový trénink", startsAt: "2026-12-17T17:00:00Z", location: "Hala" },
+    }] });
+    fireEvent.focus(window);
+    expect(await agenda.findByRole("link", { name: /Nový trénink/ })).toHaveAttribute("href", "/events/training");
   });
 
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {
