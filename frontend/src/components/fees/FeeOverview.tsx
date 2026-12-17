@@ -16,6 +16,7 @@ import { FeeForm, moneyPattern, readAmount } from "./FeeForm";
 export const feeStatus: Record<FeeStatus, string> = {
   UNPAID: "Nezaplaceno", PARTIALLY_PAID: "Částečně zaplaceno", PAID: "Zaplaceno", CANCELLED: "Zrušeno",
 };
+const feeStatusOptions = Object.entries(feeStatus).map(([value, label]) => ({ value, label }));
 
 export function feeMoney(value: string, currency: string) {
   const [whole, fraction = "00"] = value.split(".");
@@ -67,6 +68,7 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
     { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 114 },
     { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 114 },
     { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 151,
+      filterSelect: { value: (fee) => fee.status, options: feeStatusOptions },
       cell: (fee) => <span className="fee-status" data-status={fee.status}>{feeStatus[fee.status]}</span> },
   ];
   async function save(values: GridValues, fee: FeeAssessment | null) {

@@ -36,6 +36,7 @@ export type TableColumn<Row> = {
   id: string;
   label: string;
   value?: (row: Row) => string;
+  filterSelect?: { value: (row: Row) => string; options: { value: string; label: string }[] };
   sortValue?: (row: Row) => string;
   cell?: (row: Row) => ReactNode;
   minWidth?: number;
@@ -92,8 +93,8 @@ export function DataTable<Row extends { id: string }>({
 }: TableProps<Row>) {
   const api = useGridApiRef();
   const filterId = useId();
-  const searchColumns = useMemo(() => columns.flatMap(({ id, label, value }) =>
-    value ? [{ id, label, value }] : []), [columns]);
+  const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, filterSelect }) =>
+    value ? [{ id, label, value, filterSelect }] : []), [columns]);
   const canBrowse = searchColumns.length > 0;
   const canSearch = canBrowse && rows.length > 0;
   const showActions = canSearch || toolbar != null || create;
@@ -140,14 +141,17 @@ export function DataTable<Row extends { id: string }>({
 
   const searchTerms = useMemo(() => searchText(query).split(" ").filter(Boolean), [query]);
   const activeFilters = useMemo(() => searchColumns.flatMap((column) => {
-    const text = searchText(columnFilters[column.id] ?? "");
+    const filter = columnFilters[column.id] ?? "";
+    const text = column.filterSelect ? filter : searchText(filter);
     return text ? [{ ...column, text }] : [];
   }), [columnFilters, searchColumns]);
   const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
   const visibleRecords = useMemo(() => {
     if (!activeFilters.length && !searchTerms.length) return records;
     return records.filter(({ source }) => {
-      if (!activeFilters.every(({ value, text }) => searchText(value(source)).includes(text))) return false;
+      if (!activeFilters.every(({ filterSelect, value, text }) => filterSelect
+        ? filterSelect.value(source) === text
+        : searchText(value(source)).includes(text))) return false;
       if (!searchTerms.length) return true;
       const cells = searchColumns.map(({ value }) => searchText(value(source)));
       return searchTerms.every((term) => cells.some((cell) => cell.includes(term)));
@@ -295,8 +299,14 @@ export function DataTable<Row extends { id: string }>({
         "aria-label": openFilter ? `Filtr sloupce ${openFilter.label}` : undefined } }}>
       {openFilter && <label>
         <span>{openFilter.label}</span>
-        <input type="search" autoFocus placeholder="Obsahuje…" value={columnFilters[openFilter.id] ?? ""}
-          onChange={(event) => changeColumnFilter(openFilter.id, event.target.value)} />
+        {openFilter.filterSelect
+          ? <select autoFocus value={columnFilters[openFilter.id] ?? ""}
+              onChange={(event) => changeColumnFilter(openFilter.id, event.target.value)}>
+              <option value="">Všechny hodnoty</option>
+              {openFilter.filterSelect.options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          : <input type="search" autoFocus placeholder="Obsahuje…" value={columnFilters[openFilter.id] ?? ""}
+              onChange={(event) => changeColumnFilter(openFilter.id, event.target.value)} />}
       </label>}
     </Popover>
     {(create || detail || hasRowEditor) && <RecordDrawer title={panelTitle} open={panel !== null} onClose={closePanel}>

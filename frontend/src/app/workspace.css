@@ -360,7 +360,7 @@ body:has(.site-header--app) { background: var(--white); }
   font-size: .82rem;
   font-weight: 650;
 }
-.table-column-filter input {
+.table-column-filter :is(input, select) {
   min-width: 0;
   min-height: 36px;
   padding: .25rem .55rem;
