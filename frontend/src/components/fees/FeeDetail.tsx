@@ -31,7 +31,9 @@ function FeeContent({ detail, administrator, reload }: { detail: Detail; adminis
   const columns: TableColumn<FeePayment>[] = [
     { id: "paidOn", label: "Datum přijetí", value: (payment) => feeDate(payment.paidOn), sortValue: (payment) => payment.paidOn, minWidth: 140 },
     { id: "amount", label: "Částka", value: (payment) => money(payment.amount), sortValue: (payment) => feeMoneySort(payment.amount, fee.currency), minWidth: 130 },
-    { id: "status", label: "Stav", value: (payment) => payment.cancelledAt ? "Stornováno" : "Evidováno", minWidth: 150,
+    { id: "status", label: "Stav", minWidth: 150,
+      value: (payment) => payment.cancelledAt ? `Stornováno ${displayDateTime(payment.cancelledAt)}` : "Evidováno",
+      sortValue: (payment) => payment.cancelledAt ? "Stornováno" : "Evidováno",
       cell: (payment) => payment.cancelledAt ? <><span className="pill pill-inactive">Stornováno</span>
         <time className="cell-meta" dateTime={payment.cancelledAt}>{displayDateTime(payment.cancelledAt)}</time></> : <span className="pill">Evidováno</span> },
   ];

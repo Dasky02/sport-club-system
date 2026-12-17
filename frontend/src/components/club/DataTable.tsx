@@ -6,7 +6,7 @@ import {
   type GridColDef, type GridPaginationModel, type GridRowProps, type GridValidRowModel,
 } from "@mui/x-data-grid";
 import { csCZ } from "@mui/x-data-grid/locales";
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { mapFieldErrors } from "@/api/errorMapper";
 import { ClubIcon } from "../ClubIcon";
 import { RecordDrawer } from "./RecordDrawer";
@@ -15,7 +15,8 @@ import { FormError, SelectField } from "./Fields";
 
 const autoRowHeight = () => "auto" as const;
 const collator = new Intl.Collator("cs", { numeric: true, sensitivity: "base" });
-const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("cs");
+const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "")
+  .toLocaleLowerCase("cs").trim().replace(/\s+/g, " ");
 
 export type GridValues = Record<string, string>;
 type CellField<Row> = {
@@ -89,12 +90,17 @@ export function DataTable<Row extends { id: string }>({
   title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
   const api = useGridApiRef();
-  const canBrowse = columns.some(({ value }) => value !== undefined);
+  const filtersId = useId();
+  const searchColumns = useMemo(() => columns.flatMap(({ id, label, value }) =>
+    value ? [{ id, label, value }] : []), [columns]);
+  const canBrowse = searchColumns.length > 0;
   const canSearch = canBrowse && rows.length > 0;
   const showActions = canSearch || toolbar != null || create;
   const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: 0, pageSize: canBrowse ? 20 : 100 }));
   const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
   const [query, setQuery] = useState("");
+  const [columnFilters, setColumnFilters] = useState<GridValues>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown; fields: Record<string, string> } | null>(null);
   const createId = create?.id;
@@ -131,16 +137,30 @@ export function DataTable<Row extends { id: string }>({
       label: rowLabel?.(source),
     })), [rowLabel, rows]);
 
+  const searchTerms = useMemo(() => searchText(query).split(" ").filter(Boolean), [query]);
+  const activeFilters = useMemo(() => searchColumns.flatMap((column) => {
+    const text = searchText(columnFilters[column.id] ?? "");
+    return text ? [{ ...column, text }] : [];
+  }), [columnFilters, searchColumns]);
+  const visibleRecords = useMemo(() => {
+    if (!activeFilters.length && !searchTerms.length) return records;
+    return records.filter(({ source }) => {
+      if (!activeFilters.every(({ value, text }) => searchText(value(source)).includes(text))) return false;
+      if (!searchTerms.length) return true;
+      const cells = searchColumns.map(({ value }) => searchText(value(source)));
+      return searchTerms.every((term) => cells.some((cell) => cell.includes(term)));
+    });
+  }, [records, activeFilters, searchTerms, searchColumns]);
+
+  function resetPage() {
+    setPagination((current) => current.page === 0 ? current : { ...current, page: 0 });
+  }
+
   const definitions = columns.map<GridColDef<RecordRow<Row>>>(({ id, label, value, sortValue = value, cell, minWidth, weight, align }, index) => {
     const column: GridColDef<RecordRow<Row>> = {
       field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: minWidth ?? 92,
       align, headerAlign: align,
       sortable: sortValue !== undefined, filterable: false, disableColumnMenu: true,
-      getApplyQuickFilterFn: (term: string) => {
-        if (!value) return null;
-        const needle = searchText(term);
-        return (_value, row) => searchText(value(row.source)).includes(needle);
-      },
       getSortComparator: sortValue && ((direction) => (_a, _b, first, second) => {
         const left = api.current?.getRow<RecordRow<Row>>(first.id)?.source;
         const right = api.current?.getRow<RecordRow<Row>>(second.id)?.source;
@@ -211,17 +231,37 @@ export function DataTable<Row extends { id: string }>({
       {showActions && <div className="table-toolbar-controls">
         {canSearch && <SearchToolbar value={query} change={(value) => {
           setQuery(value);
-          setPagination((current) => ({ ...current, page: 0 }));
+          resetPage();
         }} />}
+        {canSearch && <button className="button button-secondary button-small" type="button"
+          aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)}>
+          Filtry sloupců{activeFilters.length > 0 && ` (${activeFilters.length})`}
+        </button>}
         {toolbar}
         {create && <button className="button button-small" type="button"
           disabled={!canCreate || saving || panel !== null} onClick={begin}><ClubIcon name="plus" />{create.label}</button>}
       </div>}
     </header>}
+    {canSearch && <div id={filtersId} className="table-filters" hidden={!filtersOpen}>
+      <div className="table-filter-fields">
+        {searchColumns.map(({ id, label }) => <label key={id}>
+          <span>{label}</span>
+          <input type="search" value={columnFilters[id] ?? ""} onChange={(event) => {
+            const value = event.target.value;
+            setColumnFilters((current) => ({ ...current, [id]: value }));
+            resetPage();
+          }} />
+        </label>)}
+      </div>
+      {activeFilters.length > 0 && <button className="text-button" type="button" onClick={() => {
+        setColumnFilters({});
+        resetPage();
+      }}>Vymazat filtry sloupců</button>}
+    </div>}
     <DataGrid
       aria-label={title}
       apiRef={api}
-      rows={records}
+      rows={visibleRecords}
       columns={definitions}
       autoHeight
       rowHeight={48}
@@ -234,13 +274,13 @@ export function DataTable<Row extends { id: string }>({
       disableVirtualization
       hideFooter={records.length <= (canBrowse ? 20 : 100)}
       hideFooterSelectedRowCount
-      filterModel={{ items: [], quickFilterValues: query.trim().split(/\s+/).filter(Boolean) }}
       pageSizeOptions={canBrowse ? [20, 50, 100] : [100]}
       paginationModel={pagination}
       onPaginationModelChange={setPagination}
       getRowHeight={autoRowHeight}
       slots={{ row: LabeledRow }}
-      localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText, noRowsLabel: empty, noResultsOverlayLabel: "Hledání nemá žádné výsledky." }}
+      localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText,
+        noRowsLabel: records.length ? "Žádné záznamy neodpovídají hledání a filtrům." : empty }}
     />
     {(create || detail || hasRowEditor) && <RecordDrawer title={panelTitle} open={panel !== null} onClose={closePanel}>
       {panel && (showForm ? (

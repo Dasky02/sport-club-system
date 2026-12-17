@@ -331,6 +331,34 @@ body:has(.site-header--app) { background: var(--white); }
 .data-grid-search .club-icon { width: 17px; height: 17px; flex: none; }
 .data-grid-search button { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 0; border-radius: 5px; background: transparent; color: var(--green); padding: 0; }
 .data-grid-search button:hover { background: #e4efe5; }
+.table-filters {
+  padding: .8rem .85rem;
+  border-block-end: 1px solid var(--line);
+  background: #f5f8f5;
+}
+.table-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: .6rem .8rem;
+}
+.table-filter-fields label {
+  display: grid;
+  align-content: end;
+  gap: .2rem;
+  font-size: .82rem;
+  font-weight: 650;
+}
+.table-filter-fields input {
+  min-width: 0;
+  min-height: 36px;
+  padding: .25rem .55rem;
+  border: 1px solid #b7c8bc;
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 400;
+}
+.table-filters > .text-button { margin-top: .5rem; }
 .data-panel .MuiDataGrid-root {
   --DataGrid-containerBackground: #edf2eb;
   --DataGrid-rowBorderColor: #e4e9e3;

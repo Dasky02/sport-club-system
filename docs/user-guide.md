@@ -22,7 +22,9 @@ Tlačítko **Odhlásit se** najdete vedle svého jména v navigaci. Na telefonu 
 
 V tabulce zvolte **Upravit** u řádku, který chcete změnit. V bočním panelu potvrďte **Uložit změny** nebo zvolte **Zrušit**. Přidání záznamu otevřete tlačítkem v záhlaví tabulky. Zvýrazněný název může otevřít podrobnosti. V evidenci **Hráči a osoby** vyberte nahoře seznam hráčů nebo všech evidovaných osob.
 
-Klikáním na záhlaví sloupce přepínáte mezi vzestupným řazením, sestupným řazením a původním pořadím záznamů. Šipka v záhlaví ukazuje směr. Pole **Hledat v tabulce** prohledává všechny dostupné stránky. Stačí zadat část názvu a můžete psát bez diakritiky, například **zofie** pro **Žofie**. U vícestránkových tabulek najdete velikost stránky, aktuální rozsah řádků a šipky pro listování pod tabulkou.
+Klikáním na záhlaví sloupce přepínáte mezi vzestupným řazením, sestupným řazením a původním pořadím záznamů. Velikost stránky a šipky pro listování jsou pod tabulkou.
+
+Pole **Hledat v tabulce** prochází všechny datové sloupce a všechny stránky. Slova se mohou najít v různých sloupcích stejného řádku. Pod tlačítkem **Filtry sloupců** můžete zadat část hodnoty do jednoho nebo více sloupců. Řádek musí vyhovět všem zadaným filtrům i hledání. Psát můžete i bez diakritiky.
 
 Potvrzení o uložení se krátce zobrazí v pravém dolním rohu a samo zmizí. Po založení některých záznamů nabízí také odkaz na další krok. Chyby při ukládání se zobrazí nahoře uprostřed obrazovky. Hlášku můžete zavřít křížkem. Pole k opravě zůstanou označená a zadané hodnoty zůstanou v editoru.
 
