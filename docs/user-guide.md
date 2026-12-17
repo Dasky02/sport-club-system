@@ -6,7 +6,7 @@
 
 Po přihlášení otevřete **Přehled**. S dokončeným profilem se odtud dostanete přímo k nejbližší akci. Další termíny, oznámení a přehled odpovědí na trénink najdete na stejné stránce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
-**Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. V **Administraci** vyberte oblast správy klubu, lidí, soutěží nebo příspěvků. Na správních stránkách najdete ostatní oblasti v boční navigaci. Odkaz **Přehled klubu** vás vrátí do klubového portálu.
+**Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. V **Administraci** přepínejte správní sekce v horní liště. Přehled, kalendář i schránky jsou dál v hlavním menu.
 
 Při zapomenutém hesle zvolte na přihlašovací stránce **Zapomněli jste heslo?**. Stránka otevře postup obnovy přes správce klubu.
 
@@ -20,7 +20,7 @@ V **Oznámeních** tlačítko **Označit vše jako přečtené** zahrne i dalš�
 
 Tlačítko **Odhlásit se** najdete vedle svého jména v navigaci. Na telefonu je nahoře vedle tlačítka **Menu**.
 
-Osobní údaje hráčů, sporty, sezóny, týmy, členství a názvy soutěží upravujete přímo v tabulce. Klikněte na hodnotu nebo vyberte buňku šipkami a stiskněte **Enter**. **Tab** přesune kurzor dál, **Enter** uloží hodnoty v řádku a **Esc** je vrátí. Kliknutí mimo upravovaný existující řádek změnu také uloží. Přidání záznamu otevřete tlačítkem v záhlaví tabulky. Formulář v bočním panelu uložte nebo zrušte. Kliknutím na zvýrazněný název otevřete podrobnosti. Na telefonu lze širší tabulku posouvat vodorovně. Stručný návod otevřete volbou **Jak upravit řádek**. Pokyny k vybraným polím jsou přímo u jejich názvů.
+V tabulce zvolte **Upravit** u řádku, který chcete změnit. V bočním panelu potvrďte **Uložit změny** nebo zvolte **Zrušit**. Přidání záznamu otevřete tlačítkem v záhlaví tabulky. Zvýrazněný název může otevřít podrobnosti. V evidenci **Hráči a osoby** vyberte nahoře seznam hráčů nebo všech evidovaných osob.
 
 Klikáním na záhlaví sloupce přepínáte mezi vzestupným řazením, sestupným řazením a původním pořadím záznamů. Šipka v záhlaví ukazuje směr. Pole **Hledat v tabulce** prohledává všechny dostupné stránky. Stačí zadat část názvu a můžete psát bez diakritiky, například **zofie** pro **Žofie**. U vícestránkových tabulek najdete velikost stránky, aktuální rozsah řádků a šipky pro listování pod tabulkou.
 
@@ -199,7 +199,7 @@ Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu,
 
 ## Členské příspěvky
 
-1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. V bočním panelu vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu. V tabulce **Předpisy** můžete vyhledávat a řadit. Název, splatnost a částku otevřete kliknutím do buňky a uložíte klávesou **Enter**.
+1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. V bočním panelu vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu. V tabulce **Předpisy** můžete vyhledávat a řadit. Název, splatnost a částku změníte volbou **Upravit** u řádku.
 2. Po přijetí platby otevřete příspěvek a použijte **Zapsat úhradu**. Zadejte částku, datum přijetí a případně referenci dokladu. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
 3. V tabulce **Historie úhrad** zvolte u chybného zápisu **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
 4. Když se při zápisu platby přeruší spojení, formulář nejdřív ověří její stav. Pokud výsledek zůstane nejasný, použijte **Ověřit stav platby** nebo **Zopakovat stejný zápis**. Formulář při opakování zachová ID i údaje platby. Dokud je výsledek nejasný, tlačítko **Načíst aktuální stav** zůstane vypnuté. Pokud jste stránku zavřeli, před novým zápisem nejdřív zkontrolujte historii úhrad.

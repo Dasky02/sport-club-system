@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Capability } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
-import { ClubIcon } from "../ClubIcon";
 
 export const adminSections: { href: string; name: string; capability: Capability; description: string }[] = [
   { href: "/admin/sports", name: "Sporty", capability: "MANAGE_SPORTS", description: "Založení, přejmenování a deaktivace sportů" },
@@ -32,19 +31,14 @@ export function AdminNav() {
   if (!sections.length) return null;
 
   return (
-    <nav className="club-admin-nav" aria-label="Administrace">
-      <Link className="workspace-return" href="/dashboard"><ClubIcon name="back" /> Přehled klubu</Link>
-      <Link className="workspace-admin-home" href="/admin"><ClubIcon name="settings" /> Administrace</Link>
-      {adminGroups.map(({ title, paths }) => {
-        const entries = sections.filter(({ href }) => paths.includes(href));
-        return entries.length > 0 && <ul key={title} aria-label={title}>
-          {entries.map(({ href, name }) => <li key={href}>
-            <Link href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
-              {name}
-            </Link>
-          </li>)}
-        </ul>;
-      })}
+    <nav className="club-admin-nav" aria-label="Sekce administrace">
+      <ul>
+        {sections.map(({ href, name }) => <li key={href}>
+          <Link href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
+            {name}
+          </Link>
+        </li>)}
+      </ul>
     </nav>
   );
 }

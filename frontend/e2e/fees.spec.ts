@@ -74,9 +74,10 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await expect(page.getByRole("heading", { name: "Upravený testovací příspěvek" })).toBeVisible();
   await page.getByRole("link", { name: "Všechny předpisy" }).click();
   const assessments = page.getByRole("grid", { name: "Předpisy" });
-  await assessments.getByRole("rowheader", { name: "Upravený testovací příspěvek" }).click();
-  await assessments.getByRole("textbox", { name: "Název předpisu" }).fill("Upravený příspěvek v tabulce");
-  await assessments.getByRole("textbox", { name: "Název předpisu" }).press("Enter");
+  await assessments.getByRole("row").filter({ hasText: "Upravený testovací příspěvek" }).getByRole("button", { name: "Upravit", exact: true }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByRole("textbox", { name: "Název předpisu" }).fill("Upravený příspěvek v tabulce");
+  await editor.getByRole("button", { name: "Uložit změny" }).click();
   await expect(assessments.getByRole("rowheader", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
   await page.getByRole("link", { name: "Detail předpisu Upravený příspěvek v tabulce" }).click();
   await expect(page.getByRole("heading", { name: "Upravený příspěvek v tabulce" })).toBeVisible();

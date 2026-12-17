@@ -10,7 +10,6 @@ import { useResource } from "./club/Resource";
 import { LogoutButton } from "./LogoutButton";
 import { useInboxRefresh } from "./useInboxRefresh";
 import { ClubIcon, type ClubIconName } from "./ClubIcon";
-import { AdminNav } from "./club/AdminNav";
 
 type NavItem = { href: string; label: string; icon: ClubIconName; related?: string };
 
@@ -51,7 +50,6 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
     }
   }
   const playerHref = complete && context?.ownPlayerId ? `/players/${encodeURIComponent(context.ownPlayerId)}` : undefined;
-  const inAdministration = complete && capabilities.includes("MANAGE_CLUB") && pathname.startsWith("/admin/");
 
   function navLink({ href, label, icon, related }: NavItem) {
     const active = pathname === href || pathname.startsWith(href + "/") ||
@@ -81,10 +79,10 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
         </div>
       </div>
       <div className="workspace-navigation" id="workspace-navigation" data-open={open}>
-        {inAdministration ? <AdminNav /> : <nav aria-label="Hlavní navigace" className="workspace-links">
+        <nav aria-label="Hlavní navigace" className="workspace-links">
           <div className="workspace-link-group">{items.map(navLink)}</div>
           {inbox.length > 0 && <div className="workspace-link-group workspace-inbox">{inbox.map(navLink)}</div>}
-        </nav>}
+        </nav>
         <nav className="workspace-account" aria-label="Účet">
           {navLink({ href: "/help", label: "Nápověda", icon: "help" })}
           {playerHref && navLink({ href: playerHref, label: "Profil a členství", icon: "field" })}

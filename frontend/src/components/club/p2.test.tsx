@@ -83,10 +83,12 @@ describe("P2 přístup a formuláře", () => {
     const table = within(await screen.findByRole("grid", { name: "Evidovaní hráči" }));
     await actor.click(table.getByRole("gridcell", { name: profile.email }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const editor = table.getByRole("textbox", { name: "E-mail" });
+    await actor.click(table.getByRole("button", { name: "Upravit" }));
+    const form = within(await screen.findByRole("dialog"));
+    const editor = form.getByRole("textbox", { name: "E-mail" });
     profile = { ...profile, phone: "+420 000 000 001" };
     fireEvent.change(editor, { target: { value: "novy@example.test" } });
-    await actor.keyboard("{Enter}");
+    await actor.click(form.getByRole("button", { name: "Uložit změny" }));
     await table.findByRole("gridcell", { name: "novy@example.test" });
     expect(await screen.findByText("Osobní údaje byly uloženy.", { selector: '[role="status"] *' })).toBeVisible();
     expect(mock.history.put).toHaveLength(1);

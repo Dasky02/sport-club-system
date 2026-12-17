@@ -1,19 +1,17 @@
 "use client";
 
 import {
-  DataGrid, GridEditInputCell, GridEditSingleSelectCell, GridRow, GridRowEditStopReasons, GridRowModes,
+  DataGrid, GridRow,
   useGridApiRef,
-  type GridColDef, type GridPaginationModel, type GridRowModesModel, type GridRowProps, type GridValidRowModel,
+  type GridColDef, type GridPaginationModel, type GridRowProps, type GridValidRowModel,
 } from "@mui/x-data-grid";
 import { csCZ } from "@mui/x-data-grid/locales";
-import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { mapFieldErrors } from "@/api/errorMapper";
 import { ClubIcon } from "../ClubIcon";
-import { HelpTip } from "../HelpTip";
-import { ErrorNotice } from "../SaveNotice";
 import { RecordDrawer } from "./RecordDrawer";
 import { FormField } from "../FormField";
-import { SelectField } from "./Fields";
+import { FormError, SelectField } from "./Fields";
 
 const autoRowHeight = () => "auto" as const;
 const collator = new Intl.Collator("cs", { numeric: true, sensitivity: "base" });
@@ -91,27 +89,23 @@ export function DataTable<Row extends { id: string }>({
   title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
   const api = useGridApiRef();
-  const errorId = useId();
   const canBrowse = columns.some(({ value }) => value !== undefined);
   const canSearch = canBrowse && rows.length > 0;
-  const canEditRows = Boolean(edit && rows.length);
-  const showActions = canSearch || toolbar != null || canEditRows || create;
+  const showActions = canSearch || toolbar != null || create;
   const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: 0, pageSize: canBrowse ? 20 : 100 }));
-  const [detailRow, setDetailRow] = useState<{ row: Row | null } | null>(null);
+  const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
   const [query, setQuery] = useState("");
-  const [modes, setModes] = useState<GridRowModesModel>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown; fields: Record<string, string> } | null>(null);
   const createId = create?.id;
   const canCreate = Boolean(create && !create.disabled && (edit || detail));
-  const hasEdit = Object.values(modes).some(({ mode }) => mode === GridRowModes.Edit);
   const isPending = useRef(false);
 
   const begin = useCallback(() => {
-    if (hasEdit || detailRow || isPending.current) return;
+    if (panel || isPending.current) return;
     setFailure(null);
-    setDetailRow({ row: null });
-  }, [detailRow, hasEdit]);
+    setPanel({ kind: "create", row: null });
+  }, [panel]);
 
   useEffect(() => {
     if (!createId || !canCreate) return;
@@ -127,7 +121,7 @@ export function DataTable<Row extends { id: string }>({
   }, [begin, canCreate, createId]);
 
   function closePanel() {
-    setDetailRow(null);
+    setPanel(null);
     setFailure(null);
   }
 
@@ -135,10 +129,9 @@ export function DataTable<Row extends { id: string }>({
       id: source.id,
       source,
       label: rowLabel?.(source),
-      ...Object.fromEntries(columns.flatMap(({ id, edit: field }) => field ? [[id, field.initial(source)]] : [])),
-    })), [columns, rowLabel, rows]);
+    })), [rowLabel, rows]);
 
-  const definitions = columns.map<GridColDef<RecordRow<Row>>>(({ id, label, value, sortValue = value, cell, minWidth, weight, align, edit: field }, index) => {
+  const definitions = columns.map<GridColDef<RecordRow<Row>>>(({ id, label, value, sortValue = value, cell, minWidth, weight, align }, index) => {
     const column: GridColDef<RecordRow<Row>> = {
       field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: minWidth ?? 92,
       align, headerAlign: align,
@@ -157,82 +150,55 @@ export function DataTable<Row extends { id: string }>({
       renderCell: ({ row, tabIndex }) => {
         const content = cell?.(row.source) ?? value?.(row.source);
         if (!detail?.canOpen?.(row.source, id)) return <div className="grid-cell-content">{content}</div>;
-        return <button type="button" className="grid-record-link" tabIndex={tabIndex} disabled={detailRow !== null}
-          onClick={() => setDetailRow({ row: row.source })}>{content}</button>;
+        return <button type="button" className="grid-record-link" tabIndex={tabIndex} disabled={panel !== null}
+          onClick={() => setPanel({ kind: "detail", row: row.source })}>{content}</button>;
       },
     };
-    if (!field || !edit) return column;
-    const renderEditCell: GridColDef<RecordRow<Row>>["renderEditCell"] = (params) => {
-      const fieldError = failure?.fields[id];
-      const descriptionId = fieldError ? `${errorId}-${id}` : undefined;
-      const input = {
-        "aria-label": field.label,
-        "aria-invalid": fieldError ? true : undefined,
-        "aria-describedby": descriptionId,
-        maxLength: field.maxLength,
-        max: field.max,
-        inputMode: field.inputMode,
-      };
-      return <div className="grid-cell-editor" data-invalid={fieldError ? true : undefined}>
-        {field.options ?
-          <GridEditSingleSelectCell {...params} aria-label={field.label} aria-describedby={descriptionId} error={Boolean(fieldError)} /> :
-          <GridEditInputCell {...params} debounceMs={0} slotProps={{ root: {
-            type: field.type ?? "text",
-            slotProps: { htmlInput: input },
-          } }} />}
-        {field.hint && <HelpTip label={`Nápověda pro pole ${field.label}`}>{field.hint}</HelpTip>}
-        {fieldError && <span id={descriptionId} className="visually-hidden">{fieldError}</span>}
-      </div>;
-    };
-    return field.options ? {
-      ...column, editable: true, type: "singleSelect",
-      valueOptions: ({ row }) => field.options?.(row?.source ?? null) ?? [],
-      renderEditCell,
-    } : { ...column, editable: true, renderEditCell };
+    return column;
   });
-  if (actions) definitions.push({
+  const editableFields = (row: Row | null) => columns.filter(({ edit: field }) => field && field.when?.(row) !== false);
+  const hasRowEditor = edit && rows.some((row) => editableFields(row).length);
+  if (actions || hasRowEditor) definitions.push({
     field: "actions", headerName: "Akce",
-    ...(actionWidth === undefined ? { flex: 1.3, minWidth: 140 } : { minWidth: actionWidth, width: actionWidth }),
+    ...(actions && actionWidth === undefined
+      ? { flex: 1.3, minWidth: hasRowEditor ? 237 : 140 }
+      : { width: (actions ? actionWidth ?? 140 : 0) + (hasRowEditor ? 110 : 0) }),
     sortable: false, filterable: false, disableColumnMenu: true,
-    renderCell: ({ row }) => row.source && <div className="grid-row-actions">{actions(row.source, hasEdit || saving || detailRow !== null)}</div>,
+    renderCell: ({ row, tabIndex }) => <div className="grid-row-actions">
+      {hasRowEditor && editableFields(row.source).length > 0 && <button className="grid-edit-button" type="button"
+        tabIndex={tabIndex} disabled={panel !== null}
+        onClick={() => setPanel({ kind: "edit", row: row.source })}><ClubIcon name="pencil" /> Upravit</button>}
+      {actions?.(row.source, saving || panel !== null)}
+    </div>,
   });
 
-  async function save(next: RecordRow<Row>, previous: RecordRow<Row>) {
-    if (!edit || isPending.current) return previous;
-    const editedColumns = columns.filter(({ edit: field }) => field && field.when?.(next.source) !== false);
-    if (next.source && editedColumns.every(({ id }) => next[id] === previous[id])) return previous;
-    const values = Object.fromEntries(editedColumns.map(({ id }) => [id, String(next[id] ?? "")]));
-    isPending.current = true;
-    setSaving(true);
-    setFailure(null);
-    try {
-      await edit.save(values, next.source);
-      return next;
-    } finally {
-      isPending.current = false;
-      setSaving(false);
-    }
-  }
+  const row = panel?.row ?? null;
+  const formFields = editableFields(row);
+  const showForm = edit && panel && (panel.kind === "edit" || (panel.kind === "create" && formFields.length > 0));
+  const editLabel = row && (rowLabel?.(row) || columns[0]?.value?.(row));
+  const panelTitle = panel?.kind === "edit"
+    ? (editLabel ? `Upravit · ${editLabel}` : "Upravit záznam")
+    : detail?.panelTitle?.(row) ?? create?.label ?? title;
 
-  const createFields = columns.filter(({ edit: field }) => field && field.when?.(null) !== false);
-  const recordFailure = (error: unknown) => setFailure({ error, fields: error instanceof GridValidationError
-    ? error.fields : mapFieldErrors(error, columns.map(({ id }) => id)) });
-  const panelTitle = detail?.panelTitle?.(detailRow?.row ?? null) ?? (detailRow?.row ? "Upravit záznam" : create?.label ?? title);
-
-  async function submitNew(event: FormEvent<HTMLFormElement>) {
+  async function submitRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     event.stopPropagation();
     if (!edit || isPending.current) return;
     const data = new FormData(event.currentTarget);
-    const values = Object.fromEntries(createFields.map(({ id }) => [id, String(data.get(id) ?? "")]));
+    const values = Object.fromEntries(formFields.map(({ id }) => [id, String(data.get(id) ?? "")]));
+    if (row && formFields.every(({ id, edit: field }) => values[id] === field?.initial(row))) {
+      closePanel();
+      return;
+    }
     isPending.current = true;
     setSaving(true);
     setFailure(null);
     try {
-      await edit.save(values, null);
+      await edit.save(values, row);
       closePanel();
     } catch (error) {
-      recordFailure(error);
+      setFailure({ error, fields: error instanceof GridValidationError
+        ? error.fields : mapFieldErrors(error, columns.map(({ id }) => id)) });
     } finally {
       isPending.current = false;
       setSaving(false);
@@ -248,9 +214,8 @@ export function DataTable<Row extends { id: string }>({
           setPagination((current) => ({ ...current, page: 0 }));
         }} />}
         {toolbar}
-        {canEditRows && <HelpTip label="Jak upravit řádek">Klikněte na hodnotu nebo stiskněte Enter. Tab přejde na další pole. Enter uloží změny, Esc je zruší.</HelpTip>}
         {create && <button className="button button-small" type="button"
-          disabled={!canCreate || hasEdit || saving || detailRow !== null} onClick={begin}><ClubIcon name="plus" />{create.label}</button>}
+          disabled={!canCreate || saving || panel !== null} onClick={begin}><ClubIcon name="plus" />{create.label}</button>}
       </div>}
     </header>}
     <DataGrid
@@ -274,62 +239,32 @@ export function DataTable<Row extends { id: string }>({
       paginationModel={pagination}
       onPaginationModelChange={setPagination}
       getRowHeight={autoRowHeight}
-      editMode="row"
-      rowModesModel={modes}
-      onRowModesModelChange={setModes}
-      isCellEditable={({ field, row }) => detailRow === null &&
-        columns.some((col) => col.id === field && col.edit && col.edit.when?.(row.source) !== false)}
-      onCellClick={(params, event) => {
-        if (!params.isEditable || saving || hasEdit || !api.current ||
-          (event.target instanceof Element && event.target.closest("button, a, input, select"))) return;
-        api.current.startRowEditMode({ id: params.id, fieldToFocus: params.field });
-      }}
-      onRowEditStart={(_params, event) => {
-        if (hasEdit || isPending.current) event.defaultMuiPrevented = true;
-        else setFailure(null);
-      }}
-      onRowEditStop={(params, event) => {
-        if (params.reason === GridRowEditStopReasons.escapeKeyDown) {
-          if ("target" in event && event.target instanceof Element && event.target.closest(".data-panel")?.querySelector(".help-tip:popover-open")) {
-            event.defaultMuiPrevented = true;
-            return;
-          }
-          setFailure(null);
-        }
-      }}
-      processRowUpdate={save}
-      onProcessRowUpdateError={recordFailure}
       slots={{ row: LabeledRow }}
-      slotProps={{ baseSelect: { native: true } }}
       localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText, noRowsLabel: empty, noResultsOverlayLabel: "Hledání nemá žádné výsledky." }}
     />
-    {failure && !detailRow && <ErrorNotice occurrence={failure} details={[...new Set(Object.values(failure.fields))]}
-      message={Object.keys(failure.fields).length ? "Zkontrolujte označená pole." : mapErrorToMessage(failure.error)} />}
-    {(create || detail) && <RecordDrawer title={panelTitle} open={detailRow !== null} onClose={closePanel}>
-      {detailRow && (detailRow.row === null && edit && createFields.length ? (
-        <form className="club-form" onSubmit={(event) => void submitNew(event)} aria-busy={saving}>
+    {(create || detail || hasRowEditor) && <RecordDrawer title={panelTitle} open={panel !== null} onClose={closePanel}>
+      {panel && (showForm ? (
+        <form className="club-form" onSubmit={(event) => void submitRecord(event)} aria-busy={saving}>
           <fieldset className="drawer-fields" disabled={saving}>
-            {createFields.map(({ id, edit: field }) => {
+            {formFields.map(({ id, edit: field }) => {
               if (!field) return null;
               const error = failure?.fields[id];
-              const options = field.options?.(null);
-              const initial = field.initial(null);
+              const options = field.options?.(row);
+              const initial = field.initial(row);
               return options ? <SelectField key={id} name={id} label={field.label} defaultValue={initial} error={error} hint={field.hint}>
                 {!initial && !options.some(({ value }) => value === "") && <option value="">Vyberte možnost</option>}
                 {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </SelectField> : <FormField key={id} name={id} label={field.label} type={field.type ?? "text"} defaultValue={field.initial(null)}
+              </SelectField> : <FormField key={id} name={id} label={field.label} type={field.type ?? "text"} defaultValue={initial}
                 max={field.max} maxLength={field.maxLength} inputMode={field.inputMode} error={error} hint={field.hint} autoComplete="off" />;
             })}
           </fieldset>
-          {failure && <p className="message message-error" role="alert">
-            {Object.keys(failure.fields).length ? "Zkontrolujte označená pole." : mapErrorToMessage(failure.error)}
-          </p>}
+          <FormError error={failure?.error} fieldErrors={failure?.fields} />
           <div className="actions">
-            <button type="submit" className="button" disabled={saving}>{saving ? "Ukládám…" : edit.addLabel ?? create?.label}</button>
+            <button type="submit" className="button" disabled={saving}>{saving ? "Ukládám…" : panel.kind === "edit" ? "Uložit změny" : edit.addLabel ?? create?.label}</button>
             <button type="button" className="button button-secondary" disabled={saving} onClick={closePanel}>Zrušit</button>
           </div>
         </form>
-      ) : detail?.render(detailRow.row, closePanel))}
+      ) : detail?.render(row, closePanel))}
     </RecordDrawer>}
   </section>;
 }

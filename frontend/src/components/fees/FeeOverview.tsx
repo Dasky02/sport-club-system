@@ -51,23 +51,22 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
   const base = administrator ? "/admin/fees" : "/fees";
   const canEdit = (fee: FeeAssessment | null) => !!fee && fee.status !== "CANCELLED";
   const columns: TableColumn<FeeAssessment>[] = [
-    { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 215, weight: 2.4,
-      cell: (fee) => administrator ? <span className="fee-title-cell">
-        {fee.title}
-        <Link className="fee-detail-link" aria-label={`Detail předpisu ${fee.title}`} href={`${base}/${fee.id}`} title="Detail předpisu">
-          <ClubIcon name="chevron" />
-        </Link>
-      </span> : <Link href={`${base}/${fee.id}`}>{fee.title}</Link>,
+    { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 158, weight: 2.1,
+      cell: (fee) => administrator ? <Link className="fee-title-cell"
+        aria-label={`Detail předpisu ${fee.title}`} href={`${base}/${fee.id}`}>
+        <span className="fee-detail-name">{fee.title}</span>
+        <span className="fee-detail-arrow"><ClubIcon name="chevron" /></span>
+      </Link> : <Link href={`${base}/${fee.id}`}>{fee.title}</Link>,
       edit: { label: "Název předpisu", initial: (fee) => fee?.title ?? "", maxLength: 160, when: canEdit } },
-    { id: "person", label: "Osoba", value: (fee) => fee.personName, minWidth: 135 },
-    { id: "season", label: "Sezóna", value: (fee) => fee.seasonName, minWidth: 120 },
-    { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: administrator ? 160 : 111,
+    { id: "person", label: "Osoba", value: (fee) => `${fee.personName} ${fee.seasonName}`, sortValue: (fee) => fee.personName, minWidth: 127,
+      cell: (fee) => <>{fee.personName}<small className="cell-meta">{fee.seasonName}</small></> },
+    { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: 98,
       edit: { label: "Splatnost", initial: (fee) => fee?.dueOn ?? "", type: "date", when: canEdit } },
-    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 116,
-      edit: { label: "Částka předpisu", initial: (fee) => fee?.amount ?? "", maxLength: 15, inputMode: "decimal", when: canEdit } },
-    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 116 },
-    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 116 },
-    { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 176,
+    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 114,
+      edit: { label: "Částka předpisu", initial: (fee) => fee?.amount.replace(".", ",") ?? "", maxLength: 15, inputMode: "decimal", when: canEdit } },
+    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 114 },
+    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 114 },
+    { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 151,
       cell: (fee) => <span className="fee-status" data-status={fee.status}>{feeStatus[fee.status]}</span> },
   ];
   async function save(values: GridValues, fee: FeeAssessment | null) {
@@ -85,7 +84,7 @@ export function FeeOverview({ administrator = false, playerId }: { administrator
     notify("Předpis byl uložen.");
     overview.reload();
   }
-  return <section className="club-page">
+  return <section className="club-page fee-overview">
     {administrator ? <AdminPageHeader title="Členské příspěvky" /> : <h1>{playerId ? "Příspěvky dítěte" : "Moje příspěvky"}</h1>}
     {playerId && <Link className="text-button" href={`/my-children/${playerId}`}>Zpět na profil dítěte</Link>}
     <ResourceView {...overview}>{({ rows, totals }) => <div className="club-stack">

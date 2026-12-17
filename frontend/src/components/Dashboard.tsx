@@ -102,8 +102,9 @@ function DashboardOverview({ userId }: { userId: string }) {
         </>}</ResourceView>
       </div>
       <div className="dashboard-activity">
-        {(user?.role === "ADMIN" || (user?.accountType === "STANDARD" && !!context?.teamContexts.length)) &&
-          <TrainingDashboard scope={context} admin={user.role === "ADMIN"} />}
+        {(user?.role === "ADMIN" || (user?.accountType === "STANDARD" && context?.teamContexts.some(({ coach }) => coach))) &&
+          <TrainingDashboard scope={context} admin={user.role === "ADMIN"}
+            featuredId={agenda.resource.state === "ready" ? agenda.resource.data[0]?.id : undefined} />}
         <section className="dashboard-notices" aria-labelledby="latest-notices-title">
           <div className="list-heading">
             <h2 id="latest-notices-title">Oznámení</h2>

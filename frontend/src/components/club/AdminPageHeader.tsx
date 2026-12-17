@@ -11,10 +11,9 @@ export function AdminPageHeader({ title, subtitle, action }: { title: string; su
   const section = adminSections.find(({ href }) => pathname === href || pathname?.startsWith(href + "/"));
   return (
     <header className="admin-page-heading">
-      <nav className="breadcrumb" aria-label="Umístění v administraci">
-        <Link href="/admin">Administrace</Link>
-        {section && pathname !== section.href && <><ClubIcon name="chevron" /><Link href={section.href}>{section.name}</Link></>}
-      </nav>
+      {section && pathname !== section.href && <nav className="breadcrumb" aria-label="Umístění v administraci">
+        <Link href={section.href}><ClubIcon name="back" /> {section.name}</Link>
+      </nav>}
       <div><h1>{title}</h1>{subtitle && <p className="subtle">{subtitle}</p>}</div>
       {action}
     </header>

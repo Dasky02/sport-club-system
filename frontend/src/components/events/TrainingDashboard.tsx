@@ -27,7 +27,7 @@ function TrainingSummary({ id, scope }: { id: string; scope: unknown }) {
   )}</ResourceView>;
 }
 
-export function TrainingDashboard({ scope, admin }: { scope: unknown; admin: boolean }) {
+export function TrainingDashboard({ scope, admin, featuredId }: { scope: unknown; admin: boolean; featuredId?: string }) {
   const list = useResource(loadTrainings, scope);
   const [selected, setSelected] = useState("");
   return <ResourceView {...list}>{(events) => {
@@ -44,7 +44,7 @@ export function TrainingDashboard({ scope, admin }: { scope: unknown; admin: boo
           </select>
         </label>
         <TrainingSummary id={current.id} scope={scope} />
-        <Link className="text-button training-detail" href={`/events/${current.id}`}>Detail tréninku</Link>
+        {current.id !== featuredId && <Link className="text-button training-detail" href={`/events/${current.id}`}>Detail tréninku</Link>}
       </> : <p className="subtle">V příštích 30 dnech nemáte žádné zveřejněné tréninky ke správě.</p>}
     </section>;
   }}</ResourceView>;
