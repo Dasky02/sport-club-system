@@ -8,6 +8,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { AuthForm } from "./AuthForm";
 import { Dashboard } from "./Dashboard";
 import { PersonProfile } from "./PersonProfile";
+import { SiteHeader } from "./SiteHeader";
 import { loginDestination } from "./loginDestination";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -22,6 +23,8 @@ beforeEach(() => {
   mock.onGet("/auth/csrf").reply(200, { token: "token", headerName: "X-CSRF-TOKEN", parameterName: "_csrf" });
   mock.onGet("/events").reply(200, { items: [], totalPages: 0 });
   mock.onGet("/notifications").reply(200, { items: [], totalPages: 0 });
+  mock.onGet("/notifications/unread-count").reply(200, { count: 0 });
+  mock.onGet("/conversations/unread-count").reply(200, { count: 0 });
 });
 afterEach(() => { mock.restore(); });
 
@@ -94,14 +97,16 @@ describe("Czech UI integration", () => {
   it("chráněný obsah zobrazí až po ověření a při výpadku nabídne retry", async () => {
     mock.resetHandlers();
     mock.onGet("/me/context").reply(200, userContext);
+    mock.onGet("/events").reply(200, { items: [], totalPages: 0 });
+    mock.onGet("/notifications").reply(200, { items: [], totalPages: 0 });
     mock.onGet("/auth/me").networkErrorOnce();
     mock.onGet("/auth/me").reply(200, user);
     render(<AuthProvider><Dashboard /></AuthProvider>);
     await screen.findByRole("heading", { name: "Session se nepodařilo ověřit." });
     expect(screen.queryByText("tester")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }));
-    await screen.findByRole("heading", { name: "Ahoj, tester." });
-    expect(screen.getByText("Členský účet")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Přehled" });
+    expect(await screen.findByRole("region", { name: "Nejbližší akce" })).toBeVisible();
   });
 
   it("po návratu na Přehled načte také nejbližší akce", async () => {
@@ -114,7 +119,8 @@ describe("Czech UI integration", () => {
       schedule: { title: "Nový trénink", startsAt: "2026-12-17T17:00:00Z", location: "Hala" },
     }] });
     fireEvent.focus(window);
-    expect(await agenda.findByRole("link", { name: /Nový trénink/ })).toHaveAttribute("href", "/events/training");
+    const refreshed = within(await screen.findByRole("region", { name: "Nový trénink" }));
+    expect(refreshed.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
   });
 
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {
@@ -122,10 +128,11 @@ describe("Czech UI integration", () => {
     mock.onGet("/events").reply(200, { items: [], totalPages: 0 });
     mock.onGet("/notifications").reply(200, { items: [], totalPages: 0 });
     mock.onPost("/auth/logout").networkError();
-    render(<AuthProvider><Dashboard /></AuthProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "Odhlásit se" }));
+    render(<AuthProvider><SiteHeader /><Dashboard /></AuthProvider>);
+    const account = within(await screen.findByRole("navigation", { name: "Účet" }));
+    fireEvent.click(account.getByRole("button", { name: "Odhlásit se" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
-    expect(screen.getByRole("heading", { name: "Ahoj, tester." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Přehled" })).toBeInTheDocument();
   });
 
   it.each(["COMPLETE", "PENDING"] as const)("z profilu %s lze po neúspěšném pokusu odhlášení zopakovat", async (profileState) => {
@@ -134,8 +141,9 @@ describe("Czech UI integration", () => {
     mock.onGet("/me/person-link-request").reply(200, { linked: false, requestState: "NONE" });
     mock.onPost("/auth/logout").networkErrorOnce();
     mock.onPost("/auth/logout").reply(204);
-    render(<AuthProvider><PersonProfile /></AuthProvider>);
-    const button = await screen.findByRole("button", { name: "Odhlásit se" });
+    render(<AuthProvider><SiteHeader /><PersonProfile /></AuthProvider>);
+    const account = within(await screen.findByRole("navigation", { name: "Účet" }));
+    const button = account.getByRole("button", { name: "Odhlásit se" });
     fireEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
     fireEvent.click(button);
@@ -151,15 +159,16 @@ describe("Czech UI integration", () => {
     mock.onGet("/auth/me").reply(200, user);
     mock.onGet("/notifications").reply(200, { items: [newest, older], totalPages: 1 });
     render(<AuthProvider><Dashboard /></AuthProvider>);
-    const preview = await screen.findByRole("region", { name: "Poslední oznámení" });
+    const preview = await screen.findByRole("region", { name: "Oznámení" });
     const entries = await within(preview).findAllByRole("listitem");
     expect(entries[0]).toHaveTextContent("Nový termín");
-    expect(entries[0]).toHaveTextContent(body);
+    expect(within(entries[0]).getByRole("link", { name: "Nový termín" })).toHaveAttribute("href", "/events/first");
     expect(entries[0]).toHaveTextContent("Nepřečteno");
     expect(entries[0].querySelector("time")).toHaveAttribute("datetime", newest.deliveredAt);
-    expect(entries[1]).toHaveTextContent("Přečteno");
-    expect(within(preview).getByRole("link", { name: "Všechna oznámení" })).toHaveAttribute("href", "/notifications");
-    expect(mock.history.get.find(({ url }) => url === "/notifications")?.params).toEqual({ page: 0, size: 5 });
+    expect(entries[1]).toHaveTextContent("Předchozí akce");
+    expect(entries[1]).not.toHaveTextContent("Nepřečteno");
+    expect(within(preview).getByRole("link", { name: "Všechna" })).toHaveAttribute("href", "/notifications");
+    expect(mock.history.get.find(({ url }) => url === "/notifications")?.params).toEqual({ page: 0, size: 3 });
     expect(screen.queryByRole("heading", { name: "Zkratky" })).not.toBeInTheDocument();
   });
 

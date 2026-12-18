@@ -1,5 +1,11 @@
 # Ověření projektu
 
+## 18. 12. 2026 — Oprava frontendového CI na PR #96
+
+- Původní běh CI na `a641303` hlásil 29 selhání frontendových testů. Backend a kontrola veřejného obsahu a Compose prošly.
+- Lokálně prošlo devět testů správy soutěží a ročníků. Scénáře pokrývají založení a přejmenování soutěže z panelu ročníku, zachování rozepsané konfigurace a odeslání ročníku s původní volbou soutěže, sezóny a formátu.
+- V úplné lokální sadě prošlo 141 ze 142 testů. U testu dětského účtu vypršel čas při vyplňování formuláře po znacích. Po přímém vyplnění polí prošlo všech 17 testů sady P3 včetně ověření obsahu požadavku a vymazání hesla při konfliktu. Prošly také lint, typecheck a produkční frontendový build.
+
 ## 18. 12. 2026 — Rozšíření aplikační nápovědy
 
 - Prošlo sedm testů nápovědy včetně nabídky pro hosta, nedokončený a běžný účet, trenéra, správce s více vazbami a dětský účet. Test detailu ověřil nadpis postupu, odkaz do aplikace a označení aktivní kapitoly.

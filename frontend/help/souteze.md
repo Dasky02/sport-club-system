@@ -12,6 +12,8 @@ section: Zápasy, soutěže a statistiky
 2. V [Soutěžích a ročnících](/admin/competitions) zvolte **Založit soutěž**, vyberte sport a zadejte název. Název lze upravit. Sport soutěže zůstane pevný.
 3. Zvolte **Založit ročník**, vyberte soutěž, sezónu a formát stejného sportu. Jedna soutěž má v sezóně nejvýše jeden ročník. Před uložením doplňte bodování, kontumace a pořadí.
 
+Potřebujete-li při práci založit nebo přejmenovat soutěž, rozbalte **Spravovat soutěže bez zavření ročníku**. Změna aktualizuje nabídku soutěží a ponechá rozepsaná pravidla.
+
 ## Pokrýt všechny povolené výsledky
 
 V **Bodování** nastavte body za povolené kombinace výsledku a ukončení. Příklad pro fotbal je výhra 3, remíza 1 a prohra 0 bodů. Další rozsah přidejte pomocí **Přidat bodovací pravidlo**. Prázdná hranice znamená neomezený rozsah. Zadané hranice se započítávají, proto se rozsahy nesmějí překrývat ani vynechat dosažitelný výsledek.

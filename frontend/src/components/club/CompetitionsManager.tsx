@@ -91,6 +91,18 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
   }
 
   const canCreateSeason = data.competitions.length > 0 && data.seasons.some((item) => !item.archived) && data.formats.length > 0;
+  const competitionTable = (id: string, rows: Competition[]) => <DataTable title="Soutěže" rows={rows}
+    empty="Zatím nejsou založené žádné soutěže." create={{ id, label: "Založit soutěž", disabled: !data.sports.some((item) => item.active) }}
+    columns={[
+      { id: "name", label: "Název soutěže", value: (item) => item.name,
+        edit: { label: "Název soutěže", initial: (item) => item?.name ?? "", maxLength: 160 } },
+      { id: "sportId", label: "Sport", value: (item) => item.sportName,
+        edit: { label: "Sport soutěže", initial: (item) => item?.sportId ?? "", when: (item) => !item,
+          options: () => [{ value: "", label: "Vyberte sport" }, ...data.sports.filter((item) => item.active)
+            .map((item) => ({ value: item.id, label: item.name }))] } },
+    ]}
+    edit={{ save: saveCompetition, addLabel: "Vytvořit soutěž" }}
+  />;
   return <section className="club-page">
     <AdminPageHeader title="Soutěže a ročníky" />
     <div className="inline-filter"><SelectField name="sportFilter" label="Filtr sportu soutěží" value={sport}
@@ -99,18 +111,7 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
       {data.sports.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
     </SelectField></div>
     <div className="club-stack">
-      <DataTable title="Soutěže" rows={competitions}
-        empty="Zatím nejsou založené žádné soutěže." create={{ id: "nova-soutez", label: "Založit soutěž", disabled: !data.sports.some((item) => item.active) }}
-        columns={[
-          { id: "name", label: "Název soutěže", value: (item) => item.name,
-            edit: { label: "Název soutěže", initial: (item) => item?.name ?? "", maxLength: 160 } },
-          { id: "sportId", label: "Sport", value: (item) => item.sportName,
-            edit: { label: "Sport soutěže", initial: (item) => item?.sportId ?? "", when: (item) => !item,
-              options: () => [{ value: "", label: "Vyberte sport" }, ...data.sports.filter((item) => item.active)
-                .map((item) => ({ value: item.id, label: item.name }))] } },
-        ]}
-        edit={{ save: saveCompetition, addLabel: "Vytvořit soutěž" }}
-      />
+      {competitionTable("nova-soutez", competitions)}
       <ResourceView {...seasons}>{(rows) => <DataTable title="Soutěžní ročníky" rows={rows}
         empty={canCreateSeason ? "Zatím nejsou založené soutěžní ročníky." : "Pro založení ročníku je potřeba soutěž, otevřená sezóna a formát zápasu."}
         create={{ id: "novy-rocnik", label: "Založit ročník", disabled: !canCreateSeason }}
@@ -123,7 +124,13 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
             {roundStatus(item)}</span> },
         ]}
         actions={(item) => <Link className="text-button" href={`/admin/competitions/${encodeURIComponent(item.id)}`}>Pravidla a přihlášky</Link>}
-        detail={{ render: (_item, close) => <NewSeasonForm options={data} close={close} /> }}
+        detail={{ render: (_item, close) => <div className="club-stack">
+          <details>
+            <summary>Spravovat soutěže bez zavření ročníku</summary>
+            {competitionTable("soutez-z-rocniku", data.competitions)}
+          </details>
+          <NewSeasonForm options={data} close={close} />
+        </div> }}
       />}</ResourceView>
     </div>
   </section>;

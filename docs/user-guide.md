@@ -50,7 +50,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 6. **Vytvořit soutěžní ročník** uloží vše v jedné transakci. Chyba nezanechá neúplný ročník. Detail ročníku zobrazí uložené hodnoty a přihlášené týmy. Tlačítko **Upravit pravidla** otevře nastavení.
 7. V administraci týmů připravte klubové týmy i externí soupeře ve stejné sezóně a sportu. V tabulce **Přihlášky týmů** klikněte na **Přihlásit tým**, zvolte sezónní tým a přihlášku uložte. Každá přihláška používá sezónní název; duplicitní přihlášku ani cizí sport/sezónu backend nepřijme. **Odebrat přihlášku** je dostupné jen u nepoužitého otevřeného ročníku.
 
-Vytvoření nebo přejmenování soutěže na této stránce aktualizuje výběr soutěží a zachová rozepsaný nový ročník včetně bodování, kontumací a kritérií. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
+V panelu nového ročníku rozbalte **Spravovat soutěže bez zavření ročníku**. Vytvoření nebo přejmenování soutěže aktualizuje nabídku a zachová rozepsané bodování, kontumace i kritéria. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
 Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První potvrzení výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 

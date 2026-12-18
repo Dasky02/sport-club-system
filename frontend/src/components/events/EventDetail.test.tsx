@@ -141,6 +141,7 @@ it("uchová rozepsanou docházku při souběžné změně a po uložení použij
     version: "1", attendance: "PRESENT", attendanceComment: "Můj rozepsaný záznam",
   })));
   expect(await within(row).findByText("Přítomen")).toBeVisible();
-  const summary = screen.getByRole("region", { name: "Docházka na trénink" });
+  fireEvent.click(screen.getByRole("button", { name: "Zavřít panel" }));
+  const summary = await screen.findByRole("region", { name: "Docházka na trénink" });
   expect(within(summary).getByText("Přítomni").parentElement).toHaveTextContent("Přítomni1");
 });
