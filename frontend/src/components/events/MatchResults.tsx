@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
-import type { MatchDetails } from "@/api/events";
+import type { MatchDetails, Participant } from "@/api/events";
 import {
   annulMatchResult, confirmMatchResult, discardMatchDraft, getMatchResults, saveMatchResult,
-  type Decision, type Ending, type Part, type ResultHistory, type ResultInput, type ResultRevision,
+  type AttendanceIssue, type Decision, type Ending, type Part, type ResultHistory, type ResultInput, type ResultRevision,
 } from "@/api/matchResults";
 import { ErrorNotice } from "../SaveNotice";
 import { Pagination, ResourceView, useResource } from "../club/Resource";
@@ -20,6 +20,16 @@ const endings: Record<Ending, string> = {
 };
 type FormPart = { id: number; phase: Ending; homeScore: string; awayScore: string };
 type Run = (action: () => Promise<ResultHistory>, message: string) => Promise<void>;
+type ResultParticipant = Pick<Participant, "playerId" | "name">;
+const noIssues: AttendanceIssue[] = [];
+
+export function attendanceIssueText(issue: AttendanceIssue) {
+  return [
+    issue.missingAttendance && "Chybí docházka",
+    issue.missingPlayed && "Chybí údaj o nastoupení",
+    issue.invalidMembership && "Chybí platné členství v týmu ke dni zápasu",
+  ].filter(Boolean).join(" · ");
+}
 
 function RevisionScore({ revision, match }: { revision: ResultRevision; match: MatchDetails }) {
   const { score, parts } = revision;
@@ -132,16 +142,20 @@ function DraftForm({ history, match, busy, run, eventId }: {
   </form>;
 }
 
-function ResultPanel({ id, history, match, page, changePage, refresh, onChange, refreshing }: {
+function ResultPanel({ id, history, match, page, changePage, refresh, onChange, refreshing, participants, teamCoach }: {
   id: string; history: ResultHistory; match: MatchDetails; page: number; changePage: (page: number) => void;
   refresh: () => void; onChange: (message: string) => void;
   refreshing: boolean;
+  participants: ResultParticipant[];
+  teamCoach: boolean;
 }) {
   const { active, draft, matchVersion, latestFinalRevisionId } = history;
   const [saving, setSaving] = useState(false);
   const busy = saving || refreshing;
   const [error, setError] = useState("");
   const [annulReason, setAnnulReason] = useState("");
+  const issues = history.attendanceIssues ?? noIssues;
+  const names = new Map(participants.map(({ playerId, name }) => [playerId, name]));
   const run: Run = async (action, message) => {
     setSaving(true);
     setError("");
@@ -150,9 +164,14 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
       refresh();
       onChange(message);
     } catch (failure) {
-      setError(failure instanceof ApiError
-        ? failure.body?.fieldErrors?.[0]?.message ?? failure.body?.message ?? "Výsledek se nepodařilo uložit."
-        : "Výsledek se nepodařilo uložit.");
+      if (failure instanceof ApiError && failure.code === "RESULT_ATTENDANCE_INCOMPLETE") {
+        setError(failure.message);
+        refresh();
+      } else {
+        setError(failure instanceof ApiError
+          ? failure.body?.fieldErrors?.[0]?.message ?? failure.body?.message ?? "Výsledek se nepodařilo uložit."
+          : "Výsledek se nepodařilo uložit.");
+      }
     } finally {
       setSaving(false);
     }
@@ -160,16 +179,29 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
 
   return <>
     {active ? <RevisionScore revision={active} match={match} /> : <p>Zápas nemá aktivní potvrzený výsledek.</p>}
-    {error && <ErrorNotice message={error} action={<button type="button" className="text-button" onClick={refresh}>Obnovit údaje</button>} />}
+    {teamCoach && !history.canEdit && !active && <p className="event-guidance">
+      Docházku můžete zapsat za svůj tým. Výsledek potvrzuje správce nebo trenér, který má oprávnění ke všem klubovým týmům zápasu.
+    </p>}
+    {error && <ErrorNotice message={error} action={<button type="button" className="text-button" onClick={() => {
+      setError("");
+      refresh();
+    }}>Obnovit údaje</button>} />}
     {history.canEdit && <details className="event-expand" open={!active || !!draft}>
       <summary>{draft ? "Upravit návrh výsledku" : active ? "Připravit opravu výsledku" : "Zadat výsledek"}</summary>
-      <DraftForm history={history} match={match} busy={busy} run={run} eventId={id} />
+      <DraftForm key={matchVersion} history={history} match={match} busy={busy} run={run} eventId={id} />
     </details>}
     {draft && <>
       <h3>Uložený návrh</h3>
       <RevisionScore revision={draft} match={match} />
+      {issues.length > 0 && <section className="event-guidance" aria-labelledby="attendance-check-title">
+        <h4 id="attendance-check-title">Před potvrzením doplňte údaje účastníků</h4>
+        <ul>{issues.map((issue) => <li key={issue.playerId}>
+          <strong>{names.get(issue.playerId) ?? "Účastník zápasu"}</strong> · {attendanceIssueText(issue)}
+        </li>)}</ul>
+        <a href="#ucastnici" className="text-button">Přejít k účastníkům</a>
+      </section>}
       {history.canEdit && matchVersion !== null && <div className="event-actions">
-        <button type="button" className="button" disabled={busy} onClick={() =>
+        <button type="button" className="button" disabled={busy || issues.length > 0} onClick={() =>
           void run(() => confirmMatchResult(id, draft.id, matchVersion), "Výsledek potvrzen.")}>Potvrdit výsledek</button>
         <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
           if (window.confirm("Zahodit uložený návrh výsledku?")) {
@@ -183,7 +215,11 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
       <form onSubmit={(event) => {
         event.preventDefault();
         if (window.confirm("Anulovat aktivní výsledek? Původní revize zůstane v historii.")) {
-          void run(() => annulMatchResult(id, { matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: annulReason.trim() }), "Výsledek anulován.");
+          void run(async () => {
+            const result = await annulMatchResult(id, { matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: annulReason.trim() });
+            setAnnulReason("");
+            return result;
+          }, "Výsledek anulován.");
         }
       }}>
         <label className="field">Důvod anulování<textarea required maxLength={500} value={annulReason} onChange={(event) => setAnnulReason(event.target.value)} /></label>
@@ -203,18 +239,28 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
   </>;
 }
 
-export function MatchResults({ id, match, participationVersion, onChange }: {
+export function MatchResults({ id, match, participationVersion, onChange, participants, teamCoach, onAttendanceIssues }: {
   id: string; match: MatchDetails; participationVersion: string; onChange: (message: string) => void;
+  participants: ResultParticipant[]; teamCoach: boolean; onAttendanceIssues: (issues: AttendanceIssue[]) => void;
 }) {
   const [page, setPage] = useState(0);
   const load = useCallback(() => getMatchResults(id, page), [id, page]);
-  const state = useResource(load, participationVersion, true);
-  return <section id="vysledek" className="detail-card match-results">
-    <h2>Výsledek zápasu</h2>
+  const state = useResource(load, id, true);
+  const previousParticipationVersion = useRef(participationVersion);
+  const reload = state.reload;
+  useEffect(() => {
+    if (previousParticipationVersion.current === participationVersion) return;
+    previousParticipationVersion.current = participationVersion;
+    reload();
+  }, [participationVersion, reload]);
+  const issues = state.resource.state === "ready" ? state.resource.data.attendanceIssues ?? noIssues : noIssues;
+  useEffect(() => onAttendanceIssues(issues), [issues, onAttendanceIssues]);
+  return <section id="vysledek" className="detail-card match-results" aria-labelledby="match-result-title">
+    <h2 id="match-result-title">Výsledek zápasu</h2>
     <ResourceView {...state}>{(history) =>
-      <ResultPanel key={history.matchVersion ?? "result"} id={id} history={history} match={match} page={page}
+      <ResultPanel key={id} id={id} history={history} match={match} page={page}
         refreshing={state.resource.state === "ready" && state.resource.refreshing === true}
-        changePage={setPage} refresh={state.reload} onChange={onChange} />}
+        changePage={setPage} refresh={reload} onChange={onChange} participants={participants} teamCoach={teamCoach} />}
     </ResourceView>
   </section>;
 }

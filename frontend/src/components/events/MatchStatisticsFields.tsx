@@ -102,10 +102,10 @@ export function RecordedStatistics({ statistics }: { statistics?: RecordedStatis
     columns={[
       { id: "player", label: "Hráč", value: (row) => row.playerName },
       { id: "name", label: "Statistika", value: (row) => row.name },
-      { id: "value", label: "Hodnota", cell: (row) => {
+      { id: "value", label: "Hodnota", value: (row) => {
         const { booleanValue, integerValue, decimalValue, textValue } = row.value;
         const value = booleanValue === null ? integerValue ?? decimalValue ?? textValue : booleanValue ? "Ano" : "Ne";
-        return <>{value}{row.unit ? ` ${row.unit}` : ""}</>;
+        return [value, row.unit].filter((part) => part !== null && part !== "").join(" ");
       } },
     ]}
   />;

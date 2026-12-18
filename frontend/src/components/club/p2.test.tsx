@@ -69,7 +69,7 @@ describe("P2 přístup a formuláře", () => {
     await waitFor(() => expect(table.getAllByRole("rowheader")[0]).toHaveTextContent("Žofie"));
     expect(mock.history.get.filter(({ url }) => url === "/players").map(({ params }) => params.page)).toEqual([0, 1]);
   });
-  it("ukládá kontakt z buňky hráče a zachová aktualizovaný telefon v úplném PUT", async () => {
+  it("ukládá kontakt z panelu hráče a zachová aktualizovaný telefon v úplném PUT", async () => {
     let profile = { ...person, firstName: "Jan", lastName: "Hráč", birthDate: "2012-01-01", email: "puvodni@example.test", phone: null as string | null };
     mock.onGet("/players").reply(200, pageOf([{ id: "player", personId: profile.id, firstName: profile.firstName, lastName: profile.lastName, birthDate: profile.birthDate }]));
     mock.onGet("/persons").reply(() => [200, pageOf([profile])]);
@@ -80,19 +80,22 @@ describe("P2 přístup a formuláře", () => {
     });
     const actor = userEvent.setup();
     view(<PlayersManager />);
-    const table = within(await screen.findByRole("grid", { name: "Evidovaní hráči" }));
+    const table = within(await screen.findByRole("region", { name: "Evidovaní hráči" }));
     await actor.click(table.getByRole("gridcell", { name: profile.email }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const editor = table.getByRole("textbox", { name: "E-mail" });
+    await actor.click(table.getByRole("button", { name: "Upravit" }));
+    const form = within(await screen.findByRole("dialog"));
+    const editor = form.getByRole("textbox", { name: "E-mail" });
     profile = { ...profile, phone: "+420 000 000 001" };
     fireEvent.change(editor, { target: { value: "novy@example.test" } });
-    await actor.keyboard("{Enter}");
-    await table.findByRole("gridcell", { name: "novy@example.test" });
+    await actor.click(form.getByRole("button", { name: "Uložit změny" }));
     expect(await screen.findByText("Osobní údaje byly uloženy.", { selector: '[role="status"] *' })).toBeVisible();
     expect(mock.history.put).toHaveLength(1);
     expect(JSON.parse(mock.history.put[0].data as string)).toEqual({
       firstName: "Jan", lastName: "Hráč", birthDate: "2012-01-01", email: "novy@example.test", phone: "+420 000 000 001",
     });
+    const updatedGrid = await screen.findByRole("grid", { name: "Evidovaní hráči" });
+    expect(await within(updatedGrid).findByRole("gridcell", { name: "novy@example.test" })).toBeVisible();
   });
   it("aktivní CHILD načte vlastní povolenou soupisku bez historického filtru a správy", async () => {
     identity = { ...completeUser, accountType: "CHILD" }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "own-player", teamContexts: [{ teamSeasonId: "team", capabilities: ["READ_TEAM"] }] };
@@ -158,7 +161,7 @@ describe("P2 přístup a formuláře", () => {
     mock.onGet("/team-seasons/team").reply(200, team);
     mock.onGet("/team-seasons/team/players").reply(200, pageOf([{ playerId: "player", membershipId: "membership", firstName: "Jan", lastName: "Testovací", validFrom: season.startsOn, validTo: null }]));
     view(<TeamRoster id="team" />);
-    await screen.findByRole("article", { name: "Jan Testovací" });
+    expect(await screen.findByRole("link", { name: /Jan Testovací/ })).toHaveAttribute("href", "/players/player");
     expect(screen.queryByLabelText("Soupiska ke dni")).not.toBeInTheDocument();
     expect(mock.history.get.find(r => r.url === "/team-seasons/team/players")?.params).toEqual({ page: 0, size: 20, on: undefined });
     expect(screen.queryByText("2000-01-01")).not.toBeInTheDocument();
@@ -173,7 +176,7 @@ describe("P2 přístup a formuláře", () => {
     mock.onPost("/team-seasons/team/player-memberships").reply(409, { timestamp: "2026-10-27T10:00:00Z", code: "MEMBERSHIP_OVERLAP", message: "private database detail" });
     const actor = userEvent.setup(); view(<MembershipsManager id="team" />);
     await actor.click(await screen.findByRole("button", { name: "Přidat hráče" }));
-    const form = await screen.findByRole("row", { name: "Nový záznam" });
+    const form = await screen.findByRole("dialog", { name: "Přidat hráče" });
     await actor.selectOptions(within(form).getByLabelText("Hráč"), "player");
     await actor.click(screen.getByRole("button", { name: "Přidat hráče do týmu" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("překrývá");

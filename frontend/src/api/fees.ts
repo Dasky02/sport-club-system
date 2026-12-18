@@ -39,7 +39,7 @@ export type FeeOverview = {
   assessments: PageResponse<FeeAssessment>;
   totals: { currency: string; amount: string; paidAmount: string; balance: string }[];
 };
-export type FeeDetail = { assessment: FeeAssessment; payments: FeePayment[] };
+export type FeeDetail = { assessment: FeeAssessment; payments: FeePayment[]; childPlayerId?: string | null };
 type Version = { assessmentVersion: string };
 const feePath = (id: string) => `/fees/${encodeURIComponent(id)}`;
 const paymentPath = (id: string) => `/payments/${encodeURIComponent(id)}`;

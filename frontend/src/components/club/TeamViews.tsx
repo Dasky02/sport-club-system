@@ -2,20 +2,34 @@
 
 import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
-import { allPages, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons, type PlayerHistory } from "@/api/teams";
+import { allPages, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
+import { ClubIcon } from "../ClubIcon";
 import { FormField } from "../FormField";
-import { clubToday, intervalLabel } from "./Fields";
+import { clubToday } from "./Fields";
 import { TeamCompetitions } from "./CompetitionStandings";
-import { DataTable, type TableColumn } from "./DataTable";
 import { SportStatistics } from "./SportStatistics";
 import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";
 
 function TeamListContent() {
   const { context } = useAuth();
   const [page, setPage] = useState(0); const load = useCallback(() => getTeamSeasons(page), [page]); const { resource, reload } = useResource(load, context);
-  return <section className="club-page"><h1>Týmy a soupisky</h1><p className="lead">Zobrazují se pouze týmy a sezóny dostupné pro váš účet. Členství v minulosti nebo v budoucnosti samo o sobě nedává aktuální týmový přístup.</p>{context?.capabilities.includes("MANAGE_TEAMS") && <div className="actions"><Link className="button" href="/admin/teams">Správa týmů</Link></div>}<ResourceView resource={resource} reload={reload}>{(result) => <>{result.items.length ? <div className="club-cards">{result.items.map((team) => <article className="detail-card" key={team.id} aria-label={team.displayName}><h2>{team.displayName}</h2><p>{team.sportName} · {team.seasonName}{team.archived ? " · archiv" : ""}{team.isClubTeam ? "" : " · externí soupeř"}</p><Link className="button button-secondary" href={`/teams/${team.id}`}>Zobrazit soupisku</Link></article>)}</div> : <EmptyState>Zatím nejsou k dispozici žádné sezónní týmy.</EmptyState>}<Pagination page={page} result={result} changePage={setPage} /></>}</ResourceView></section>;
+  return <section className="club-page club-stack">
+    <header className="panel-heading">
+      <h1>Týmy a soupisky</h1>
+      {context?.capabilities.includes("MANAGE_TEAMS") && <Link className="button" href="/admin/teams">Správa týmů</Link>}
+    </header>
+    <ResourceView resource={resource} reload={reload}>{(result) => <>
+      {result.items.length ? <ul className="record-list record-list--panel">{result.items.map((team) => <li key={team.id}>
+        <Link className="record-row" href={`/teams/${team.id}`}>
+          <div><strong>{team.displayName}</strong><span className="cell-meta">{team.sportName} · {team.seasonName}{team.archived ? " · archiv" : ""}{team.isClubTeam ? "" : " · externí soupeř"}</span></div>
+          <ClubIcon name="chevron" />
+        </Link>
+      </li>)}</ul> : <EmptyState>Zatím nejsou k dispozici žádné sezónní týmy.</EmptyState>}
+      <Pagination page={page} result={result} changePage={setPage} />
+    </>}</ResourceView>
+  </section>;
 }
 
 export function TeamList() { return <AccessGate completeProfile><TeamListContent /></AccessGate>; }
@@ -26,13 +40,47 @@ function RosterContent({ id }: { id: string }) {
   const load = useCallback(async () => { const [team, roster] = await Promise.all([getTeamSeason(id), getRoster(id, page, 20, admin ? on : undefined)]); return { team, roster }; }, [id, page, admin, on]);
   const { resource, reload } = useResource(load, context);
   const filterDate = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setOn(String(new FormData(event.currentTarget).get("on") ?? "")); setPage(0); };
-  return <section className="club-page"><h1>Soupiska týmu</h1><TeamCompetitions id={id} /><SportStatistics key={id} id={id} target="team-seasons" /><ResourceView resource={resource} reload={reload}>{({ team, roster }) => <><h2>{team.displayName}</h2><p>{team.sportName} · {team.seasonName}{team.archived ? " · archivovaná sezóna" : ""}</p><p className="subtle">Soupiska obsahuje jména a intervaly členství. Kontakty, datum narození a další osobní údaje se zde nezobrazují.</p>{admin && <form className="inline-filter" aria-label="Datum soupisky" onSubmit={filterDate}><FormField name="on" label="Soupiska ke dni" type="date" defaultValue={on} required /><button className="button button-small">Zobrazit soupisku</button></form>}{roster.items.length ? <div className="club-cards">{roster.items.map((player) => <article className="detail-card" key={player.membershipId} aria-label={`${player.firstName} ${player.lastName}`}><h3>{player.firstName} {player.lastName}</h3><p>{intervalLabel(player.validFrom, player.validTo)}</p>{(user?.accountType !== "CHILD" || context?.ownPlayerId === player.playerId) && <Link className="text-button" href={`/players/${player.playerId}`}>Profil a členství</Link>}</article>)}</div> : <EmptyState>{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</EmptyState>}<Pagination page={page} result={roster} changePage={setPage} /><div className="actions"><Link className="button button-secondary" href="/teams">Zpět na týmy</Link>{team.isClubTeam && context?.capabilities.includes("MANAGE_MEMBERSHIPS") && <Link className="button" href={`/admin/teams/${team.id}`}>Spravovat členství</Link>}</div></>}</ResourceView></section>;
+  return <section className="club-page club-stack">
+    <Link className="back-link" href="/teams">← Týmy a soupisky</Link>
+    <ResourceView resource={resource} reload={reload}>{({ team, roster }) => <>
+      <header className="panel-heading">
+        <div><h1>{team.displayName}</h1><p className="subtle">{team.sportName} · {team.seasonName}{team.archived ? " · archivovaná sezóna" : ""}</p></div>
+        {team.isClubTeam && context?.capabilities.includes("MANAGE_MEMBERSHIPS") &&
+          <Link className="button button-secondary" href={`/admin/teams/${team.id}`}>Spravovat členství</Link>}
+      </header>
+      <section className="list-panel">
+        <header className="panel-heading">
+          <h2>Soupiska týmu</h2>
+          {admin && team.isClubTeam && <form className="inline-filter roster-filter" aria-label="Datum soupisky" onSubmit={filterDate}>
+            <FormField name="on" label="Soupiska ke dni" type="date" defaultValue={on} required />
+            <button className="button button-secondary button-small">Zobrazit</button>
+          </form>}
+        </header>
+        {roster.items.length ? <ul className="record-list">{roster.items.map((player) => {
+          const canOpen = user?.accountType !== "CHILD" || context?.ownPlayerId === player.playerId;
+          const member = <div>
+            <strong>{player.firstName} {player.lastName}</strong>
+            <span className="cell-meta">{membershipPeriod(player.validFrom, player.validTo)}</span>
+          </div>;
+          return <li key={player.membershipId}>{canOpen ?
+            <Link className="record-row" href={`/players/${player.playerId}`}>{member}<ClubIcon name="chevron" /></Link> :
+            <div className="record-row">{member}</div>}</li>;
+        })}</ul> : <p className="list-empty subtle">{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</p>}
+        <Pagination page={page} result={roster} changePage={setPage} />
+      </section>
+    </>}</ResourceView>
+    <TeamCompetitions id={id} />
+    <SportStatistics key={id} id={id} target="team-seasons" />
+  </section>;
 }
 
 export function TeamRoster({ id }: { id: string }) { return <AccessGate completeProfile><RosterContent id={id} /></AccessGate>; }
 
 const membershipDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: "UTC" });
-type MembershipRow = PlayerHistory & { id: string };
+function membershipPeriod(from: string, to: string | null) {
+  const start = membershipDate.format(new Date(from));
+  return to ? `Od ${start} do ${membershipDate.format(new Date(to))} (bez tohoto dne)` : `Od ${start} do konce sezóny`;
+}
 
 function PlayerContent({ id }: { id: string }) {
   const { user, context } = useAuth();
@@ -45,23 +93,10 @@ function PlayerContent({ id }: { id: string }) {
   }, [id]);
   const state = useResource(load, context);
   const accessibleTeams = new Set(context?.teamContexts.map((team) => team.teamSeasonId));
-  const columns: TableColumn<MembershipRow>[] = [
-    { id: "team", label: "Tým", value: (row) => row.displayName, minWidth: 180,
-      cell: (row) => user?.role === "ADMIN" || accessibleTeams.has(row.teamSeasonId)
-        ? <Link className="text-button" href={`/teams/${row.teamSeasonId}`}>{row.displayName}</Link>
-        : row.displayName },
-    { id: "sport", label: "Sport", value: (row) => row.sportName },
-    { id: "season", label: "Sezóna", value: (row) => row.seasonName },
-    { id: "start", label: "Od", value: (row) => membershipDate.format(new Date(row.validFrom)), sortValue: (row) => row.validFrom },
-    { id: "end", label: "Do (bez tohoto dne)", minWidth: 168,
-      value: (row) => row.validTo ? membershipDate.format(new Date(row.validTo)) : "Do konce sezóny",
-      sortValue: (row) => row.validTo ?? "" },
-  ];
-
-  return <section className="club-page">
+  return <section className="club-page club-stack">
     <Link className="back-link" href="/teams">← Týmy a soupisky</Link>
     <ResourceView {...state}>{({ player, history }) => <>
-      <header className="detail-card player-profile-heading">
+      <header className="player-profile-heading">
         <span className="player-profile-initials" aria-hidden="true">{player.firstName.slice(0, 1)}{player.lastName.slice(0, 1)}</span>
         <div>
           <p>Profil hráče</p>
@@ -69,8 +104,18 @@ function PlayerContent({ id }: { id: string }) {
         </div>
         {context?.capabilities.includes("MANAGE_PLAYERS") && <Link className="button button-secondary" href="/admin/players">Správa hráčů</Link>}
       </header>
-      <DataTable title="Historie členství" rows={history.map((row) => ({ ...row, id: row.membershipId }))}
-        columns={columns} empty="Zatím tu nejsou žádná dostupná členství." />
+      <section className="list-panel">
+        <header className="panel-heading"><h2>Historie členství</h2></header>
+        {history.length ? <ul className="record-list">{[...history].sort((a, b) => b.validFrom.localeCompare(a.validFrom)).map((row) => {
+          const membership = <>
+            <div><strong>{row.displayName}</strong><span className="cell-meta">{row.sportName} · {row.seasonName}</span></div>
+            <span className="cell-meta">{membershipPeriod(row.validFrom, row.validTo)}</span>
+          </>;
+          return <li key={row.membershipId}>{user?.role === "ADMIN" || accessibleTeams.has(row.teamSeasonId) ?
+            <Link className="record-row record-row--membership" href={`/teams/${row.teamSeasonId}`}>{membership}<ClubIcon name="chevron" /></Link> :
+            <div className="record-row record-row--membership">{membership}</div>}</li>;
+        })}</ul> : <p className="list-empty subtle">Zatím tu nejsou žádná dostupná členství.</p>}
+      </section>
       <SportStatistics key={id} id={id} target="players" />
     </>}</ResourceView>
   </section>;

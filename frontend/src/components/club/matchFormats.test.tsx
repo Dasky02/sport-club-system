@@ -92,7 +92,7 @@ describe("P4 formáty zápasu", () => {
     await actor.selectOptions(within(form).getByLabelText("Sport formátu"), sport);
     await actor.type(within(form).getByLabelText("Název formátu"), name);
     const period = within(form).getByLabelText("Označení části"); await actor.clear(period); await actor.type(period, label);
-    await actor.type(within(form).getByLabelText("Počet částí základní doby"), count);
+    await actor.type(within(form).getByLabelText("Části základní doby"), count);
     if (draw) await actor.click(within(form).getByLabelText("Povolit remízu"));
     if (overtime) await actor.click(within(form).getByLabelText("Povolit prodloužení"));
     await actor.click(within(form).getByRole("button", { name: "Vytvořit formát" }));

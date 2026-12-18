@@ -25,6 +25,9 @@ export type ResultRevision = {
   correctionReason: string | null;
   statistics?: RecordedStatistic[];
 };
+export type AttendanceIssue = {
+  playerId: string; missingAttendance: boolean; missingPlayed: boolean; invalidMembership: boolean;
+};
 export type ResultHistory = {
   matchVersion: string | null;
   latestFinalRevisionId: string | null;
@@ -43,6 +46,7 @@ export type ResultHistory = {
   active: ResultRevision | null;
   history: PageResponse<ResultRevision>;
   statisticOptions?: StatisticOptions | null;
+  attendanceIssues?: AttendanceIssue[];
 };
 
 type Version = { matchVersion: string };

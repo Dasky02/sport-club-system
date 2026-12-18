@@ -94,7 +94,7 @@ public final class FeeDtos {
             UUID cancelledBy,
             String cancellationReason) {}
 
-    public record Detail(Assessment assessment, List<Payment> payments) {}
+    public record Detail(Assessment assessment, List<Payment> payments, UUID childPlayerId) {}
 
     public record CurrencyTotal(
             String currency, String amount, String paidAmount, String balance) {}

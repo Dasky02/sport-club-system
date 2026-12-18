@@ -74,17 +74,21 @@ VERSION a release notes mění tým v PR. Ruční Release workflow na main spust
 
 Compose připojuje adresář `frontend/help` do `/app/help` pouze pro čtení. Správce upravuje soubory na hostiteli. Při samostatném spuštění Next.js se používá složka `help` v pracovním adresáři serveru nebo cesta v proměnné `HELP_DIR`. Při nasazení z hotového obrazu zachovejte kopii výchozích kapitol v připojovaném adresáři a zálohujte vlastní změny.
 
-1. Pro opravu upravte text v `steps` stávající kapitoly. Pro novou kapitolu vytvořte například `vybava.json` v UTF-8. Název začíná malým písmenem anglické abecedy a dál smí obsahovat malá písmena, číslice a pomlčky. Název bez přípony určuje kotvu.
-2. Vyberte pořadí a jednu či více cílových skupin. Stačí shoda s jednou z nich. Vyšší `order` řadí kapitolu níže. Podporované jsou obyčejný text, `**zvýraznění**` a místní odkazy jako `[Kalendář](/calendar)`.
-3. Uložte soubor a znovu otevřete nebo obnovte `/help`. Aktualizuje se obsah i rozcestník. Službu není potřeba restartovat ani sestavovat. Neplatný soubor se přeskočí a jeho název se vypíše do logu frontendu.
+1. Pro novou kapitolu vytvořte například `vybava.md` v UTF-8. Název začíná malým písmenem anglické abecedy a dál smí obsahovat malá písmena, číslice a pomlčky. Jméno souboru určuje adresu `/help/vybava`.
+2. Na začátku souboru uveďte pořadí a skupiny podle příkladu. Stačí shoda s jednou skupinou. Vyšší `order` řadí kapitolu níže. Volitelné `section` zařadí kapitolu pod stejný název sekce v rozcestníku. Kapitoly bez této hodnoty najdete v sekci **Další návody**. Oddělujte bloky prázdným řádkem. Podporované jsou nadpisy druhé a třetí úrovně, odstavce, jednořádkové položky seznamů, zvýraznění, krátký kód a odkazy uvnitř portálu.
+3. Uložte soubor a obnovte rozcestník nebo stránku tématu. Službu není potřeba restartovat ani sestavovat. Neplatný soubor se přeskočí a jeho název se vypíše do logu frontendu. Stávající vlastní kapitoly v JSON lze dál načíst. Při shodném názvu má přednost platný Markdown.
 
-```json
-{
-  "title": "Co vzít na trénink",
-  "order": 35,
-  "audience": ["player", "guardian"],
-  "steps": ["V [Kalendáři](/calendar) ověřte místo tréninku.", "Přibalte **pití**."]
-}
+```md
+---
+order: 35
+audience: player, guardian
+section: Sport a účast
+---
+
+# Co vzít na trénink
+
+1. V [Kalendáři](/calendar) ověřte místo tréninku.
+2. Přibalte **pití**.
 ```
 
 Skupiny jsou `all` (všichni), `guest` (host), `pending` (chybí profil), `member` (hotový profil), `standard` (běžný účet s profilem), `setup` (dostupné první nastavení), `admin`, `coach`, `player`, `guardian` a `child`. Dítě s hráčským profilem patří také do skupiny `player`. Všechny návody jsou veřejné texty. Výběr v rozhraní slouží orientaci uživatele. Do souborů nepatří soukromé údaje ani přístupové informace.

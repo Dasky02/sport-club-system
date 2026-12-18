@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { getAccountContext, getClubSetupStatus } from "@/api/club";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
@@ -9,11 +9,27 @@ import { groups, type Chapter } from "./chapters";
 
 // Render plain text, emphasis and local links only. No raw HTML or remote URLs.
 function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(\/[a-z0-9/-]*\))/gi).map((part, i) => {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(\/[a-z0-9/#-]*\))/gi).map((part, i) => {
     if (i % 2 === 0) return part;
     if (part.startsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`")) return <code key={i}>{part.slice(1, -1)}</code>;
     const [label, href] = part.slice(1, -1).split("](");
     return href.startsWith("//") ? label : <Link key={i} href={href}>{label}</Link>;
+  });
+}
+
+function MarkdownArticle({ source }: { source: string }) {
+  return source.split(/\n\s*\n/).map((block, index) => {
+    const lines = block.trim().split("\n");
+    const first = lines[0];
+    if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index}>{inline(first.slice(3))}</h2>;
+    if (lines.length === 1 && first.startsWith("### ")) return <h3 key={index}>{inline(first.slice(4))}</h3>;
+    const marker = /^\d+\.\s+/.test(first) ? /^\d+\.\s+/ : /^-\s+/;
+    if (lines.every((line) => marker.test(line))) {
+      const List = first.startsWith("-") ? "ul" : "ol";
+      return <List key={index}>{lines.map((line, item) => <li key={item}>{inline(line.replace(marker, ""))}</li>)}</List>;
+    }
+    return <p key={index}>{inline(lines.join(" "))}</p>;
   });
 }
 
@@ -23,7 +39,25 @@ async function loadChapters(): Promise<Chapter[]> {
   return response.json();
 }
 
-export function Help() {
+function HelpContents({ chapters, topic }: { chapters: Chapter[]; topic?: string }) {
+  const bySection = new Map<string, Chapter[]>();
+  for (const chapter of chapters) {
+    const section = chapter.section ?? "Další návody";
+    const entries = bySection.get(section);
+    if (entries) entries.push(chapter);
+    else bySection.set(section, [chapter]);
+  }
+  return <nav className="help-contents" aria-label="Obsah nápovědy">
+    {[...bySection].map(([section, entries]) => <div key={section} className="help-section">
+      {topic ? <p>{section}</p> : <h2>{section}</h2>}
+      <ul>{entries.map(({ id, title }) => <li key={id}>
+        <Link href={`/help/${id}`} aria-current={id === topic ? "page" : undefined}>{title}</Link>
+      </li>)}</ul>
+    </div>)}
+  </nav>;
+}
+
+export function Help({ topic }: { topic?: string }) {
   const { user, loading, initialized, sessionError } = useAuth();
   const ready = initialized && !loading && !sessionError;
   const load = useCallback(async () => {
@@ -38,23 +72,31 @@ export function Help() {
     return chapters.filter((chapter) => chapter.audience.some((group) => visible.has(group)));
   }, [ready, user]);
   const result = useResource(load, user?.id);
+  useEffect(() => {
+    if (!topic && result.resource.state === "ready" && location.hash) {
+      const legacyTopic = location.hash.slice(1);
+      if (result.resource.data.some(({ id }) => id === legacyTopic)) location.replace(`/help/${legacyTopic}`);
+    }
+  }, [result.resource, topic]);
   return <section className="club-page help-page">
-    <h1>Nápověda</h1>
+    {!topic && <h1>Nápověda</h1>}
+    {topic && <Link className="back-link" href="/help">← Nápověda</Link>}
     {!ready ? <p role="status">{sessionError || "Ověřuji účet…"}</p> :
-      <ResourceView {...result}>{(chapters) => chapters.length ? <div className="help-layout">
-        <nav className="detail-card help-contents" aria-label="Obsah nápovědy">
-          <h2>Obsah</h2>
-          <ul>{chapters.map(({ id, title }) => <li key={id}><a href={"#" + id}>{title}</a></li>)}</ul>
-        </nav>
-        <div className="club-stack">
-          {chapters.map(({ id, title, steps, faq }) =>
-            <section key={id} className="detail-card help-chapter" id={id} aria-labelledby={"help-" + id}>
-              <h2 id={"help-" + id}>{title}</h2>
-              {!!steps.length && <ol>{steps.map((step, index) => <li key={index}>{inline(step)}</li>)}</ol>}
-              {faq?.map(({ question, answer }, index) =>
+      <ResourceView {...result}>{(chapters) => {
+        const selected = chapters.find(({ id }) => id === topic);
+        if (topic && !selected) return <><h1>Téma není dostupné</h1><p>Vyberte jiné téma z rozcestníku nápovědy.</p></>;
+        if (!chapters.length) return <p>Pro tento účet zatím chybí návod.</p>;
+        return <div className={selected ? "help-layout" : "help-index"}>
+          <HelpContents chapters={chapters} topic={topic} />
+          {selected && <article className="help-chapter" aria-labelledby="help-topic-title">
+            <h1 id="help-topic-title">{selected.title}</h1>
+            {selected.markdown ? <MarkdownArticle source={selected.markdown} /> : <>
+              {!!selected.steps.length && <ol>{selected.steps.map((step, index) => <li key={index}>{inline(step)}</li>)}</ol>}
+              {selected.faq?.map(({ question, answer }, index) =>
                 <details key={index}><summary>{question}</summary><p>{inline(answer)}</p></details>)}
-            </section>)}
-        </div>
-      </div> : <p>Pro tento účet zatím chybí návod.</p>}</ResourceView>}
+            </>}
+          </article>}
+        </div>;
+      }}</ResourceView>}
   </section>;
 }

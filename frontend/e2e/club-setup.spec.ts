@@ -94,18 +94,18 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   await expect(page.getByRole("rowheader", { name: "Neuložený sport" })).toHaveCount(0);
 
   const football = dataRow(page, "Fotbal " + suffix);
-  await football.getByRole("rowheader").click();
+  await football.getByRole("button", { name: "Upravit", exact: true }).click();
   const renamed = "Fotbal mládež " + suffix;
   const nameCell = page.getByLabel("Název sportu", { exact: true });
   await nameCell.fill(renamed);
   await page.screenshot({ path: testInfo.outputPath("sports-edit.png") });
-  await nameCell.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Uložit změny" }).click();
   const renamedFootball = dataRow(page, renamed);
   await expect(renamedFootball).toBeVisible();
-  await renamedFootball.getByText("Aktivní", { exact: true }).click();
+  await renamedFootball.getByRole("button", { name: "Upravit", exact: true }).click();
   const stateCell = page.getByLabel("Stav sportu", { exact: true });
   await stateCell.selectOption("false");
-  await stateCell.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Uložit změny" }).click();
   await expect(renamedFootball.getByText("Neaktivní", { exact: true })).toBeVisible();
   const updatedSports = await (await page.request.get(apiUrl + "/sports")).json();
   expect(updatedSports.items).toEqual(expect.arrayContaining([

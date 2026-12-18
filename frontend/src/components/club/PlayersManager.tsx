@@ -113,7 +113,7 @@ async function loadPeople() {
   return { playerRows, personRows, persons, usedPersonIds };
 }
 
-function PlayersContent() {
+function PlayersContent({ showPersons }: { showPersons: boolean }) {
   const { user, context, refreshUser } = useAuth();
   const [assigning, setAssigning] = useState<TeamPickerPlayer | null>(null);
   const pendingPeople = useRef(new Set<string>());
@@ -151,16 +151,21 @@ function PlayersContent() {
     if (player.personId === user?.personId) void refreshUser();
   };
   return <section className="club-page">
-    <AdminPageHeader title="Správa hráčů a osob" />
+    <AdminPageHeader title="Hráči a osoby" />
+    <nav className="record-views" aria-label="Evidence členů">
+      <Link href="/admin/players" aria-current={!showPersons ? "page" : undefined}>Hráči</Link>
+      <Link href="/admin/players?zobrazeni=osoby" aria-current={showPersons ? "page" : undefined}>Osoby</Link>
+    </nav>
     <RecordDrawer title={assigning ? `Přiřadit do týmu · ${fullName(assigning)}` : "Přiřadit do týmu"}
       open={Boolean(canAssign && assigning)} onClose={() => setAssigning(null)}>
       {assigning && <PlayerTeamPicker key={assigning.id} player={assigning} />}
     </RecordDrawer>
     <ResourceView resource={resource} reload={reload}>{({ playerRows, personRows, persons, usedPersonIds }) => <div className="club-stack">
-      <DataTable title="Evidovaní hráči" rows={playerRows} rowLabel={fullName} empty="Zatím nejsou evidovaní žádní hráči."
+      {!showPersons ? <DataTable key="players" title="Evidovaní hráči" hideTitle rows={playerRows} rowLabel={fullName} empty="Zatím nejsou evidovaní žádní hráči."
         create={{ id: "novy-hrac", label: "Přidat hráče" }}
         columns={personColumns()}
         edit={{ save }}
+        actionWidth={225}
         actions={(player, busy) => <div className="data-actions">
           <Link className="text-button" aria-label="Profil a členství" href={`/players/${player.id}`}>Profil</Link>
           <Link className="text-button" aria-label="Rodiče a zástupci" href={`/admin/players/${player.id}/guardians`}>Zástupci</Link>
@@ -168,12 +173,13 @@ function PlayersContent() {
         </div>}
         detail={{ panelTitle: () => "Nový hráč", render: (_player, close) =>
           <NewPlayer persons={persons} usedPersonIds={usedPersonIds} onSaved={(row) => { close(); created(row); }} close={close} /> }}
-      />
-      <DataTable title="Evidované osoby" rows={personRows} rowLabel={fullName} empty="Zatím nejsou evidované žádné osoby."
+      /> : <DataTable key="persons" title="Evidované osoby" hideTitle rows={personRows} rowLabel={fullName} empty="Zatím nejsou evidované žádné osoby."
         columns={personColumns()} edit={{ save }}
-      />
+      />}
     </div>}</ResourceView>
   </section>;
 }
 
-export function PlayersManager() { return <AccessGate completeProfile capability="MANAGE_PLAYERS"><PlayersContent /></AccessGate>; }
+export function PlayersManager({ showPersons = false }: { showPersons?: boolean }) {
+  return <AccessGate completeProfile capability="MANAGE_PLAYERS"><PlayersContent showPersons={showPersons} /></AccessGate>;
+}

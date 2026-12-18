@@ -20,16 +20,17 @@ export function NoticeList({ notices, admin, compact = false, markRead, pending 
       const href = notice.feeAssessmentId
         ? `${admin ? "/admin/fees" : "/fees"}/${encodeURIComponent(notice.feeAssessmentId)}`
         : notice.eventId ? `/events/${encodeURIComponent(notice.eventId)}` : null;
-      return <li className={`${compact ? "" : "detail-card "}notice${unread ? " notice-unread" : ""}`} key={notice.id}>
+      return <li className={`notice${unread ? " notice-unread" : ""}`} key={notice.id}>
         <div>
+          <Heading>{href ? <Link href={href}>{notice.title}</Link> : notice.title}</Heading>
           <p className="notice-meta">
             {noticeLabels[notice.type]} · <time dateTime={notice.deliveredAt}>{displayDateTime(notice.deliveredAt)}</time>
-            {" · "}<span className={unread ? "notice-unread-label" : undefined}>{unread ? "Nepřečteno" : "Přečteno"}</span>
+            {unread && (compact ? <span className="notice-indicator"><span className="visually-hidden">Nepřečteno</span></span>
+              : <>{" · "}<span className="notice-unread-label">Nepřečteno</span></>)}
           </p>
-          <Heading>{href ? <Link href={href}>{notice.title}</Link> : notice.title}</Heading>
-          <p className="notice-body">{notice.body}</p>
+          {(!compact || !href) && <p className="notice-body">{notice.body}</p>}
         </div>
-        {unread && markRead && <button className="button button-secondary button-small" type="button"
+        {unread && markRead && <button className="text-button" type="button"
           disabled={pending != null} onClick={() => markRead(notice.id)}>
           {pending === notice.id ? "Ukládám…" : "Označit jako přečtené"}
         </button>}

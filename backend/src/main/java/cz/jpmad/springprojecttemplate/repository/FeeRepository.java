@@ -142,6 +142,19 @@ public class FeeRepository {
                 .orElseThrow(NoSuchElementException::new);
     }
 
+    public UUID childPlayer(UUID guardian, UUID childPerson) {
+        return jdbc.query(
+                        """
+                        SELECT pp.id FROM player_profiles pp JOIN guardian_links g ON g.player_id=pp.id
+                        WHERE pp.person_id=:person AND g.guardian_person_id=:guardian AND g.revoked_at IS NULL
+                        """,
+                        new MapSqlParameterSource("guardian", guardian).addValue("person", childPerson),
+                        (r, i) -> id(r, "id"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
     public Assessment assessment(UUID feeId, User user) {
         return jdbc
                 .query(

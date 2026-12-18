@@ -27,6 +27,7 @@ export function useInboxRefresh(refresh: () => void, badge?: Inbox) {
     }
     const timer = window.setInterval(tick, 12_000);
     document.addEventListener("visibilitychange", tickAfterActivity);
+    window.addEventListener("focus", tickAfterActivity);
     window.addEventListener("pointerdown", resume);
     window.addEventListener("keydown", resume);
     window.addEventListener("scroll", resume, true);
@@ -34,6 +35,7 @@ export function useInboxRefresh(refresh: () => void, badge?: Inbox) {
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tickAfterActivity);
+      window.removeEventListener("focus", tickAfterActivity);
       window.removeEventListener("pointerdown", resume);
       window.removeEventListener("keydown", resume);
       window.removeEventListener("scroll", resume, true);

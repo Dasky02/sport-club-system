@@ -8,19 +8,19 @@ import { mapErrorToMessage } from "@/api/errorMapper";
 import type { ClubSetupStatus } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "./AccessGate";
+import { ClubIcon } from "./ClubIcon";
 import { FormField } from "./FormField";
 import { ResourceError } from "./ResourceError";
 
 type SetupResource = { state: "loading" } | { state: "ready"; status: ClubSetupStatus } | { state: "error"; error: unknown };
 
-function SetupForm({ disabled, onSubmit, pending = false }: {
-  disabled: boolean;
-  pending?: boolean;
-  onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+function SetupForm({ onSubmit, pending }: {
+  pending: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return <form className="club-form" onSubmit={onSubmit} aria-busy={pending}>
-    <FormField name="token" label="Instalační token" type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} required disabled={disabled || pending} hint="Soukromý jednorázový token poskytne provozovatel instalace." />
-    <button className="button" type="submit" disabled={disabled || pending}>{pending ? "Ověřuji…" : "Převzít správu klubu"}</button>
+    <FormField name="token" label="Instalační token" type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} required disabled={pending} hint="Token pro první nastavení vám poskytne provozovatel." />
+    <button className="button" type="submit" disabled={pending}>{pending ? "Ověřuji…" : "Převzít správu klubu"}</button>
   </form>;
 }
 
@@ -66,34 +66,43 @@ function CompleteProfileSetup() {
     }
   };
 
-  return <section className="club-page">
-    <h1>Nastavení klubu</h1>
+  return <>
     {resource.state === "loading" && <p role="status">Načítám stav nastavení…</p>}
     {resource.state === "error" && <ResourceError error={resource.error} onRetry={retry} />}
     {errorMessage && <p className="message message-error" role="alert">{errorMessage}</p>}
-    {resource.state === "ready" && <div className="club-two-columns"><article className="detail-card">
-      <h2>{resource.status.clubName}</h2>
-      {resource.status.completed ? <><p role="status">Správa klubu je již nastavená.</p><p>Jednorázové převzetí nelze zopakovat. Oprávnění dalších účtů tato stránka nepřiděluje.</p></>
-        : resource.status.available ? <p>Pokud spravujete tuto instalaci, můžete svůj účet povýšit na administrátora pomocí instalačního tokenu.</p>
-          : <p role="status">Převzetí správy není nakonfigurované. Soukromý instalační token musí nastavit provozovatel.</p>}
-      <SetupForm disabled={!resource.status.available || resource.status.completed} pending={pending} onSubmit={(event) => void submit(event)} />
-      {resource.status.completed && context?.capabilities.includes("MANAGE_SPORTS") && <Link className="button" href="/admin/sports">Otevřít správu sportů</Link>}
-    </article><aside className="detail-card planned"><h2>Jeden účet pro správu klubu</h2><p>Veřejná registrace nevytváří administrátora. Úspěšné jednorázové ověření přidělí vašemu účtu ADMIN a umožní správu sportů.</p><p>Token se neukládá do prohlížeče ani do adresy stránky. Po odeslání je potřeba jej při dalším pokusu zadat znovu.</p></aside></div>}
-    <Link className="back-link" href="/dashboard">← Zpět na můj účet</Link>
-  </section>;
+    {resource.state === "ready" && <>
+      <p className="setup-club-name">{resource.status.clubName}</p>
+      {resource.status.completed ? <div className="setup-complete">
+        <p role="status"><ClubIcon name="check" /> Správa klubu je již nastavená.</p>
+        {context?.capabilities.includes("MANAGE_CLUB") && <Link className="button" href="/admin">Otevřít administraci</Link>}
+      </div> : resource.status.available ? <>
+        <p>Ověřením instalačního tokenu získá váš účet oprávnění správce klubu.</p>
+        <SetupForm pending={pending} onSubmit={(event) => void submit(event)} />
+      </> : <p role="status">Pro první nastavení klubu musí provozovatel připravit instalační token.</p>}
+    </>}
+  </>;
 }
 
 function SetupContent() {
   const { user } = useAuth();
   if (user?.accountType !== "STANDARD") {
-    return <section className="state-card"><h1>Převzetí správy není pro tento účet povolené.</h1><p>Správu instalace může převzít pouze oprávněný běžný účet.</p><Link className="button" href="/dashboard">Zpět na můj účet</Link></section>;
+    return <p>Správu instalace může převzít pouze oprávněný běžný účet.</p>;
   }
   if (user.profileState !== "COMPLETE") {
-    return <section className="state-card"><h1>Nejprve doplňte osobní údaje.</h1><p>Dokončení profilu je podmínkou převzetí správy klubu.</p><SetupForm disabled /><Link className="button button-secondary" href="/profile">Doplnit osobní údaje</Link></section>;
+    return <>
+      <p>Před převzetím správy klubu dokončete svůj profil.</p>
+      <Link className="button" href="/profile">Doplnit osobní údaje</Link>
+    </>;
   }
   return <CompleteProfileSetup />;
 }
 
 export function ClubSetup() {
-  return <AccessGate><SetupContent /></AccessGate>;
+  return <AccessGate>
+    <section className="club-page setup-page">
+      <Link className="back-link" href="/dashboard"><ClubIcon name="back" /> Přehled</Link>
+      <h1>Nastavení klubu</h1>
+      <SetupContent />
+    </section>
+  </AccessGate>;
 }

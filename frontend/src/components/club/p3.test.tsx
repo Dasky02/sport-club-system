@@ -45,10 +45,21 @@ describe("P3 formuláře a omezení", () => {
   it("admin založí dětský účet na vybrané osobě bez role/enabled a vymaže heslo i při konfliktu", async () => {
     mock.onGet("/persons").reply(200, pageOf([childPerson])); mock.onGet("/admin/users").reply(200, empty);
     mock.onPost("/admin/users").reply(409, { timestamp: "2026-10-27T10:00:00Z", code: "DUPLICATE_RESOURCE", message: "test-secret-must-not-render" });
-    const actor = userEvent.setup(); view(<AccountsManager />); await actor.click(await screen.findByRole("button", { name: "Přidat účet" })); const form = await screen.findByRole("form", { name: "Nový přístupový účet" });
-    await actor.selectOptions(within(form).getByLabelText("Ověřená osoba"), childPerson.id); await actor.type(within(form).getByLabelText("Uživatelské jméno"), "child-test"); await actor.type(within(form).getByLabelText("První heslo"), "test-password"); await actor.selectOptions(within(form).getByLabelText("Typ nového účtu"), "CHILD"); await actor.click(within(form).getByRole("button", { name: "Vytvořit přístupový účet" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent("jedinečným"); expect(within(form).getByLabelText("První heslo")).toHaveValue(""); expect(within(form).getByLabelText("Uživatelské jméno")).toHaveValue("child-test");
-    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ personId: childPerson.id, username: "child-test", password: "test-password", accountType: "CHILD" }); expect(mock.history.post).toHaveLength(1); expect(screen.queryByText("test-secret-must-not-render")).not.toBeInTheDocument();
+    const actor = userEvent.setup();
+    view(<AccountsManager />);
+    await actor.click(await screen.findByRole("button", { name: "Přidat účet" }));
+    const form = within(await screen.findByRole("form", { name: "Nový přístupový účet" }));
+    await actor.selectOptions(form.getByLabelText("Ověřená osoba"), childPerson.id);
+    fireEvent.change(form.getByLabelText("Uživatelské jméno"), { target: { value: "child-test" } });
+    fireEvent.change(form.getByLabelText("První heslo"), { target: { value: "test-password" } });
+    await actor.selectOptions(form.getByLabelText("Typ nového účtu"), "CHILD");
+    await actor.click(form.getByRole("button", { name: "Vytvořit přístupový účet" }));
+    expect(await form.findByRole("alert")).toHaveTextContent("jedinečným");
+    expect(form.getByLabelText("První heslo")).toHaveValue("");
+    expect(form.getByLabelText("Uživatelské jméno")).toHaveValue("child-test");
+    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ personId: childPerson.id, username: "child-test", password: "test-password", accountType: "CHILD" });
+    expect(mock.history.post).toHaveLength(1);
+    expect(screen.queryByText("test-secret-must-not-render")).not.toBeInTheDocument();
   });
   it("rodičovskou osobu vytvoří bez hráčského profilu a přihlašovacích polí", async () => {
     mock.onGet("/persons").reply(200, empty); mock.onGet("/admin/users").reply(200, empty); mock.onPost("/persons").reply(201, parentPerson);
@@ -90,7 +101,7 @@ describe("P3 formuláře a omezení", () => {
     const guardian = { guardianPersonId: parentPerson.id, playerId: "player", firstName: parentPerson.firstName, lastName: parentPerson.lastName, grantedBy: adminUser.id, grantedAt: "2026-10-27T10:00:00Z", revokedAt: null };
     mock.onGet("/persons").reply(200, pageOf([parentPerson, childPerson])); mock.onGet("/players").reply(200, pageOf([{ id: "player", personId: childPerson.id, firstName: childPerson.firstName, lastName: childPerson.lastName, birthDate: childPerson.birthDate }])); mock.onGet("/players/player/guardians").reply(200, pageOf([guardian])); mock.onPut("/players/player/guardians/parent-person").reply(409, { timestamp: "2026-10-27T10:00:00Z", code: "STATE_CONFLICT", message: "already active" }); mock.onPost("/players/player/guardians/parent-person/revoke").reply(200, { ...guardian, revokedAt: "2026-10-27T11:00:00Z" });
     const actor = userEvent.setup(); view(<GuardiansManager playerId="player" />); await actor.click(await screen.findByRole("button", { name: "Schválit rodiče" })); const form = await screen.findByRole("form", { name: "Schválit rodičovskou vazbu" }); expect(within(form).queryByRole("option", { name: /Eliška/ })).not.toBeInTheDocument(); await actor.selectOptions(within(form).getByLabelText("Ověřený rodič nebo zástupce"), parentPerson.id); await actor.type(within(form).getByLabelText("Odůvodnění schválení"), "Rodič ověřen"); await actor.click(within(form).getByRole("button", { name: "Schválit rodičovskou vazbu" })); await screen.findByRole("alert"); expect(mock.history.put[0].url).toBe("/players/player/guardians/parent-person");
-    await actor.click(screen.getByRole("button", { name: "Zrušit" })); const card = screen.getByRole("rowheader", { name: "Jana Testovací" }).closest<HTMLElement>('[role="row"]')!; await actor.click(within(card).getByRole("button", { name: "Jana Testovací" })); await actor.type(screen.getByLabelText("Odůvodnění odvolání"), "Změna oprávnění"); await actor.click(screen.getByRole("button", { name: "Odvolat rodičovskou vazbu" })); expect(mock.history.post).toHaveLength(0); await actor.click(screen.getByRole("button", { name: "Potvrdit odvolání vazby" })); await waitFor(() => expect(mock.history.post).toHaveLength(1)); expect(mock.history.post[0].url).toBe("/players/player/guardians/parent-person/revoke");
+    await actor.click(screen.getByRole("button", { name: "Zrušit" })); const card = (await screen.findByRole("rowheader", { name: "Jana Testovací" })).closest<HTMLElement>('[role="row"]')!; await actor.click(within(card).getByRole("button", { name: "Jana Testovací" })); await actor.type(screen.getByLabelText("Odůvodnění odvolání"), "Změna oprávnění"); await actor.click(screen.getByRole("button", { name: "Odvolat rodičovskou vazbu" })); expect(mock.history.post).toHaveLength(0); await actor.click(screen.getByRole("button", { name: "Potvrdit odvolání vazby" })); await waitFor(() => expect(mock.history.post).toHaveLength(1)); expect(mock.history.post[0].url).toBe("/players/player/guardians/parent-person/revoke");
   });
   it("dítě má osobní údaje pouze ke čtení bez setup linku a bez finančních dotazů", async () => {
     identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" }; mock.onGet("/me/person").reply(200, childPerson); view(<PersonProfile />);
@@ -101,10 +112,11 @@ describe("P3 formuláře a omezení", () => {
     mock.onGet("/notifications").reply(200, empty);
     mock.onGet("/events").reply(200, empty);
     view(<><SiteHeader /><Dashboard /></>);
-    await screen.findByRole("heading", { name: "Ahoj, child." });
+    await screen.findByRole("heading", { name: "Přehled" });
     expect(screen.getByRole("link", { name: "Profil a členství" })).toHaveAttribute("href", "/players/player");
     expect(await screen.findByText("Zatím nemáte žádná oznámení.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Moje děti" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Příspěvky" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Administrace" })).not.toBeInTheDocument();
   });
   it("rodič načte dvě schválené děti bez filtru cizí identity a bez soukromých údajů", async () => {

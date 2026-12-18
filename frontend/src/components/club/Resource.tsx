@@ -10,7 +10,7 @@ import type { PageResponse } from "@/api/types";
 
 export type Resource<T> =
   | { state: "loading" }
-  | { state: "ready"; data: T; refreshing?: boolean; refreshError?: unknown }
+  | { state: "ready"; data: T; refreshing?: boolean; background?: boolean; refreshError?: unknown }
   | { state: "error"; error: unknown };
 
 export function useResource<T>(load: () => Promise<T>, scope: unknown = null, retainOnReload = false) {
@@ -32,20 +32,22 @@ export function useResource<T>(load: () => Promise<T>, scope: unknown = null, re
     );
     return () => { active = false; };
   }, [load, revision, scope, retainOnReload]);
-  const reload = useCallback(() => {
+  const startReload = useCallback((background: boolean) => {
     sequence.current += 1;
     setStored((current) => retainOnReload && current.load === load && current.scope === scope && current.resource.state === "ready"
-      ? { load, scope, resource: { state: "ready", data: current.resource.data, refreshing: true } }
+      ? { load, scope, resource: { state: "ready", data: current.resource.data, refreshing: true, background } }
       : { load, scope, resource: { state: "loading" } });
     setRevision((value) => value + 1);
   }, [load, scope, retainOnReload]);
+  const reload = useCallback(() => startReload(false), [startReload]);
+  const refreshInBackground = useCallback(() => startReload(true), [startReload]);
   const update = useCallback((apply: (data: T) => T) => {
     setStored((current) => current.load === load && current.scope === scope && current.resource.state === "ready"
       ? { load, scope, resource: { ...current.resource, data: apply(current.resource.data) } }
       : current);
   }, [load, scope]);
   const resource: Resource<T> = stored.load === load && stored.scope === scope ? stored.resource : { state: "loading" };
-  return { resource, reload, update };
+  return { resource, reload, refreshInBackground, update };
 }
 
 export function ResourceView<T>({ resource, reload, children }: { resource: Resource<T>; reload: () => void; children: (data: T) => ReactNode }) {
