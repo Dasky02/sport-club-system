@@ -1,5 +1,11 @@
 # Ověření projektu
 
+## 20.–21. 12. 2026 — Aktualizace docházky a přehledu v PR #96
+
+- Prošly frontendové kontroly `npm run lint`, `npm run typecheck`, `npm test` (144 testů ve 22 souborech) a produkční sestavení. Kontroly zahrnují souběžnou úpravu docházky trenérem jednoho ze dvou týmů, zachování rozepsané poznámky, součet pouze svěřených hráčů, obnovu nabídky tréninků a odpovědí i změnu výběru po odebrání tréninku.
+- V dočasné sestavě s lokálním HTTP, PostgreSQL 16, Spring Boot a Next.js prošlo v Chromu 11 desktopových scénářů Playwrightu. Šlo o `auth` (3), `help-runtime`, `calendar`, `fees`, `guardians`, `club-setup`, `competitions`, `match-formats` a `roster`. Scénáře přebírající správu klubu měly každý vlastní čistou databázi.
+- V emulaci Pixel 7 prošlo dalších 5 běhů (`auth`, `help-runtime`, `calendar`). Ověření nepokrývalo celé P9 ani produkční HTTPS.
+
 ## 18. 12. 2026 — Oprava frontendového CI na PR #96
 
 - Původní běh CI na `a641303` hlásil 29 selhání frontendových testů. Backend a kontrola veřejného obsahu a Compose prošly.

@@ -19,7 +19,7 @@ test("přihlašovací formuláře bez JavaScriptu neodesílají hesla a přihlá
   await page.goto("/login");
   await page.getByRole("link", { name: "Zapomněli jste heslo?" }).click();
   await expect(page).toHaveURL(/\/help\/obnova-hesla$/);
-  await expect(page.getByRole("article", { name: "Zapomenuté heslo" })).toContainText("Kontaktujte správce svého klubu");
+  await expect(page.getByRole("article", { name: "Zapomenuté heslo" })).toContainText("Kontaktujte správce klubu");
 });
 
 test("reálné API, registrace, login, session refresh a logout", async ({ page }, testInfo) => {
@@ -48,7 +48,8 @@ test("reálné API, registrace, login, session refresh a logout", async ({ page 
   await page.getByLabel("Heslo", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Ahoj, " + username + "." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Přehled", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Doplnit osobní údaje" })).toHaveAttribute("href", "/profile");
   const cookie = (await page.context().cookies(apiUrl)).find(item => item.name === "JSESSIONID");
   expect(cookie?.value).toBeTruthy();
   expect(cookie?.value).not.toBe(anonymousId);
@@ -60,15 +61,17 @@ test("reálné API, registrace, login, session refresh a logout", async ({ page 
   expect(me.status()).toBe(200);
   expect(await me.json()).toMatchObject({ username, role: "USER" });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Ahoj, " + username + "." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Přehled", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Doplnit osobní údaje" })).toHaveAttribute("href", "/profile");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("dashboard.png"), fullPage: true });
   await page.goto("/help");
-  await expect(page.getByRole("region", { name: "Dokončení profilu" })).toBeVisible();
-  const menu = page.getByRole("button", { name: "Menu" });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" }).click();
-  await expect(page.getByRole("region", { name: "Registrace a přihlášení" })).toBeVisible();
+  const contents = page.getByRole("navigation", { name: "Obsah nápovědy" });
+  const pendingHelp = contents.getByRole("link", { name: /Dokončení profilu/ });
+  await expect(pendingHelp).toHaveAttribute("href", "/help/profil");
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await expect(contents.getByRole("link", { name: "Registrace a přihlášení" })).toHaveAttribute("href", "/help/prihlaseni");
+  await expect(pendingHelp).toHaveCount(0);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Pro přístup se přihlaste." })).toBeVisible();
   expect((await page.context().cookies(apiUrl)).find(item => item.name === "JSESSIONID")).toBeUndefined();
