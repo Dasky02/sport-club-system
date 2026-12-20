@@ -5,6 +5,6 @@ export function dataRow(page: Page, name: string | RegExp) {
     .filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 }
 
-export function draftRow(page: Page) {
-  return page.getByRole("row", { name: "Nový záznam", exact: true });
+export function creationPanel(page: Page) {
+  return page.getByRole("dialog");
 }

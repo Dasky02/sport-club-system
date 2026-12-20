@@ -6,6 +6,7 @@ import { ApiError } from "@/api/api";
 import { decideTie, getCompetitionMatches, getStandings, getTeamCompetitions, getTieDecisions, type Standings, type Tie } from "@/api/standings";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
+import { ClubIcon } from "../ClubIcon";
 import { ErrorNotice } from "../SaveNotice";
 import { displayDateTime } from "../events/clubTime";
 import { statusLabels } from "../events/labels";
@@ -72,15 +73,22 @@ function CompetitionMatches({ id }: { id: string }) {
   const [page, setPage] = useState(0);
   const load = useCallback(() => getCompetitionMatches(id,page),[id,page]);
   const state = useResource(load);
-  return <section className="club-stack"><h2>Zápasy v kalendáři</h2>
+  return <section className="list-panel">
+    <header className="panel-heading"><h2>Zápasy v kalendáři</h2></header>
     <ResourceView {...state}>{(data) => <>
-      {data.items.length === 0 && <EmptyState>V kalendáři nemáte dostupný zápas tohoto ročníku.</EmptyState>}
-      {data.items.map((match) => <article className="detail-card" key={match.eventId}>
-        <h3><Link href={`/events/${match.eventId}`}>{match.homeName} – {match.awayName}</Link></h3>
-        <p>{match.title} · {displayDateTime(match.startsAt)} · {statusLabels[match.status]}</p>
-        {match.score && <p><strong>{match.score.homeScore} : {match.score.awayScore}</strong>{match.score.shootoutWinnerHome !== null &&
-          ` · nájezdy vyhrál tým ${match.score.shootoutWinnerHome ? match.homeName : match.awayName}`}</p>}
-      </article>)}
+      {data.items.length ? <ul className="record-list">{data.items.map((match) => <li key={match.eventId}>
+        <Link className="record-row competition-match" href={`/events/${match.eventId}`}>
+          <div>
+            <strong>{match.homeName} – {match.awayName}</strong>
+            <span className="cell-meta">{displayDateTime(match.startsAt)} · {match.title}</span>
+            {match.score && match.score.shootoutWinnerHome !== null &&
+              <span className="cell-meta">Nájezdy vyhrál tým {match.score.shootoutWinnerHome ? match.homeName : match.awayName}</span>}
+          </div>
+          <div>{match.score && <strong className="competition-score">{match.score.homeScore} : {match.score.awayScore}</strong>}
+            <span className="cell-meta">{statusLabels[match.status]}</span></div>
+          <ClubIcon name="chevron" />
+        </Link>
+      </li>)}</ul> : <p className="list-empty subtle">V kalendáři nemáte dostupný zápas tohoto ročníku.</p>}
       <Pagination page={page} result={data} changePage={setPage} />
     </>}</ResourceView>
   </section>;
@@ -91,20 +99,23 @@ function Table({ table, reload }: { table: Standings; reload: () => void }) {
   const [showHistory, setShowHistory] = useState(false);
   const names = Object.fromEntries(table.rows.map((row) => [row.teamSeasonId,row.displayName]));
   return <>
-    <h1>{table.competitionName} · {table.seasonName}</h1>
-    <section className="detail-card club-stack">
-      <h2>Tabulka soutěže</h2>
-      {table.rows.length === 0 ? <EmptyState>Ročník zatím nemá přihlášené týmy.</EmptyState> :
+    <header className="panel-heading"><div><h1>{table.competitionName}</h1><p className="subtle">{table.seasonName}</p></div></header>
+    <section className="list-panel">
+      <header className="panel-heading"><h2>Tabulka soutěže</h2></header>
+      {table.rows.length === 0 ? <p className="list-empty subtle">Ročník zatím nemá přihlášené týmy.</p> :
         <div className="standings-scroll" tabIndex={0} role="region" aria-label="Tabulka soutěže">
           <table className="standings-table">
-            <thead><tr>{["Pořadí","Tým","Zápasy","Výhry","Remízy","Prohry","Skóre","Body"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <thead><tr>
+              <th scope="col" aria-label="Pořadí">#</th><th scope="col">Tým</th>
+              {["Zápasy", "Výhry", "Remízy", "Prohry", "Skóre", "Body"].map((label) => <th scope="col" key={label}>{label}</th>)}
+            </tr></thead>
             <tbody>{table.rows.map((row) => <tr key={row.teamSeasonId}>
               <td>{row.rank}</td><th scope="row">{row.displayName}</th><td>{row.played}</td><td>{row.wins}</td>
               <td>{row.draws}</td><td>{row.losses}</td><td>{row.scoreFor} : {row.scoreAgainst}</td><td><strong>{row.points}</strong></td>
             </tr>)}</tbody>
           </table>
         </div>}
-      <details>
+      <details className="standings-criteria">
         <summary>Kritéria pořadí</summary>
         <ol>{table.criteria.map((criterion) => <li key={criterion.metric}>{metrics[criterion.metric]} · {criterion.direction === "DESC" ? "sestupně" : "vzestupně"}</li>)}</ol>
         {table.criteria.some((criterion) => criterion.metric.startsWith("HEAD_TO_HEAD")) && <p>
@@ -118,13 +129,13 @@ function Table({ table, reload }: { table: Standings; reload: () => void }) {
         {table.ties.map((tie) => <p key={tie.teams.join("/")}>{tie.decisionId ? "Rozhodnuto správcem" : "Sdílené pořadí"} · {tie.teams.map((team) => names[team]).join(", ")}</p>)}
       </details>
     </section>
+    <CompetitionMatches id={table.id} />
     {table.canDecide && table.ties.map((tie) =>
       <TieEditor key={tie.teams.join("/")} table={table} tie={tie} names={names} saved={reload} />)}
     {user?.role === "ADMIN" && <section className="detail-card club-stack">
       <button className="text-button" type="button" onClick={() => setShowHistory(!showHistory)} aria-expanded={showHistory}>Historie rozhodnutí shod</button>
       {showHistory && <DecisionHistory id={table.id} names={names} />}
     </section>}
-    <CompetitionMatches id={table.id} />
   </>;
 }
 
@@ -145,9 +156,11 @@ export function TeamCompetitions({ id }: { id: string }) {
   const [page,setPage] = useState(0);
   const load = useCallback(() => getTeamCompetitions(id,page),[id,page]);
   const state = useResource(load);
-  return <ResourceView {...state}>{(data) => data.items.length > 0 || page > 0 ? <section className="detail-card club-stack">
-    <h2>Soutěže týmu</h2>
-    {data.items.map((entry) => <Link key={entry.id} href={`/competitions/${entry.id}`}>{entry.competitionName}</Link>)}
+  return <ResourceView {...state}>{(data) => data.items.length > 0 || page > 0 ? <section className="list-panel">
+    <header className="panel-heading"><h2>Soutěže týmu</h2></header>
+    <ul className="record-list">{data.items.map((entry) => <li key={entry.id}>
+      <Link className="record-row" href={`/competitions/${entry.id}`}><strong>{entry.competitionName}</strong><ClubIcon name="chevron" /></Link>
+    </li>)}</ul>
     <Pagination page={page} result={data} changePage={setPage} />
   </section> : null}</ResourceView>;
 }

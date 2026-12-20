@@ -41,8 +41,8 @@ describe("P1 person onboarding", () => {
     await actor.type(screen.getByLabelText("Jméno", { exact: true }), "  Jan  ");
     await actor.type(screen.getByLabelText("Příjmení"), "Novák");
     await actor.click(screen.getByRole("button", { name: "Uložit osobní údaje" }));
-    await screen.findByRole("heading", { name: "Váš profil je dokončený." });
     await screen.findByRole("heading", { name: "Jan Novák" });
+    expect(screen.queryByRole("button", { name: "Uložit osobní údaje" })).not.toBeInTheDocument();
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
     expect(mock.history.get.filter((request) => request.url === "/auth/me")).toHaveLength(2);
     expect(mock.history.get.filter((request) => request.url === "/me/context")).toHaveLength(2);
@@ -91,23 +91,23 @@ describe("P1 person onboarding", () => {
 describe("P1 safe club setup", () => {
   it("PENDING profil má zakázaný setup bez dotazu na chráněný status", async () => {
     render(<AuthProvider><ClubSetup /></AuthProvider>);
-    await screen.findByRole("heading", { name: "Nejprve doplňte osobní údaje." });
-    expect(screen.getByLabelText("Instalační token")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Převzít správu klubu" })).toBeDisabled();
+    await screen.findByText("Před převzetím správy klubu dokončete svůj profil.");
+    expect(screen.queryByLabelText("Instalační token")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Převzít správu klubu" })).not.toBeInTheDocument();
     expect(mock.history.get.filter((request) => request.url === "/club/setup-status")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "Doplnit osobní údaje" })).toHaveAttribute("href", "/profile");
   });
 
   it.each([
     { completed: true, available: false, expected: "Správa klubu je již nastavená." },
-    { completed: false, available: false, expected: /Převzetí správy není nakonfigurované/ },
+    { completed: false, available: false, expected: /provozovatel připravit instalační token/ },
   ])("neumožní odeslání pro completed=$completed / available=$available", async ({ completed, available, expected }) => {
     identity = completeUser;
     mock.onGet("/club/setup-status").reply(200, { completed, available, clubName: "Sportovní klub" });
     render(<AuthProvider><ClubSetup /></AuthProvider>);
     await screen.findByText(expected);
-    expect(screen.getByLabelText("Instalační token")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Převzít správu klubu" })).toBeDisabled();
+    expect(screen.queryByLabelText("Instalační token")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Převzít správu klubu" })).not.toBeInTheDocument();
     expect(mock.history.post).toHaveLength(0);
   });
 
@@ -115,7 +115,7 @@ describe("P1 safe club setup", () => {
     identity = { ...completeUser, accountType: "CHILD" };
     context = { ...userContext, accountType: "CHILD" };
     render(<AuthProvider><ClubSetup /></AuthProvider>);
-    await screen.findByRole("heading", { name: "Převzetí správy není pro tento účet povolené." });
+    await screen.findByText("Správu instalace může převzít pouze oprávněný běžný účet.");
     expect(screen.queryByLabelText("Instalační token")).not.toBeInTheDocument();
     expect(mock.history.get.filter((request) => request.url === "/club/setup-status")).toHaveLength(0);
   });
@@ -128,7 +128,7 @@ describe("P1 safe club setup", () => {
     mock.onPost("/club/setup").reply(403, { timestamp: "2026-10-27T10:00:00Z", code: "FORBIDDEN", message: secret, details: secret });
     const actor = userEvent.setup();
     render(<AuthProvider><ClubSetup /></AuthProvider>);
-    await screen.findByRole("heading", { name: "Sportovní klub" });
+    await screen.findByLabelText("Instalační token");
     await actor.type(screen.getByLabelText("Instalační token"), secret);
     await actor.click(screen.getByRole("button", { name: "Převzít správu klubu" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Token nebyl přijat");
@@ -147,13 +147,13 @@ describe("P1 safe club setup", () => {
     mock.onPost("/club/setup").reply(() => { completed = true; identity = adminUser; context = adminContext; return [200, adminUser]; });
     const actor = userEvent.setup();
     render(<AuthProvider><SiteHeader /><ClubSetup /></AuthProvider>);
-    await screen.findByRole("heading", { name: "Sportovní klub" });
+    await screen.findByLabelText("Instalační token");
     expect(screen.queryByRole("link", { name: "Administrace" })).not.toBeInTheDocument();
     await actor.type(screen.getByLabelText("Instalační token"), "setup-token");
     await actor.click(screen.getByRole("button", { name: "Převzít správu klubu" }));
     await screen.findByText("Správa klubu je již nastavená.");
     expect(screen.getByRole("link", { name: "Administrace" })).toHaveAttribute("href", "/admin");
-    expect(screen.getByRole("link", { name: "Otevřít správu sportů" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Otevřít administraci" })).toHaveAttribute("href", "/admin");
     expect(mock.history.get.filter((request) => request.url === "/me/context")).toHaveLength(2);
   });
 });
@@ -198,15 +198,14 @@ describe("P1 sports administration", () => {
     await actor.click(screen.getByRole("button", { name: "Přidat sport" }));
     let card = (await screen.findByRole("rowheader", { name: "Fotbal" })).closest<HTMLElement>('[role="row"]')!;
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ code: "FOOTBALL", name: "Fotbal" });
-    await actor.click(within(card).getByRole("rowheader", { name: "Fotbal" }));
+    await actor.click(within(card).getByRole("button", { name: "Upravit" }));
     await actor.clear(screen.getByLabelText("Název sportu"));
     await actor.type(screen.getByLabelText("Název sportu"), "Fotbal mládež");
-    await actor.keyboard("{Enter}");
+    await actor.click(screen.getByRole("button", { name: "Uložit změny" }));
     card = (await screen.findByRole("rowheader", { name: "Fotbal mládež" })).closest<HTMLElement>('[role="row"]')!;
-    await actor.click(within(card).getByText("Aktivní", { exact: true }));
+    await actor.click(within(card).getByRole("button", { name: "Upravit" }));
     await actor.selectOptions(screen.getByLabelText("Stav sportu"), "false");
-    await actor.keyboard("{Enter}");
-    card = (await screen.findByRole("rowheader", { name: "Fotbal mládež" })).closest<HTMLElement>('[role="row"]')!;
+    await actor.click(screen.getByRole("button", { name: "Uložit změny" }));
     await within(card).findByText("Neaktivní", { selector: "span" });
     expect(JSON.parse(mock.history.patch[0].data as string)).toEqual({ name: "Fotbal mládež" });
     expect(JSON.parse(mock.history.patch[1].data as string)).toEqual({ active: false });
@@ -225,9 +224,9 @@ describe("P1 sports administration", () => {
     renderSports();
     const card = (await screen.findByRole("rowheader", { name: "Fotbal" })).closest<HTMLElement>('[role="row"]')!;
     serverSport = { ...serverSport, name: "Fotbal – změna druhým správcem" };
-    await actor.click(within(card).getByText("Aktivní", { exact: true }));
+    await actor.click(within(card).getByRole("button", { name: "Upravit" }));
     await actor.selectOptions(screen.getByLabelText("Stav sportu"), "false");
-    await actor.keyboard("{Enter}");
+    await actor.click(screen.getByRole("button", { name: "Uložit změny" }));
     const updated = (await screen.findByRole("rowheader", { name: "Fotbal – změna druhým správcem" })).closest<HTMLElement>('[role="row"]')!;
     expect(within(updated).getByText("Neaktivní")).toBeInTheDocument();
     expect(JSON.parse(mock.history.patch[0].data as string)).toEqual({ active: false });

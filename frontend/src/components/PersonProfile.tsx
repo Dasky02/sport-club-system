@@ -8,7 +8,6 @@ import type { PersonResponse } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "./AccessGate";
 import { FormField } from "./FormField";
-import { LogoutButton } from "./LogoutButton";
 import { ResourceError } from "./ResourceError";
 import { ResourceView, useResource } from "./club/Resource";
 
@@ -79,9 +78,11 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
           <FormField name="firstName" label="Jméno" autoComplete="given-name" maxLength={100} required disabled={pending} error={fieldErrors.firstName} />
           <FormField name="lastName" label="Příjmení" autoComplete="family-name" maxLength={100} required disabled={pending} error={fieldErrors.lastName} />
         </div>
-        <FormField name="birthDate" label="Datum narození" type="date" autoComplete="bday" max={today} disabled={pending} hint="Nepovinné; potřebné při pozdějším založení hráčského profilu." error={fieldErrors.birthDate} />
-        <FormField name="email" label="E-mail" type="email" autoComplete="email" maxLength={254} disabled={pending} hint="Nepovinné." error={fieldErrors.email} />
-        <FormField name="phone" label="Telefon" type="tel" autoComplete="tel" maxLength={40} disabled={pending} hint="Nepovinné." error={fieldErrors.phone} />
+        <FormField name="birthDate" label="Datum narození" type="date" autoComplete="bday" max={today} disabled={pending} hint="Vyplňte, pokud budete potřebovat hráčský profil." error={fieldErrors.birthDate} />
+        <div className="form-grid">
+          <FormField name="email" label="E-mail (nepovinný)" type="email" autoComplete="email" maxLength={254} disabled={pending} error={fieldErrors.email} />
+          <FormField name="phone" label="Telefon (nepovinný)" type="tel" autoComplete="tel" maxLength={40} disabled={pending} error={fieldErrors.phone} />
+        </div>
         {error !== null && Object.keys(fieldErrors).length > 0 && <div className="message message-error" role="alert">Zkontrolujte označená pole.</div>}
         <button className="button" type="submit" disabled={pending}>{pending ? "Ukládám…" : "Uložit osobní údaje"}</button>
         {error !== null && <button className="text-button" type="button" onClick={() => void refreshUser()}>Ověřit aktuální profil</button>}
@@ -122,16 +123,16 @@ function ExistingPerson() {
   }, [revision]);
   const retry = () => { setResource({ state: "loading" }); setRevision((value) => value + 1); };
 
-  return <section className="club-page">
-    <h1>Váš profil je dokončený.</h1>
+  return <section className="club-page personal-profile">
+    <h1>{resource.state === "ready" ? `${resource.person.firstName} ${resource.person.lastName}` : "Osobní údaje"}</h1>
     {resource.state === "loading" && <p role="status">Načítám osobní údaje…</p>}
     {resource.state === "error" && <ResourceError error={resource.error} onRetry={retry} />}
-    {resource.state === "ready" && <article className="detail-card profile-details"><h2>{resource.person.firstName} {resource.person.lastName}</h2><dl>
+    {resource.state === "ready" && <article className="personal-details"><dl>
       <div><dt>Datum narození</dt><dd>{resource.person.birthDate ? new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague" }).format(new Date(`${resource.person.birthDate}T12:00:00Z`)) : "Neuvedeno"}</dd></div>
       <div><dt>E-mail</dt><dd>{resource.person.email ?? "Neuvedeno"}</dd></div>
       <div><dt>Telefon</dt><dd>{resource.person.phone ?? "Neuvedeno"}</dd></div>
-    </dl><p className="subtle">Údaje jsou načtené ze serveru. Opravu osobních údajů provádí administrátor po ověření.</p></article>}
-    <div className="actions"><Link className="button button-secondary" href="/dashboard">Zpět na můj účet</Link>{user?.accountType === "STANDARD" && <Link className="text-button" href="/setup">Nastavení klubu</Link>}</div>
+    </dl><p className="subtle">Pro opravu osobních údajů kontaktujte správce klubu.</p></article>}
+    {user?.accountType === "STANDARD" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}
   </section>;
 }
 
@@ -149,8 +150,5 @@ function ProfileContent() {
 }
 
 export function PersonProfile() {
-  return <AccessGate>
-    <ProfileContent />
-    <footer className="profile-actions"><LogoutButton /></footer>
-  </AccessGate>;
+  return <AccessGate><ProfileContent /></AccessGate>;
 }

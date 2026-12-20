@@ -1,5 +1,38 @@
 # Ověření projektu
 
+## 20.–21. 12. 2026 — Aktualizace docházky a přehledu v PR #96
+
+- Prošly frontendové kontroly `npm run lint`, `npm run typecheck`, `npm test` (144 testů ve 22 souborech) a produkční sestavení. Kontroly zahrnují souběžnou úpravu docházky trenérem jednoho ze dvou týmů, zachování rozepsané poznámky, součet pouze svěřených hráčů, obnovu nabídky tréninků a odpovědí i změnu výběru po odebrání tréninku.
+- V dočasné sestavě s lokálním HTTP, PostgreSQL 16, Spring Boot a Next.js prošlo v Chromu 11 desktopových scénářů Playwrightu. Šlo o `auth` (3), `help-runtime`, `calendar`, `fees`, `guardians`, `club-setup`, `competitions`, `match-formats` a `roster`. Scénáře přebírající správu klubu měly každý vlastní čistou databázi.
+- V emulaci Pixel 7 prošlo dalších 5 běhů (`auth`, `help-runtime`, `calendar`). Ověření nepokrývalo celé P9 ani produkční HTTPS.
+
+## 18. 12. 2026 — Oprava frontendového CI na PR #96
+
+- Původní běh CI na `a641303` hlásil 29 selhání frontendových testů. Backend a kontrola veřejného obsahu a Compose prošly.
+- Lokálně prošlo devět testů správy soutěží a ročníků. Scénáře pokrývají založení a přejmenování soutěže z panelu ročníku, zachování rozepsané konfigurace a odeslání ročníku s původní volbou soutěže, sezóny a formátu.
+- V úplné lokální sadě prošlo 141 ze 142 testů. U testu dětského účtu vypršel čas při vyplňování formuláře po znacích. Po přímém vyplnění polí prošlo všech 17 testů sady P3 včetně ověření obsahu požadavku a vymazání hesla při konfliktu. Prošly také lint, typecheck a produkční frontendový build.
+
+## 18. 12. 2026 — Rozšíření aplikační nápovědy
+
+- Prošlo sedm testů nápovědy včetně nabídky pro hosta, nedokončený a běžný účet, trenéra, správce s více vazbami a dětský účet. Test detailu ověřil nadpis postupu, odkaz do aplikace a označení aktivní kapitoly.
+- Kontrola obsahu ověřila metadata 31 kapitol a cíle 71 interních odkazů. Prošly také lint upravených komponent, typecheck a kontrola veřejného obsahu.
+- `scripts/check_help_container.sh` sestavil produkční frontend a v témže běžícím kontejneru ověřil úpravu JSON, přidání a změnu Markdownu a přednost Markdownu při shodném názvu kapitoly.
+
+## 17. 12. 2026 — Přihlášení, navigace a potvrzení výsledku
+
+- Na produkčním frontendu v izolovaném Compose proběhlo přihlášení správce, trenéra, rodiče a hráče. Na mobilní šířce 390 px bylo ověřeno zobrazení a skrytí hesla, odkaz na návod obnovy a zobrazení formuláře bez vodorovného posuvu. Playwright na desktopu i emulovaném mobilu ověřil formuláře bez JavaScriptu, registraci, přihlášení, odhlášení a výpadek API.
+- Návrat z detailu akce zachoval měsíc, typ i tým. Rodič se z detailu částečně uhrazeného předpisu vrátil k příspěvkům stejného dítěte. Po zveřejnění tréninku se karta **Nejbližší akce** i oznámení aktualizovaly bez obnovy stránky.
+- U soutěžního zápasu dvou klubových týmů dostal trenér jednoho týmu vysvětlení oprávnění. Správce viděl konkrétní chybějící údaje v návrhu i v tabulce účastníků. Po zápisu docházky a nastoupení potvrdil výsledek a zápas přešel do stavu **Dokončeno**.
+- Prošly lint, typecheck, 139 testů Vitest, 232 backendových testů přes Maven a Testcontainers, produkční sestavení obou kontejnerů, kontrola veřejného obsahu a kontrola Git diffu. Desktopové scénáře Playwright prošly včetně návratu rodiče, kontroly docházky a nastoupení, potvrzení výsledku i zobrazení historie po opravě.
+
+## 17. 12. 2026 — Příspěvky, živý kalendář a docházka (#88–#90)
+
+- Pracovní strom z `0badf96` byl ověřen v Chromium proti Spring API a izolovanému PostgreSQL 16. Testovací účty zastupovaly správce, trenéra bez role ADMIN, hráče, schváleného rodiče, dítě a člena bez vazby. Samostatně proběhlo přihlášení a zápis docházky přes produkční frontend v Compose.
+- Správce vystavil předpisy ve skutečném UI. Vlastní a rodičovský přehled načetly nový předpis a ukázaly splatnost, stav a součty. Po částečné úhradě rodič v detailu viděl nový zůstatek. Cizí účet dostal HTTP 404 a dětský účet HTTP 403 při přímém požadavku na detail.
+- V oddělených relacích byl koncept skrytý. Po publikaci přibyla akce v otevřeném kalendáři, oznámení v seznamu a v Přehledu během tří sekund bez obnovení stránky. Měsíc, typ i tým zůstaly vybrané a cizí akce se nezobrazila.
+- Trenérův zápis ihned změnil řádek a souhrn docházky. Souběžný zápis ze správcovské relace zobrazil aktuální hodnoty vedle rozepsané poznámky. Neúspěšný zápis při simulovaném výpadku zachoval poslední uložený stav, filtr i formulář.
+- Prošly lint, typecheck, 137 testů Vitest, desktopový scénář `fees.spec.ts`, produkční build frontendu v Dockeru, kontrola veřejného obsahu, konfigurace Compose a kontrola Git diffu. Build hlásil varování Turbopacku u existujícího dynamického načítání nápovědy. Backend byl sestaven bez běhu sady Maven testů.
+
 ## 14. 12. 2026 — Nápověda, schránky a odhlášení (#86, #87, #91–94)
 
 - Lokální Java 17 sestavila JAR. V izolované kopii prošlo 38 testů `EventsTests` a `ConversationTests`. Kvůli nedostupnému Dockeru se v této kopii změnil pouze způsob spuštění databáze na samostatný PostgreSQL 16.16. V repozitáři zůstávají Testcontainers.

@@ -83,7 +83,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.getByRole("button", { name: "Přidat hráče do týmu" }).click();
   await expect(page.getByText("Členství bylo uloženo.")).toBeVisible();
   await page.getByRole("link", { name: "Zobrazit soupisku" }).click();
-  await expect(page.getByRole("article", { name: "Testovací Správce" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Testovací Správce Od/ })).toBeVisible();
 
   await page.goto(eventFormUrl);
   await expect(page.getByRole("checkbox", { name: "Testovací tým A" })).toBeChecked();
@@ -129,18 +129,19 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.screenshot({ path: testInfo.outputPath("calendar.png"), fullPage: true });
 
   await page.goto("/dashboard");
-  await expect(page.getByRole("region", { name: "Nejbližší akce" }).getByRole("link", { name: /Večerní trénink/ })).toBeVisible();
-  const notices = page.getByRole("region", { name: "Poslední oznámení" });
+  const featured = page.getByRole("region", { name: "Večerní trénink" });
+  await expect(featured.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", eventPath);
+  const notices = page.getByRole("region", { name: "Oznámení", exact: true });
   await expect(notices.getByRole("listitem").first()).toContainText("Večerní trénink");
   await expect(notices.getByRole("listitem").first()).toContainText("Nepřečteno");
   const attendance = page.getByRole("region", { name: "Účast na tréninku" });
   const replyCounts = attendance.locator("dl > div");
   await expect(replyCounts.filter({ hasText: /^Přijdou/ })).toHaveText("Přijdou1");
   await expect(replyCounts.filter({ hasText: /^Bez odpovědi/ })).toHaveText("Bez odpovědi0");
-  await expect(attendance.getByRole("figure")).toBeVisible();
-  await expect(attendance.getByRole("link", { name: /Detail tréninku/ })).toBeVisible();
+  await expect(attendance.getByLabel("Odpovědi na trénink")).toBeVisible();
+  await expect(attendance.getByRole("combobox", { name: "Trénink" })).toHaveValue(eventPath.split("/").pop()!);
   await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
-  await notices.getByRole("link", { name: "Všechna oznámení" }).click();
+  await notices.getByRole("link", { name: "Všechna" }).click();
   await expect(page.getByText("Nepřečtená oznámení: 1")).toBeVisible();
   const badge = page.locator('a[href="/notifications"] .unread-badge');
   await expect(badge).toHaveText("1");

@@ -38,6 +38,10 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await post(`/team-seasons/${homeSeason.id}/player-memberships`, {
     playerId: player.id, validFrom: clubDateKey(new Date(now - 86_400_000)),
   });
+  const second = await post("/players", { person: { firstName: "Druhý", lastName: "Hráč", birthDate: "2010-02-01" } });
+  await post(`/team-seasons/${homeSeason.id}/player-memberships`, {
+    playerId: second.id, validFrom: clubDateKey(new Date(now - 86_400_000)),
+  });
   await page.goto("/admin/statistic-definitions");
   await page.getByRole("button", { name: "Nová definice", exact: true }).click();
   await page.getByLabel("Sport", { exact: true }).selectOption(sport.id);
@@ -83,6 +87,21 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await result.getByLabel("Skóre hostů").nth(1).fill("0");
   await result.getByRole("button", { name: "Uložit návrh" }).click();
   await expect(result.getByText("3 : 1", { exact: true })).toBeVisible();
+  const checks = result.getByRole("region", { name: "Před potvrzením doplňte údaje účastníků" });
+  const secondRow = dataRow(page, /^Druhý Hráč/);
+  const secondEditor = page.getByRole("region", { name: "Docházka hráče Druhý Hráč" });
+  await expect(checks).toContainText(/Druhý Hráč.*Chybí docházka/);
+  await expect(secondRow).toContainText("Chybí docházka");
+  await expect(result.getByRole("button", { name: "Potvrdit výsledek" })).toBeDisabled();
+  await checks.getByRole("link", { name: "Přejít k účastníkům" }).click();
+  await secondRow.getByRole("rowheader").getByRole("button").click();
+  await secondEditor.getByLabel("Stav docházky").selectOption("PRESENT");
+  await secondEditor.getByRole("button", { name: "Uložit docházku" }).click();
+  await expect(checks).toContainText(/Druhý Hráč.*Chybí údaj o nastoupení/);
+  await secondRow.getByRole("rowheader").getByRole("button").click();
+  await secondEditor.getByLabel("Nastoupil(a)").selectOption("false");
+  await secondEditor.getByRole("button", { name: "Uložit docházku" }).click();
+  await expect(checks).toHaveCount(0);
   await result.getByRole("button", { name: "Potvrdit výsledek" }).click();
   await expect(page.getByText("Výsledek potvrzen.", { exact: true })).toBeVisible();
   await expect(page.getByText("Zápas · Dokončeno", { exact: true })).toBeVisible();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { getSports } from "@/api/club";
 import { allPages } from "@/api/teams";
 import {
@@ -53,24 +54,25 @@ function DefinitionForm({ definition, sports, saved, close }: { definition?: Sta
     finally { setBusy(false); }
   };
   return <form className="club-form" aria-label={definition ? "Upravit definici" : "Nová definice"} onSubmit={submit} aria-busy={busy}>
-    <fieldset className="event-fieldset" disabled={busy}>
+    <p className="form-guide"><Link href="/help/definice-statistik" target="_blank" rel="noopener">Jak nastavit statistiku (nová karta)</Link></p>
+    <fieldset className="drawer-fields" disabled={busy}>
       {!definition && <SelectField name="sport" label="Sport" required defaultValue="">
         <option value="">Vyberte sport</option>
         {sports.filter((sport) => sport.active).map((sport) => <option key={sport.id} value={sport.id}>{sport.name}</option>)}
       </SelectField>}
       <FormField name="name" label="Název statistiky" required maxLength={120} defaultValue={old?.name} />
       <div className="form-grid">
-        <SelectField name="valueType" label="Typ hodnoty" disabled={locked} value={type} onChange={(event) => {
+        <SelectField name="valueType" label="Typ hodnoty" help="Počet gólů je celé číslo, vzdálenost může být desetinné číslo. Pro příznak použijte Ano/ne a pro poznámku Text." disabled={locked} value={type} onChange={(event) => {
           const next=event.target.value as ValueType; setType(next); setAggregation(allowed[next][0]);
         }}>{Object.entries(types).map(([key,name]) => <option key={key} value={key}>{name}</option>)}</SelectField>
-        <SelectField name="aggregation" label="Agregace" disabled={locked} value={aggregation} onChange={(event) => setAggregation(event.target.value as Aggregation)}>
+        <SelectField name="aggregation" label="Souhrn hodnot" help="Určuje, jak se jednotlivé záznamy spojí v přehledu. Góly se obvykle sčítají, hodnocení hráče se může průměrovat." disabled={locked} value={aggregation} onChange={(event) => setAggregation(event.target.value as Aggregation)}>
           {allowed[type].map((key) => <option key={key} value={key}>{aggregations[key]}</option>)}
         </SelectField>
       </div>
-      <FormField name="unit" label="Jednotka" disabled={locked} maxLength={40} defaultValue={old?.unit ?? ""} />
+      <FormField name="unit" label="Jednotka (nepovinná)" help="Například min pro odehraný čas nebo km pro vzdálenost. Jednotka se zobrazí u výsledku." disabled={locked} maxLength={40} defaultValue={old?.unit ?? ""} />
       {numeric && <div className="form-grid">
-        <FormField name="minValue" label="Nejnižší hodnota" disabled={locked} maxLength={22} defaultValue={old?.minValue ?? ""} />
-        <FormField name="maxValue" label="Nejvyšší hodnota" disabled={locked} maxLength={22} defaultValue={old?.maxValue ?? ""} />
+        <FormField name="minValue" label="Nejnižší hodnota" help="Nechte prázdné, pokud hodnotu nechcete zdola omezit. Pro počet gólů nastavte 0." disabled={locked} maxLength={22} defaultValue={old?.minValue ?? ""} />
+        <FormField name="maxValue" label="Nejvyšší hodnota" help="Nechte prázdné, pokud hodnota nemá horní hranici. Pro hodnocení od 1 do 5 sem zadejte 5." disabled={locked} maxLength={22} defaultValue={old?.maxValue ?? ""} />
       </div>}
       <div className="actions"><button type="submit" className="button">{definition ? "Uložit verzi" : "Přidat definici"}</button><button type="button" className="text-button" onClick={close}>Zrušit</button></div>
     </fieldset>
@@ -119,7 +121,7 @@ function Content() {
         onChange={(event) => setSport(event.target.value)}>
         <option value="">Všechny sporty</option>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </SelectField></div>
-      <ResourceView {...definitions}>{(rows) => <DataTable title="Evidované definice" rows={rows}
+      <ResourceView {...definitions}>{(rows) => <DataTable title="Evidované definice" hideTitle rows={rows}
         empty="Zatím nejsou žádné definice statistik." create={{ id: "nova-definice", label: "Nová definice", disabled: !items.some((item) => item.active) }}
         columns={[
           { id: "name", label: "Název statistiky", value: (item) => item.current.specification.name },

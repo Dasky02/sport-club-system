@@ -4,20 +4,25 @@ import Link from "next/link";
 import { ErrorNotice, useSaveNotice } from "../SaveNotice";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { ApiError } from "@/api/api";
 import {
   addEventParticipant, cancelEvent, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, getParticipantSideChoices,
   publishMatch, saveAttendance, saveAvailability, saveNomination,
   type Attendance, type Availability, type ClubEvent, type EventDetails, type EventTeam, type Nomination, type Participant,
 } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
+import type { AttendanceIssue } from "@/api/matchResults";
 import { ReasonField } from "@/components/club/Fields";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { DataTable, type TableColumn } from "@/components/club/DataTable";
-import { displayDateTime } from "./clubTime";
+import { RecordDrawer } from "@/components/club/RecordDrawer";
+import { ClubIcon } from "../ClubIcon";
+import { clubDateKey, displayDateTime, displayTime } from "./clubTime";
 import { DraftMatchForm, EventForm, eventError } from "./EventForm";
 import { attendanceLabels, availabilityLabels, nominationLabels, statusLabels, typeLabels } from "./labels";
-import { MatchResults } from "./MatchResults";
+import { attendanceIssueText, MatchResults } from "./MatchResults";
 import { TrainingAttendance } from "./TrainingAttendance";
+import { useInboxRefresh } from "../useInboxRefresh";
 
 type Run = (operation: () => Promise<unknown>, message: string) => Promise<void>;
 const notRecorded = "Bez záznamu";
@@ -29,15 +34,17 @@ function Values<T extends string>({ labels, value, change }: { labels: Record<T,
   </select>;
 }
 
-function ParticipationForm({ children, submit, busy, text }: { children: ReactNode; submit: (data: FormData) => void; busy: boolean; text: string }) {
+function ParticipationForm({ children, submit, busy, text, submitDisabled }: {
+  children: ReactNode; submit: (data: FormData) => void; busy: boolean; text: string; submitDisabled?: boolean;
+}) {
   const handle = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    submit(new FormData(e.currentTarget));
+    if (!submitDisabled) submit(new FormData(e.currentTarget));
   };
-  return <form className="event-part-form" onSubmit={handle}>
+  return <form className="event-part-form" onSubmit={handle} aria-busy={busy}>
     <fieldset disabled={busy} className="event-fieldset">
       {children}
-      <button type="submit" className="button button-secondary button-small">{text}</button>
+      <button type="submit" className="button button-secondary button-small" disabled={submitDisabled}>{text}</button>
     </fieldset>
   </form>;
 }
@@ -64,22 +71,45 @@ function NominationForm({ event, p, busy, run }: { event: ClubEvent; p: Particip
   </ParticipationForm>;
 }
 
-function AttendanceForm({ event, p, busy, run }: { event: ClubEvent; p: Participant; busy: boolean; run: Run }) {
-  const [selection, choose] = useState<Attendance | "">(p.attendance ?? "");
-  const [played, setPlayed] = useState(p.played === null ? "" : String(p.played));
-  return <ParticipationForm busy={busy} text={event.status === "COMPLETED" ? "Opravit docházku" : "Uložit docházku"} submit={(data) => {
-    if (selection) void run(() => saveAttendance(event.id, p.playerId, {
-      version: p.version, attendance: selection, attendanceComment: String(data.get("comment") ?? ""),
-      played: played === "" ? null : played === "true", reason: String(data.get("reason") ?? "") || undefined,
-    }), "Docházka uložena.");
+type AttendanceDraft = { version: string; attendance: Attendance | ""; played: string; comment: string };
+
+function AttendanceForm({ event, p, busy, run, onSaved }: {
+  event: ClubEvent; p: Participant; busy: boolean; run: Run; onSaved: (participant: Participant) => void;
+}) {
+  const [draft, setDraft] = useState<AttendanceDraft | null>(null);
+  const current: AttendanceDraft = {
+    version: p.version, attendance: p.attendance ?? "", played: p.played === null ? "" : String(p.played),
+    comment: p.attendanceComment ?? "",
+  };
+  const values = draft ?? current;
+  const conflict = values.version !== p.version;
+  return <ParticipationForm busy={busy} submitDisabled={conflict}
+    text={event.status === "COMPLETED" ? "Opravit docházku" : "Uložit docházku"} submit={(data) => {
+    if (!values.attendance) return;
+    const body = {
+      version: values.version, attendance: values.attendance, attendanceComment: values.comment,
+      played: values.played === "" ? null : values.played === "true", reason: String(data.get("reason") ?? "") || undefined,
+    };
+    void run(async () => onSaved(await saveAttendance(event.id, p.playerId, body)), "Docházka uložena.");
   }}>
-    <label className="field">Stav docházky<Values labels={attendanceLabels} value={selection} change={(value) => {
-      choose(value); if (played === "true" && value !== "PRESENT" && value !== "LATE") setPlayed("");
+    {conflict && <div>
+      <p role="status">Záznam byl mezitím změněn. Aktuální stav: {p.attendance ? attendanceLabels[p.attendance] : notRecorded}.
+        {p.played !== null && (p.played ? " Nastoupil(a)." : " Nenastoupil(a).")}
+        {p.attendanceComment && <> Poznámka: {p.attendanceComment}</>}
+      </p>
+      <div className="event-actions">
+        <button type="button" className="text-button" onClick={() => setDraft(null)}>Použít uložené údaje</button>
+        <button type="button" className="text-button" onClick={() => setDraft({ ...values, version: p.version })}>Ponechat moje úpravy</button>
+      </div>
+    </div>}
+    <label className="field">Stav docházky<Values labels={attendanceLabels} value={values.attendance} change={(attendance) => {
+      const played = values.played === "true" && attendance !== "PRESENT" && attendance !== "LATE" ? "" : values.played;
+      setDraft({ ...values, attendance, played });
     }} /></label>
-    {event.type === "MATCH" && <label className="field">Nastoupil(a)<select value={played} onChange={(e) => setPlayed(e.target.value)}>
-      <option value="">Bez záznamu</option><option value="true" disabled={selection !== "PRESENT" && selection !== "LATE"}>Ano</option><option value="false">Ne</option>
+    {event.type === "MATCH" && <label className="field">Nastoupil(a)<select value={values.played} onChange={(e) => setDraft({ ...values, played: e.target.value })}>
+      <option value="">Bez záznamu</option><option value="true" disabled={values.attendance !== "PRESENT" && values.attendance !== "LATE"}>Ano</option><option value="false">Ne</option>
     </select></label>}
-    <label className="field">Poznámka k docházce<input name="comment" maxLength={500} defaultValue={p.attendanceComment ?? ""} /></label>
+    <label className="field">Poznámka k docházce<input maxLength={500} value={values.comment} onChange={(e) => setDraft({ ...values, comment: e.target.value })} /></label>
     {event.status === "COMPLETED" && <label className="field">Důvod opravy<input name="reason" maxLength={500} required /></label>}
   </ParticipationForm>;
 }
@@ -89,8 +119,8 @@ function AddParticipantForm({ event, teams, admin, busy, run, close }: { event: 
   const [player, setPlayer] = useState("");
   const load = useCallback(() => getEligibleEventParticipants(event.id, team), [event.id, team]);
   const eligible = useResource(load, event.version);
-  return <section className="club-form" aria-label="Přidat účastníka">
-    <label className="field">Tým<select value={team} onChange={(e) => { setTeam(e.target.value); setPlayer(""); }}>
+  return <section className="club-form" aria-label="Přidat účastníka" aria-busy={busy}>
+    <label className="field">Tým<select value={team} disabled={busy} onChange={(e) => { setTeam(e.target.value); setPlayer(""); }}>
       {teams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>
     <ResourceView {...eligible}>{(players) => players.length
@@ -123,10 +153,11 @@ function participationActions(event: ClubEvent, p: Participant, admin: boolean, 
   };
 }
 
-function ParticipantEditor({ event, p, admin, now, busy, run, close }: {
-  event: ClubEvent; p: Participant; admin: boolean; now: number; busy: boolean; run: Run; close: () => void;
+function ParticipantEditor({ event, p, current, admin, now, busy, run, saveAttendanceRun, onAttendanceSaved, close }: {
+  event: ClubEvent; p: Participant; current: Participant; admin: boolean; now: number; busy: boolean;
+  run: Run; saveAttendanceRun: Run; onAttendanceSaved: (participant: Participant) => void; close: () => void;
 }) {
-  const actions = participationActions(event, p, admin, now);
+  const actions = participationActions(event, current, admin, now);
   return <>
     <div className="event-part-columns">
       {actions.availability && <section aria-label={`Dostupnost hráče ${p.name}`}>
@@ -136,7 +167,7 @@ function ParticipantEditor({ event, p, admin, now, busy, run, close }: {
         <h3>Nominace</h3><NominationForm event={event} p={p} busy={busy} run={run} />
       </section>}
       {actions.attendance && <section aria-label={`Docházka hráče ${p.name}`}>
-        <h3>Docházka</h3><AttendanceForm event={event} p={p} busy={busy} run={run} />
+        <h3>Docházka</h3><AttendanceForm event={event} p={current} busy={busy} run={saveAttendanceRun} onSaved={onAttendanceSaved} />
       </section>}
       {actions.change && <details className="event-expand">
         <summary>{p.withdrawn ? "Obnovit účast" : "Vyřadit z akce"}</summary>
@@ -151,32 +182,36 @@ function ParticipantEditor({ event, p, admin, now, busy, run, close }: {
 
 type ParticipantRow = Participant & { id: string; team: string; actions: ReturnType<typeof participationActions> };
 
-function ParticipantsTable({ event, participants, teams, admin, now, busy, run, hasConfirmedResult }: {
-  event: ClubEvent; participants: Participant[]; teams: EventTeam[]; admin: boolean; now: number; busy: boolean; run: Run; hasConfirmedResult: boolean;
+function ParticipantsTable({ event, participants, teams, admin, now, busy, run, reload, onAttendanceSaved, hasConfirmedResult, issues }: {
+  event: ClubEvent; participants: Participant[]; teams: EventTeam[]; admin: boolean; now: number; busy: boolean; run: Run;
+  reload: () => void; onAttendanceSaved: (participant: Participant) => void; hasConfirmedResult: boolean;
+  issues: AttendanceIssue[];
 }) {
+  const issueByPlayer = new Map(issues.map((issue) => [issue.playerId, attendanceIssueText(issue)]));
   const canAdd = event.canManage && event.status === "PUBLISHED" && teams.length > 0
     && (now < Date.parse(event.schedule.startsAt) || (event.type === "MATCH" && !hasConfirmedResult));
   const rows = participants.map((p): ParticipantRow => {
     return { ...p, id: p.playerId, team: teams.find((team) => team.id === p.teamSeasonId)?.name ?? "", actions: participationActions(event, p, admin, now) };
   });
   const columns: TableColumn<ParticipantRow>[] = [
-    { id: "player", label: "Hráč", value: (p) => `${p.name} ${p.team}`, sortValue: (p) => p.name,
+    { id: "player", label: "Hráč", value: (p) => `${p.name} ${p.team}`, sortValue: (p) => p.name, minWidth: 170,
       cell: (p) => <>{p.name}{p.team && <span className="cell-meta">{p.team}</span>}
       {p.withdrawn && <span className="pill pill-inactive">Vyřazen z akce</span>}</> },
     { id: "availability", label: "Dostupnost", value: (p) => p.availability ? availabilityLabels[p.availability] : notRecorded,
-      cell: (p) => <>{p.availability ? availabilityLabels[p.availability] : notRecorded}
+      cell: (p) => <>{p.availability ? availabilityLabels[p.availability] : <span className="cell-meta">{notRecorded}</span>}
       {p.availabilityComment && <span className="cell-meta">{p.availabilityComment}</span>}</> },
   ];
   if (event.type === "MATCH" || participants.some((p) => p.publishedNomination !== null || p.nomination !== null)) {
     columns.push({ id: "nomination", label: "Nominace", value: (p) => p.publishedNomination ? nominationLabels[p.publishedNomination] : "Bez zveřejněné nominace" });
   }
   columns.push({ id: "attendance", label: "Docházka", value: (p) => p.attendance ? attendanceLabels[p.attendance] : notRecorded,
-    cell: (p) => <>{p.attendance ? attendanceLabels[p.attendance] : notRecorded}
+    cell: (p) => <>{p.attendance ? attendanceLabels[p.attendance] : <span className="cell-meta">{notRecorded}</span>}
     {p.played !== null && <span className="cell-meta">{p.played ? "Nastoupil(a)" : "Nenastoupil(a)"}</span>}
-    {p.attendanceComment && <span className="cell-meta">{p.attendanceComment}</span>}</> });
+    {p.attendanceComment && <span className="cell-meta">{p.attendanceComment}</span>}
+    {issueByPlayer.has(p.playerId) && <strong className="cell-meta attendance-issue">{issueByPlayer.get(p.playerId)}</strong>}</> });
   return <DataTable title="Účastníci" rows={rows} columns={columns} empty="Žádné dostupné záznamy účastníků."
     create={canAdd ? { id: "pridat-ucastnika", label: "Přidat účastníka", disabled: busy } : undefined}
-    detail={{ canOpen: (p, field) => {
+    detail={{ panelTitle: (p) => p ? p.name : "Přidat účastníka", canOpen: (p, field) => {
       const { availability, nominate, attendance, change } = p.actions;
       if (busy) return false;
       if (field === "availability") return availability;
@@ -185,8 +220,17 @@ function ParticipantsTable({ event, participants, teams, admin, now, busy, run, 
       return field === "player" && (availability || nominate || attendance || change);
     }, render: (p, close) => {
       const saveAndClose: Run = (operation, message) => run(async () => { await operation(); close(); }, message);
-      return p ? <ParticipantEditor key={p.version} event={event} p={p} admin={admin} now={now} busy={busy} run={saveAndClose} close={close} />
-        : canAdd && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={saveAndClose} close={close} />;
+      const saveAttendanceAndClose: Run = (operation, message) => saveAndClose(async () => {
+        try { await operation(); }
+        catch (error) {
+          if (error instanceof ApiError && error.status === 409) reload();
+          throw error;
+        }
+      }, message);
+      if (!p) return canAdd && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={saveAndClose} close={close} />;
+      const current = rows.find(({ id }) => id === p.id);
+      return current && <ParticipantEditor key={p.id} event={event} p={p} current={current} admin={admin} now={now} busy={busy}
+        run={saveAndClose} saveAttendanceRun={saveAttendanceAndClose} onAttendanceSaved={onAttendanceSaved} close={close} />;
     } }}
   />;
 }
@@ -213,17 +257,23 @@ function PublishMatchForm({ event, teams, busy, run }: { event: ClubEvent; teams
   </form>}</ResourceView>;
 }
 
-function EventContent({ details, reload, admin, refreshing }: {
-  details: EventDetails; reload: (message?: string) => void; admin: boolean; refreshing: boolean;
+function EventContent({ details, reload, admin, refreshing, background, refreshInBackground, onAttendanceSaved, calendarHref }: {
+  details: EventDetails; reload: (message?: string) => void; admin: boolean; refreshing: boolean; background: boolean;
+  refreshInBackground: () => void;
+  onAttendanceSaved: (participant: Participant) => void;
+  calendarHref: string;
 }) {
   const router = useRouter();
+  const { context } = useAuth();
   const { event, teams, match, participants } = details;
   const { schedule } = event;
   const [saving, setSaving] = useState(false);
-  const busy = saving || refreshing;
+  const busy = saving || (refreshing && !background);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
   const [cancellingLate, setCancellingLate] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [attendanceIssues, setAttendanceIssues] = useState<AttendanceIssue[]>([]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
@@ -232,9 +282,18 @@ function EventContent({ details, reload, admin, refreshing }: {
   const ended = now >= Date.parse(schedule.endsAt);
   const published = event.status === "PUBLISHED";
   const draft = event.status === "DRAFT";
+  const managedParticipants = event.canManage ? participants : participants.filter((p) => p.canManage);
+  const canManageAttendance = event.canManage || managedParticipants.length > 0;
+  useInboxRefresh(() => {
+    if (!saving && !refreshing && started && canManageAttendance && (published || (admin && event.status === "COMPLETED"))) {
+      refreshInBackground();
+    }
+  });
   const canEdit = event.canManage && (draft || (published && !started));
   const pendingNomination = participants.some((p) => !p.withdrawn && p.nomination !== p.publishedNomination);
   const participationVersion = match ? participants.map(({ playerId, version }) => `${playerId}:${version}`).join(",") : "";
+  const teamCoach = !admin && !event.canManage && (managedParticipants.length > 0
+    || !!context?.teamContexts.some(({ coach, teamSeasonId }) => coach && teams.some(({ id }) => id === teamSeasonId)));
   const run: Run = async (operation, text) => {
     setSaving(true); setError("");
     try { await operation(); reload(text); }
@@ -244,21 +303,31 @@ function EventContent({ details, reload, admin, refreshing }: {
   const discard = async () => {
     if (!window.confirm("Zahodit koncept akce?")) return;
     setSaving(true); setError("");
-    try { await discardEventDraft(event.id, event.version); router.push("/calendar"); }
+    try { await discardEventDraft(event.id, event.version); router.push(calendarHref); }
     catch (failure) { setError(eventError(failure)); setSaving(false); }
   };
   const action = (name: Parameters<typeof eventAction>[1], text: string) => void run(() => eventAction(event.id, name, event.version), text);
+  const closeEditor = () => setEditing(false);
+  const saveEditor = () => { closeEditor(); reload("Údaje akce uloženy."); };
   return <>
-    <header className="event-heading"><h1>{schedule.title}</h1><span className="pill">{typeLabels[event.type]} · {statusLabels[event.status]}</span></header>
-    <div className="detail-card">
+    <header className="event-heading event-detail-heading">
+      <div>
+        <p className="event-state">{typeLabels[event.type]} · {statusLabels[event.status]}</p>
+        <h1>{schedule.title}</h1>
+      </div>
+      {canEdit && <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(true)}>Upravit údaje akce</button>}
+    </header>
+    <div className="event-summary">
       {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />
         {match.competitionSeasonId ? <Link href={`/competitions/${match.competitionSeasonId}`}>{match.competitionName}</Link> : "Přátelský zápas"} · {match.formatName}</p>}
       <dl className="event-meta">
-        <div><dt>Začátek</dt><dd>{displayDateTime(schedule.startsAt)}</dd></div>
-        <div><dt>Konec</dt><dd>{displayDateTime(schedule.endsAt)}</dd></div>
+        <div><dt>Termín</dt><dd><time dateTime={schedule.startsAt}>{displayDateTime(schedule.startsAt)}</time>
+          {" – "}<time dateTime={schedule.endsAt}>{clubDateKey(schedule.startsAt) === clubDateKey(schedule.endsAt)
+            ? displayTime(schedule.endsAt) : displayDateTime(schedule.endsAt)}</time></dd></div>
         {schedule.location && <div><dt>Místo</dt><dd>{schedule.location}</dd></div>}
         {!!teams.length && <div><dt>Klubové týmy</dt><dd>{teams.map((team) => team.name).join(", ")}</dd></div>}
-        <div><dt>Uzávěrka dostupnosti</dt><dd>{displayDateTime(schedule.availabilityDeadline ?? schedule.startsAt)}</dd></div>
+        <div><dt>Uzávěrka dostupnosti</dt><dd>{schedule.availabilityDeadline
+          ? displayDateTime(schedule.availabilityDeadline) : "Do začátku akce"}</dd></div>
         {event.nominationPublishedAt && <div><dt>Poslední zveřejnění nominace</dt><dd>{displayDateTime(event.nominationPublishedAt)}</dd></div>}
       </dl>
       {schedule.description && <p className="event-description">{schedule.description}</p>}
@@ -287,35 +356,47 @@ function EventContent({ details, reload, admin, refreshing }: {
       <ReasonField label="Důvod zrušení akce" disabled={busy} />
       <button className="button" disabled={busy}>Potvrdit zrušení akce</button>
     </form>}
-    {canEdit && <details className="detail-card event-expand"><summary>Upravit údaje akce</summary>{event.status === "DRAFT" && match
-      ? <DraftMatchForm key={event.version} event={event} match={match} onSaved={() => reload("Údaje akce uloženy.")} />
-      : <EventForm key={event.version} event={event} onSaved={() => reload("Údaje akce uloženy.")} />}</details>}
+    {canEdit && <RecordDrawer title="Upravit údaje akce" open={editing} onClose={closeEditor}>
+      {editing && (draft && match
+        ? <DraftMatchForm key={event.version} event={event} match={match} onSaved={saveEditor} onCancel={closeEditor} />
+        : <EventForm key={event.version} event={event} onSaved={saveEditor} onCancel={closeEditor} />)}
+    </RecordDrawer>}
     {error && <ErrorNotice message={error} action={<button className="text-button" type="button" onClick={() => reload()}>Obnovit údaje</button>} />}
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
-      participationVersion={participationVersion} onChange={reload} />}
-    {event.type === "TRAINING" && event.canManage && (published || event.status === "COMPLETED") &&
+      participationVersion={participationVersion} onChange={reload} participants={participants} teamCoach={teamCoach}
+      onAttendanceIssues={setAttendanceIssues} />}
+    {event.type === "TRAINING" && (published || event.status === "COMPLETED") && managedParticipants.some((p) => !p.withdrawn) &&
       <section className="detail-card" aria-labelledby="training-attendance-title">
         <h2 id="training-attendance-title">{started ? "Docházka na trénink" : "Odpovědi na trénink"}</h2>
-        <TrainingAttendance participants={participants} started={started} />
+        {!event.canManage && <p className="subtle">Souhrn zahrnuje jen hráče vašich týmů.</p>}
+        <TrainingAttendance participants={managedParticipants} started={started} />
       </section>}
-    {!draft && <div className="event-participants">
+    {!draft && <div className="event-participants" id="ucastnici" tabIndex={-1}>
       {event.canManage && published && !started && pendingNomination && <div className="actions">
         <button type="button" className="button" disabled={busy} onClick={() => action("nomination/publish", "Nominace zveřejněna.")}>Zveřejnit nominaci</button>
       </div>}
-      <ParticipantsTable hasConfirmedResult={match?.hasConfirmedResult ?? false} event={event} participants={participants} teams={teams} admin={admin} now={now} busy={busy} run={run} />
+      <ParticipantsTable hasConfirmedResult={match?.hasConfirmedResult ?? false} event={event} participants={participants}
+        teams={teams} admin={admin} now={now} busy={busy} run={run} reload={refreshInBackground} onAttendanceSaved={onAttendanceSaved}
+        issues={attendanceIssues} />
     </div>}
   </>;
 }
 
-export function EventDetail({ id }: { id: string }) {
+export function EventDetail({ id, returnQuery = "" }: { id: string; returnQuery?: string }) {
   const { user } = useAuth();
   const notify = useSaveNotice();
   const load = useCallback(() => getEvent(id), [id]);
   const state = useResource(load, user?.id, true);
+  const calendarHref = `/calendar${returnQuery}`;
   return <section className="club-page event-page">
-    <Link className="back-link" href="/calendar">← Kalendář</Link>
-    <ResourceView {...state}>{(details) => <EventContent details={details}
+    <Link className="back-link event-back" href={calendarHref}><ClubIcon name="back" /> Kalendář</Link>
+    <ResourceView {...state}>{(details) => <EventContent details={details} calendarHref={calendarHref}
       refreshing={state.resource.state === "ready" && state.resource.refreshing === true}
+      background={state.resource.state === "ready" && state.resource.background === true}
+      refreshInBackground={state.refreshInBackground}
+      onAttendanceSaved={(saved) => state.update((current) => ({
+        ...current, participants: current.participants.map((p) => p.playerId === saved.playerId ? saved : p),
+      }))}
       reload={(message) => { if (message) notify(message); state.reload(); }} admin={user?.role === "ADMIN"} />}</ResourceView>
   </section>;
 }

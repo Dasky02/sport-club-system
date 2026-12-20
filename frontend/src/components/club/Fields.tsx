@@ -7,9 +7,18 @@ import { HelpTip } from "../HelpTip";
 import { ErrorNotice } from "../SaveNotice";
 import type { PersonRequest } from "@/api/types";
 
-export function SelectField({ name, label, children, hint, error, ...input }: { name: string; label: string; children: ReactNode; hint?: string; error?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectField({ name, label, children, hint, help, error, ...input }: { name: string; label: string; children: ReactNode; hint?: string; help?: string; error?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
-  return <div className="field"><div className="field-caption"><label htmlFor={id}>{label}</label>{hint && <HelpTip label={`Nápověda pro pole ${label}`}>{hint}</HelpTip>}</div><select {...input} id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>{children}</select>{error && <span id={`${id}-error`} className="field-error">{error}</span>}</div>;
+  const describedBy = [input["aria-describedby"], hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+  return <div className="field">
+    <div className="field-label">
+      <label htmlFor={id}>{label}</label>
+      {help && <HelpTip label={`Nápověda pro pole ${label}`}>{help}</HelpTip>}
+    </div>
+    {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
+    <select {...input} id={id} name={name} aria-invalid={error ? true : input["aria-invalid"]} aria-describedby={describedBy || undefined}>{children}</select>
+    {error && <span id={`${id}-error`} className="field-error">{error}</span>}
+  </div>;
 }
 
 export function FormError({ error, fieldErrors = {} }: { error: unknown; fieldErrors?: Record<string, string> }) {
@@ -45,5 +54,5 @@ export function intervalError(from: string, to: string | null, start: string, en
 
 /** Auditní odůvodnění se neposílá v URL ani nevypisuje z odpovědí serveru. */
 export function ReasonField({ label, disabled = false }: { label: string; disabled?: boolean }) {
-  return <FormField name="reason" label={label} minLength={1} maxLength={500} required disabled={disabled} autoComplete="off" hint="Stručně odůvodněte ověřenou změnu. Nevkládejte hesla, tajné ani osobní údaje. Nejvýše 500 znaků." />;
+  return <FormField name="reason" label={label} minLength={1} maxLength={500} required disabled={disabled} autoComplete="off" hint="Max. 500 znaků. Vynechte hesla, tajné a osobní údaje." />;
 }

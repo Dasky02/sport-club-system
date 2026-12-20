@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { dataRow, draftRow } from "./dataTable";
+import { dataRow, creationPanel } from "./dataTable";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
@@ -70,7 +70,7 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   ]) {
     await page.getByRole("button", { name: "Přidat sport", exact: true }).click();
     await page.getByLabel("Kód sportu", { exact: true }).fill(code);
-    await page.getByLabel("Název sportu").fill(name);
+    await creationPanel(page).getByLabel("Název sportu", { exact: true }).fill(name);
     await page.getByRole("button", { name: "Přidat sport" }).click();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
   }
@@ -81,31 +81,31 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   ]));
   const add = page.getByRole("button", { name: "Přidat sport", exact: true });
   await add.click();
-  const draft = draftRow(page);
+  const draft = creationPanel(page);
+  await draft.getByRole("button", { name: "Zavřít panel" }).press("Tab");
   await expect(draft.getByLabel("Název sportu")).toBeFocused();
   await draft.getByLabel("Název sportu").press("Tab");
   await expect(draft.getByLabel("Kód sportu", { exact: true })).toBeFocused();
-  await draft.getByRole("button", { name: "Nápověda pro pole Kód sportu" }).click();
-  await expect(page.getByText("Až 40 znaků. Kód se uloží velkými písmeny a je trvalý.")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(draft.getByLabel("Kód sportu", { exact: true }))
+    .toHaveAccessibleDescription("Až 40 znaků. Kód se uloží velkými písmeny a je trvalý.");
   await draft.getByLabel("Název sportu").fill("Neuložený sport");
   await draft.getByLabel("Název sportu").press("Escape");
   await expect(draft).toHaveCount(0);
   await expect(page.getByRole("rowheader", { name: "Neuložený sport" })).toHaveCount(0);
 
   const football = dataRow(page, "Fotbal " + suffix);
-  await football.getByRole("rowheader").click();
+  await football.getByRole("button", { name: "Upravit", exact: true }).click();
   const renamed = "Fotbal mládež " + suffix;
   const nameCell = page.getByLabel("Název sportu", { exact: true });
   await nameCell.fill(renamed);
   await page.screenshot({ path: testInfo.outputPath("sports-edit.png") });
-  await nameCell.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Uložit změny" }).click();
   const renamedFootball = dataRow(page, renamed);
   await expect(renamedFootball).toBeVisible();
-  await renamedFootball.getByText("Aktivní", { exact: true }).click();
+  await renamedFootball.getByRole("button", { name: "Upravit", exact: true }).click();
   const stateCell = page.getByLabel("Stav sportu", { exact: true });
   await stateCell.selectOption("false");
-  await stateCell.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Uložit změny" }).click();
   await expect(renamedFootball.getByText("Neaktivní", { exact: true })).toBeVisible();
   const updatedSports = await (await page.request.get(apiUrl + "/sports")).json();
   expect(updatedSports.items).toEqual(expect.arrayContaining([

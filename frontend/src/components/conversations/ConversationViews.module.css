@@ -4,13 +4,11 @@
   grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 2fr);
   height: clamp(24rem, calc(100dvh - 5.2rem), 68rem);
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--panel-shadow);
+  border-block: 1px solid var(--line);
   overflow: hidden;
 }
 .inbox, .threadPane { min-inline-size: 0; min-block-size: 0; display: flex; flex-direction: column; }
-.inbox { background: #f7faf6; border-inline-end: 1px solid var(--line); }
+.inbox { background: #f6f8f4; border-inline-end: 1px solid var(--line); }
 .inboxHeader { padding: clamp(.85rem, 2vw, 1.3rem); }
 .inboxTitle { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-block-end: 1rem; }
 .inboxTitle :is(h1, h2) { margin: 0; color: var(--ink); font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.15; }
@@ -132,7 +130,7 @@
 .selection label { display: flex; align-items: center; gap: .5rem; }
 .selection input { width: auto; flex: none; }
 @media (max-width: 760px) {
-  .workspace { grid-template-columns: minmax(0, 1fr); height: clamp(21rem, calc(100dvh - 7rem), 60rem); border-radius: 14px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); height: clamp(21rem, calc(100dvh - 7rem), 60rem); }
   .inbox { border-inline-end: 0; }
   .workspace[data-thread="true"] .inbox, .workspace[data-thread="false"] .threadPane { display: none; }
   .threadHeader .mobileBack { display: inline-grid; }

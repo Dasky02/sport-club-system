@@ -7,7 +7,7 @@ container=""
 cleanup() {
   if [[ -n "$container" ]]; then docker stop "$container" >/dev/null || true; fi
   docker image rm "$image" >/dev/null 2>&1 || true
-  rm -f "$help/first.json" "$help/second.json"
+  rm -f "$help/first.json" "$help/first.md" "$help/second.md"
   rmdir "$help"
 }
 trap cleanup EXIT
@@ -21,7 +21,7 @@ check() {
     fetch("http://127.0.0.1:3000/help/content")
       .then(r => r.json())
       .then(chapters => {
-        const actual = chapters.map(c => c.steps[0]).join(",");
+        const actual = chapters.map(c => c.markdown ?? c.steps[0]).join(",");
         if (actual !== process.argv[1]) throw new Error(actual);
       });' "$1"
 }
@@ -31,5 +31,9 @@ for _ in {1..20}; do
 done
 check Before
 printf '%s\n' '{"title":"First","audience":["guest"],"order":1,"steps":["After"]}' > "$help/first.json"
-printf '%s\n' '{"title":"Second","audience":["coach"],"order":2,"steps":["Added"]}' > "$help/second.json"
+printf '%s\n' '---' 'order: 2' 'audience: coach' 'section: Sport' '---' '' '# Second' '' 'Added' > "$help/second.md"
 check After,Added
+printf '%s\n' '---' 'order: 1' 'audience: guest' '---' '' '# First' '' 'Markdown wins' > "$help/first.md"
+check 'Markdown wins,Added'
+printf '%s\n' 'Edited in place' >> "$help/second.md"
+check $'Markdown wins,Added\nEdited in place'

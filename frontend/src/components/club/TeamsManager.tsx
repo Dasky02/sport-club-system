@@ -73,7 +73,7 @@ function TeamsContent({ sportId }: { sportId?: string }) {
   }
 
   return <section className="club-page">
-    <AdminPageHeader title="Správa týmů a členství" />
+    <AdminPageHeader title="Týmy a členství" />
     <ResourceView resource={resource} reload={reload}>{({ sports, seasons, teams, teamSeasons }) => {
       const hasSport = sports.some((sport) => sport.active);
       return <div className="club-stack">
@@ -114,9 +114,10 @@ function TeamsContent({ sportId }: { sportId?: string }) {
             { id: "type", label: "Typ", minWidth: 130, value: (team) => teamType(team.isClubTeam) + (team.archived ? " · Archiv" : ""),
               cell: (team) => <>{teamType(team.isClubTeam)}{team.archived && <span className="cell-meta">Archiv</span>}</> },
           ]}
+          actionWidth={168}
           actions={(team) => <div className="data-actions">
-            <Link className="text-button" href={`/teams/${team.id}`}>Zobrazit soupisku</Link>
-            {team.isClubTeam && <Link className="text-button" href={`/admin/teams/${team.id}`}>Spravovat členství</Link>}
+            <Link className="text-button" aria-label="Zobrazit soupisku" href={`/teams/${team.id}`}>Soupiska</Link>
+            {team.isClubTeam && <Link className="text-button" aria-label="Spravovat členství" href={`/admin/teams/${team.id}`}>Členství</Link>}
           </div>}
           edit={{ save: saveTeamSeason, addLabel: "Zařadit tým do sezóny" }}
         />

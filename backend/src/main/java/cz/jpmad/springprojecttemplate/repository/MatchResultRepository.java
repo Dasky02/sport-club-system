@@ -260,26 +260,31 @@ public class MatchResultRepository {
                 new MapSqlParameterSource("id", id));
     }
 
-    public boolean hasIncompleteAttendance(UUID eventId, LocalDate day, boolean regular) {
-        return Boolean.TRUE.equals(
-                jdbc.queryForObject(
+    public List<AttendanceIssue> attendanceIssues(UUID eventId, LocalDate day, boolean regular) {
+        return jdbc.query(
                         """
-                        SELECT EXISTS (
-                            SELECT 1 FROM event_participants p JOIN events e ON e.id=p.event_id
-                            WHERE p.event_id=:event AND p.withdrawn_at IS NULL AND (
-                                (:regular AND p.attendance IS NULL
-                                    AND (e.nomination_published_at IS NULL OR p.published_nomination='SELECTED'))
-                                OR (p.attendance IN ('PRESENT','LATE') AND p.played IS NULL)
-                                OR (p.attendance IS NOT NULL AND NOT EXISTS (
+                        WITH checks AS (
+                            SELECT p.player_id,
+                                (:regular AND p.attendance IS NULL AND
+                                    (e.nomination_published_at IS NULL OR p.published_nomination='SELECTED')) AS missing_attendance,
+                                (p.attendance IN ('PRESENT','LATE') AND p.played IS NULL) AS missing_played,
+                                (p.attendance IS NOT NULL AND NOT EXISTS (
                                     SELECT 1 FROM player_team_memberships m WHERE m.player_id=p.player_id
                                       AND m.team_season_id=p.team_season_id AND m.valid_from<=:day
                                       AND (m.valid_to IS NULL OR m.valid_to>:day)
-                                ))
-                            )
+                                )) AS invalid_membership
+                            FROM event_participants p JOIN events e ON e.id=p.event_id
+                            WHERE p.event_id=:event AND p.withdrawn_at IS NULL
                         )
+                        SELECT * FROM checks WHERE missing_attendance OR missing_played OR invalid_membership
+                        ORDER BY player_id
                         """,
                         event(eventId).addValue("day", day).addValue("regular", regular),
-                        Boolean.class));
+                        (row, index) -> new AttendanceIssue(
+                                row.getObject("player_id", UUID.class),
+                                row.getBoolean("missing_attendance"),
+                                row.getBoolean("missing_played"),
+                                row.getBoolean("invalid_membership")));
     }
 
     public boolean attendanceMatchesSnapshot(UUID eventId, UUID revisionId) {

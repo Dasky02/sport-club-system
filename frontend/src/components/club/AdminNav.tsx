@@ -17,6 +17,13 @@ export const adminSections: { href: string; name: string; capability: Capability
   { href: "/admin/fees", name: "Členské příspěvky", capability: "MANAGE_CLUB", description: "Předpisy, úhrady a storna" },
 ];
 
+export const adminGroups = [
+  { title: "Klub a sezóna", paths: ["/admin/sports", "/admin/seasons", "/admin/teams"] },
+  { title: "Lidé a přístupy", paths: ["/admin/players", "/admin/accounts"] },
+  { title: "Soutěže", paths: ["/admin/competitions", "/admin/match-formats", "/admin/statistic-definitions"] },
+  { title: "Finance", paths: ["/admin/fees"] },
+];
+
 export function AdminNav() {
   const { context } = useAuth();
   const pathname = usePathname();
@@ -24,12 +31,14 @@ export function AdminNav() {
   if (!sections.length) return null;
 
   return (
-    <nav className="club-admin-nav" aria-label="Administrace klubu">
-      {sections.map(({ href, name }) => (
-        <Link key={href} href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
-          {name}
-        </Link>
-      ))}
+    <nav className="club-admin-nav" aria-label="Sekce administrace">
+      <ul>
+        {sections.map(({ href, name }) => <li key={href}>
+          <Link href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
+            {name}
+          </Link>
+        </li>)}
+      </ul>
     </nav>
   );
 }

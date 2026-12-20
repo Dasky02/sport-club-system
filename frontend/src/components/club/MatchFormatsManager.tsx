@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { getSports } from "@/api/club";
 import { allPages } from "@/api/teams";
 import { createMatchFormat, getMatchFormats, updateMatchFormat, type MatchFormatConfiguration, type MatchFormatResponse } from "@/api/matchFormats";
@@ -63,21 +64,30 @@ function FormatForm({ sports, initial, onSaved, onCancel, onReload }: {
   };
   const numberField = (name: "regulationPeriodCount" | "winsRequired" | "shootoutWinnerBonus" | "friendlyForfeitLoserScore" | "friendlyForfeitWinnerScore", label: string, optional = false) =>
     <FormField name={name} label={label} type="number" min={name === "regulationPeriodCount" || name === "winsRequired" || name === "friendlyForfeitWinnerScore" ? 1 : 0} max={2147483647} step={1} required={!optional} defaultValue={c[name] ?? ""} error={errors[`configuration.${name}`]}
-      hint={name === "regulationPeriodCount" ? "Prázdná hodnota znamená neomezený počet." : name === "shootoutWinnerBonus" ? "Bez povolených nájezdů zadejte nulu." : name === "friendlyForfeitWinnerScore" ? "Skóre vítěze musí být vyšší než skóre poraženého." : undefined} />;
+      help={name === "regulationPeriodCount" ? "Prázdná hodnota znamená neomezený počet částí." : name === "shootoutWinnerBonus" ? "Bez povolených nájezdů zadejte nulu." : undefined} />;
   return <form className="club-form" aria-label={initial ? "Upravit formát zápasu" : "Nový formát zápasu"} onSubmit={submit} aria-busy={pending}>
+    <p className="form-guide"><Link href="/help/formaty-zapasu" target="_blank" rel="noopener">Jak nastavit formát (nová karta)</Link></p>
     {!initial && <SelectField name="sportId" label="Sport formátu" required disabled={pending} defaultValue="" error={errors.sportId}><option value="" disabled>Vyberte sport</option>{sports.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>}
     <FormField name="name" label="Název formátu" required maxLength={120} defaultValue={initial?.name} disabled={pending} error={errors.name} />
     {locked && <p className="field-hint">Formát již byl použitý. Lze změnit pouze název; pro jiná pravidla vytvořte nový formát.</p>}
-    <fieldset disabled={pending || locked} className="club-stack"><legend>Pravidla výsledku</legend>
-      <SelectField name="scoreMode" label="Vyhodnocení výsledku" value={mode} error={errors["configuration.scoreMode"]} onChange={(event) => setMode(event.target.value as MatchFormatConfiguration["scoreMode"])} hint="Při vyhodnocení podle částí nastavte povinné části a počet vítězství. Remízy, prodloužení, nájezdy ani pevný počet částí tento režim nepovoluje."><option value="SUM_SCORE">Součet skóre</option><option value="WON_PARTS">Počet vyhraných částí</option></SelectField>
-      <FormField name="periodLabel" label="Označení části" required maxLength={100} defaultValue={c.periodLabel} error={errors["configuration.periodLabel"]} />
-      <div className="form-grid">{numberField("regulationPeriodCount", "Počet částí základní doby", true)}{numberField("winsRequired", "Počet částí potřebných k vítězství", true)}</div>
-      <label><input type="checkbox" name="periodsRequired" defaultChecked={c.periodsRequired} /> Povinná evidence částí</label>
-      <label><input type="checkbox" name="allowDraw" defaultChecked={c.allowDraw} /> Povolit remízu</label>
-      <label><input type="checkbox" name="allowOvertime" defaultChecked={c.allowOvertime} /> Povolit prodloužení</label>
-      <label><input type="checkbox" name="allowShootout" defaultChecked={c.allowShootout} /> Povolit nájezdy</label>
-      {numberField("shootoutWinnerBonus", "Bonus vítěze nájezdů")}
-      <div className="form-grid">{numberField("friendlyForfeitWinnerScore", "Přátelská kontumace: skóre vítěze")}{numberField("friendlyForfeitLoserScore", "Přátelská kontumace: skóre poraženého")}</div>
+    <fieldset disabled={pending || locked} className="drawer-fields format-fields"><legend>Pravidla výsledku</legend>
+      <div className="form-grid">
+        <SelectField name="scoreMode" label="Vyhodnocení výsledku" value={mode} error={errors["configuration.scoreMode"]} onChange={(event) => setMode(event.target.value as MatchFormatConfiguration["scoreMode"])} help="U vyhraných částí se části evidují povinně a rozhoduje počet vítězství. Remízy, prodloužení, nájezdy ani pevný počet částí tento režim nepovoluje."><option value="SUM_SCORE">Součet skóre</option><option value="WON_PARTS">Počet vyhraných částí</option></SelectField>
+        <FormField name="periodLabel" label="Označení části" help="Název používaný při zápisu výsledku, například Poločas, Třetina nebo Set." required maxLength={100} defaultValue={c.periodLabel} error={errors["configuration.periodLabel"]} />
+      </div>
+      <div className="form-grid">{numberField("regulationPeriodCount", "Části základní doby", true)}{numberField("winsRequired", "Vyhrané části k vítězství", true)}</div>
+      <div className="form-grid format-options">
+        <label className="checkbox-field"><input type="checkbox" name="periodsRequired" defaultChecked={c.periodsRequired} /> Povinně evidovat části</label>
+        <label className="checkbox-field"><input type="checkbox" name="allowDraw" defaultChecked={c.allowDraw} /> Povolit remízu</label>
+        <label className="checkbox-field"><input type="checkbox" name="allowOvertime" defaultChecked={c.allowOvertime} /> Povolit prodloužení</label>
+        <label className="checkbox-field"><input type="checkbox" name="allowShootout" defaultChecked={c.allowShootout} /> Povolit nájezdy</label>
+      </div>
+      <div className="format-bonus">{numberField("shootoutWinnerBonus", "Bonus vítěze nájezdů")}</div>
+      <fieldset className="drawer-fields format-forfeit">
+        <legend>Přátelská kontumace</legend>
+        <p className="field-hint">Skóre vítěze musí být vyšší než skóre poraženého.</p>
+        <div className="form-grid">{numberField("friendlyForfeitWinnerScore", "Skóre vítěze")}{numberField("friendlyForfeitLoserScore", "Skóre poraženého")}</div>
+      </fieldset>
     </fieldset>
     <FormError error={error} fieldErrors={errors} />
     <div className="actions"><button className="button" disabled={pending || (!initial && !sports.some((s) => s.active))}>{pending ? "Ukládám…" : initial ? "Uložit formát" : "Vytvořit formát"}</button>{onCancel && <button type="button" className="text-button" onClick={onCancel} disabled={pending}>Zrušit úpravy</button>}</div>
@@ -103,7 +113,7 @@ function FormatsContent() {
           <option value="">Všechny sporty</option>
           {sportItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </SelectField></div>
-        <ResourceView {...formats}>{(rows) => <DataTable title="Evidované formáty" rows={rows}
+        <ResourceView {...formats}>{(rows) => <DataTable title="Evidované formáty" hideTitle rows={rows}
           empty="Zatím nejsou vytvořené žádné formáty pro tento výběr." create={{ id: "novy-format", label: "Nový formát", disabled: !hasSport }}
           columns={[
             { id: "name", label: "Název formátu", value: (format) => format.name },

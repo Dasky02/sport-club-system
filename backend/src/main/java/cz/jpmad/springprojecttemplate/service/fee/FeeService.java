@@ -63,8 +63,12 @@ public class FeeService {
 
     public Detail detail(UUID actor, UUID id) {
         User user = reader(actor);
+        Assessment assessment = fees.assessment(id, user);
+        UUID child = assessment.personId().equals(user.getPersonId())
+                ? null
+                : fees.childPlayer(user.getPersonId(), assessment.personId());
         return new Detail(
-                fees.assessment(id, user), fees.payments(id, user.getRole() == Role.ADMIN));
+                assessment, fees.payments(id, user.getRole() == Role.ADMIN), child);
     }
 
     public Payment payment(UUID actor, UUID id) {

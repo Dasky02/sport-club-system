@@ -54,12 +54,12 @@ test("správce nastaví formáty dvou sportů a vyřeší souběžnou úpravu", 
     const form = page.getByRole("form", { name: "Nový formát zápasu" });
     await form.getByLabel("Sport formátu").selectOption({ label: sports[i] });
     await form.getByLabel("Název formátu").fill(names[i]);
-    await form.getByLabel("Označení části").fill(i === 0 ? "Poločas" : "Čtvrtina");
-    await form.getByLabel("Počet částí základní doby", { exact: true }).fill(i === 0 ? "2" : "4");
-    await form.getByLabel("Povinná evidence částí").check();
+    await form.getByLabel("Označení části", { exact: true }).fill(i === 0 ? "Poločas" : "Čtvrtina");
+    await form.getByLabel("Části základní doby", { exact: true }).fill(i === 0 ? "2" : "4");
+    await form.getByLabel("Povinně evidovat části").check();
     if (i === 0) await form.getByLabel("Povolit remízu").check();
     else await form.getByLabel("Povolit prodloužení").check();
-    await form.getByLabel("Přátelská kontumace: skóre vítěze", { exact: true }).fill(i === 0 ? "3" : "20");
+    await form.getByLabel("Skóre vítěze", { exact: true }).fill(i === 0 ? "3" : "20");
     await form.getByRole("button", { name: "Vytvořit formát" }).click();
     await expect(dataRow(page, names[i])).toBeVisible();
   }

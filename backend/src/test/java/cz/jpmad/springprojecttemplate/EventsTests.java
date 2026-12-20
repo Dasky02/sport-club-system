@@ -590,11 +590,12 @@ class EventsTests {
         assertThat(child.get(result, 200).path("history").path("totalElements").asText())
                 .isEqualTo("0");
         coach.put(result + "/draft", draft("0", null, null, 3, 1), 409);
-        assertThat(
-                        coach.post(result + "/" + revision + "/confirm", matchVersion("1"), 409)
-                                .path("code")
-                                .asText())
-                .isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        var incomplete = coach.post(result + "/" + revision + "/confirm", matchVersion("1"), 409);
+        assertThat(incomplete.path("code").asText()).isEqualTo("RESULT_ATTENDANCE_INCOMPLETE");
+        assertThat(incomplete.path("fieldErrors").get(0).path("field").asText())
+                .isEqualTo("participants." + player + ".attendance");
+        assertThat(staged.path("attendanceIssues").get(0).path("missingAttendance").asBoolean()).isTrue();
+        assertThat(child.get(result, 200).path("attendanceIssues").size()).isZero();
         assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
         assertThat(child.get(result, 200).path("active").isNull()).isTrue();
         assertThat(child.get(table, 200).path("resultsRevision").asText()).isEqualTo("0");

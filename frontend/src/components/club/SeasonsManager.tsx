@@ -98,9 +98,9 @@ function SeasonsContent() {
   }
 
   return <section className="club-page">
-    <AdminPageHeader title="Správa sezón" />
+    <AdminPageHeader title="Sezóny" />
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
-      title="Evidované sezóny" rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
+      title="Evidované sezóny" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
       create={{ id: "nova-sezona", label: "Nová sezóna" }}
       columns={[
         { id: "name", label: "Název sezóny", value: (season) => season.name,

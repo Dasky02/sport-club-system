@@ -179,7 +179,7 @@ test("rodiče dvou dětí, omezené přihlášení a trvalé odvolání starých
     await parentPage.goto("/my-children"); await expect(parentPage.getByRole("article")).toHaveCount(2);
     expect(await parentPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await parentPage.screenshot({ path: testInfo.outputPath("my-children.png"), fullPage: true });
-    await childPage.goto("/teams/" + teams[0].id); await expect(childPage.getByRole("article", { name: "Alex Testovací " + suffix })).toBeVisible();
+    await childPage.goto("/teams/" + teams[0].id); await expect(childPage.getByRole("link", { name: "Alex Testovací " + suffix })).toHaveAttribute("href", "/players/" + players[0].id);
     await expect(childPage.getByLabel("Soupiska ke dni")).toHaveCount(0);
     await expect(childPage.getByRole("link", { name: "Administrace", exact: true })).toHaveCount(0);
     await expect(childPage.getByRole("link", { name: "Nastavení klubu", exact: true })).toHaveCount(0);

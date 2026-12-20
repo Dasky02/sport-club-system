@@ -3,6 +3,7 @@ package cz.jpmad.springprojecttemplate.service.result;
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
+import cz.jpmad.springprojecttemplate.api.FieldErrorResponse;
 import cz.jpmad.springprojecttemplate.api.competition.dto.CompetitionDtos;
 import cz.jpmad.springprojecttemplate.api.competition.dto.MatchFormatDtos;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos;
@@ -30,6 +31,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.NoSuchElementException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -139,13 +142,13 @@ public class MatchResultService {
         if (!planned.equals(calculator.calculate(input, rules.format(), rules.competition()))) {
             throw conflict("STATE_CONFLICT", "Návrh již neodpovídá pravidlům zápasu.");
         }
-        if (results.hasIncompleteAttendance(
+        var attendanceIssues = results.attendanceIssues(
                 eventId,
                 date(access.event().schedule().startsAt()),
-                planned.decision() == Decision.REGULAR)) {
-            throw conflict(
-                    "RESULT_ATTENDANCE_INCOMPLETE",
-                    "Ověřte docházku, nastoupení a členství účastníků akce.");
+                planned.decision() == Decision.REGULAR);
+        if (!attendanceIssues.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "RESULT_ATTENDANCE_INCOMPLETE",
+                    "Doplňte údaje účastníků před potvrzením výsledku.", attendanceErrors(attendanceIssues));
         }
         statistics.prepareConfirmation(eventId, draft, date(access.event().schedule().startsAt()));
         results.lockConfiguration(access.match(), access.now());
@@ -293,7 +296,28 @@ public class MatchResultService {
                         : statistics.options(
                                 format.sportId(),
                                 match.eventId(),
-                                date(access.event().schedule().startsAt())));
+                                date(access.event().schedule().startsAt())),
+                canEdit && draft != null
+                        ? results.attendanceIssues(match.eventId(), date(access.event().schedule().startsAt()),
+                                draft.score().decision() == Decision.REGULAR)
+                        : List.of());
+    }
+
+    private static List<FieldErrorResponse> attendanceErrors(List<AttendanceIssue> issues) {
+        var errors = new ArrayList<FieldErrorResponse>();
+        for (var issue : issues) {
+            String field = "participants." + issue.playerId();
+            if (issue.missingAttendance()) {
+                errors.add(new FieldErrorResponse(field + ".attendance", "REQUIRED", "Chybí docházka."));
+            }
+            if (issue.missingPlayed()) {
+                errors.add(new FieldErrorResponse(field + ".played", "REQUIRED", "Chybí údaj o nastoupení."));
+            }
+            if (issue.invalidMembership()) {
+                errors.add(new FieldErrorResponse(field + ".membership", "INVALID_VALUE", "Chybí platné členství v týmu ke dni zápasu."));
+            }
+        }
+        return errors;
     }
 
     private static String reason(String value, boolean required) {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { dataRow, draftRow } from "./dataTable";
+import { dataRow, creationPanel } from "./dataTable";
 
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
@@ -64,11 +64,11 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     const form = page.getByRole("form", { name: "Nový formát zápasu" });
     await form.getByLabel("Sport formátu").selectOption({ label: sports[i] });
     await form.getByLabel("Název formátu").fill(formatNames[i]);
-    await form.getByLabel("Označení části").fill(i === 0 ? "Poločas" : "Čtvrtina");
-    await form.getByLabel("Počet částí základní doby", { exact: true }).fill(i === 0 ? "2" : "4");
-    await form.getByLabel("Povinná evidence částí").check();
-    if (i === 0) await form.getByLabel("Povolit remízu").check(); else await form.getByLabel("Povolit prodloužení").check();
-    await form.getByLabel("Přátelská kontumace: skóre vítěze", { exact: true }).fill(i === 0 ? "3" : "20");
+    await form.getByLabel("Označení části", { exact: true }).fill(i === 0 ? "Poločas" : "Čtvrtina");
+    await form.getByLabel("Části základní doby", { exact: true }).fill(i === 0 ? "2" : "4");
+    await form.getByLabel("Povinně evidovat části", { exact: true }).check();
+    if (i === 0) await form.getByLabel("Povolit remízu", { exact: true }).check(); else await form.getByLabel("Povolit prodloužení", { exact: true }).check();
+    await form.getByLabel("Skóre vítěze", { exact: true }).fill(i === 0 ? "3" : "20");
     await form.getByRole("button", { name: "Vytvořit formát" }).click();
     await expect(dataRow(page, formatNames[i])).toBeVisible();
   }
@@ -76,7 +76,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
   await page.goto("/admin/teams");
   for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "Nový tým", exact: true }).click();
-    const form = draftRow(page);
+    const form = creationPanel(page);
     await form.getByLabel("Název týmu", { exact: true }).fill(teamNames[i]);
     await form.getByLabel("Sport týmu").selectOption(sportRows.find((s) => s.name === sports[Math.floor(i / 2)])!.id);
     await form.getByLabel("Typ týmu").selectOption(String(i % 2 === 0));
@@ -84,7 +84,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     await expect(dataRow(page, teamNames[i])).toBeVisible();
     const teams = (await (await page.request.get(apiUrl + "/teams")).json()).items as { id: string; name: string }[];
     await page.getByRole("button", { name: "Zařadit do sezóny", exact: true }).click();
-    const seasonForm = draftRow(page);
+    const seasonForm = creationPanel(page);
     await seasonForm.getByLabel("Tým k zařazení").selectOption(teams.find((t) => t.name === teamNames[i])!.id);
     await seasonForm.getByLabel("Sezóna pro tým").selectOption(seasonId);
     await seasonForm.getByLabel("Název týmu v sezóně").fill(teamNames[i] + " sezónní");
@@ -95,7 +95,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
   for (let i = 0; i < 2; i++) {
     await page.goto("/admin/competitions");
     await page.getByRole("button", { name: "Založit soutěž", exact: true }).click();
-    const competitionForm = draftRow(page);
+    const competitionForm = creationPanel(page);
     await competitionForm.getByLabel("Sport soutěže").selectOption({ label: sports[i] });
     await competitionForm.getByLabel("Název soutěže", { exact: true }).fill(competitionNames[i]);
     await page.getByRole("button", { name: "Vytvořit soutěž", exact: true }).click();
@@ -105,31 +105,39 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     await form.getByLabel("Soutěž ročníku").selectOption({ label: competitionNames[i] + " · " + sports[i] });
     await form.getByLabel("Sezóna ročníku").selectOption(seasonId);
     await form.getByLabel("Formát ročníku").selectOption({ label: formatNames[i] });
-    const rules = form.getByRole("row", { name: /Bodovací pravidlo/ });
-    await expect(rules).toHaveCount(i === 0 ? 3 : 4);
-    for (const rule of await rules.all()) {
+    const rules = form.getByRole("button", { name: /^Upravit bodovací pravidlo / });
+    const count = i === 0 ? 3 : 4;
+    await expect(rules).toHaveCount(count);
+    for (let index = 0; index < count; index++) {
+      await rules.nth(index).click();
+      const rule = page.getByRole("dialog", { name: "Upravit bodovací pravidlo" });
       const outcome = await rule.getByLabel("Výsledek", { exact: true }).inputValue();
-      await rule.getByLabel("Přidělené body").fill(String(outcome === "WIN" ? i === 0 ? 3 : 2 : outcome === "DRAW" ? 1 : i === 0 ? 0 : 1));
+      await rule.getByLabel("Přidělené body", { exact: true }).fill(String(outcome === "WIN" ? i === 0 ? 3 : 2 : outcome === "DRAW" ? 1 : i === 0 ? 0 : 1));
+      await rule.getByRole("button", { name: "Potvrdit úpravu" }).click();
+      await expect(rule).toBeHidden();
     }
     for (const decision of ["Kontumace domácích", "Kontumace hostů"]) {
-      const rule = form.getByRole("row", { name: decision, exact: true });
+      const rule = form.getByRole("group", { name: decision, exact: true });
       const homeWins = decision === "Kontumace hostů";
       await rule.getByLabel("Skóre domácích").fill(String(homeWins ? i === 0 ? 3 : 20 : 0));
       await rule.getByLabel("Skóre hostů").fill(String(homeWins ? 0 : i === 0 ? 3 : 20));
       await rule.getByLabel("Body domácích").fill(String(homeWins ? i === 0 ? 3 : 2 : 0));
       await rule.getByLabel("Body hostů").fill(String(homeWins ? 0 : i === 0 ? 3 : 2));
     }
-    await form.getByRole("button", { name: "Přidat kritérium", exact: true }).click();
-    await form.getByRole("row", { name: "Kritérium 2", exact: true }).getByLabel("Metrika").selectOption("HEAD_TO_HEAD_POINTS");
-    await form.getByRole("button", { name: "Přidat kritérium", exact: true }).click();
-    await form.getByRole("row", { name: "Kritérium 3", exact: true }).getByLabel("Metrika").selectOption("SCORE_DIFFERENCE");
-    await form.getByLabel("Počet vzájemných zápasů každé dvojice").fill("2");
-    if (i === 1) await form.getByLabel("Neúplné vzájemné zápasy").selectOption("PLAYED_ONLY");
+    for (const metric of ["HEAD_TO_HEAD_POINTS", "SCORE_DIFFERENCE"]) {
+      await form.getByRole("button", { name: "Přidat kritérium", exact: true }).click();
+      const criterion = page.getByRole("dialog", { name: "Přidat kritérium" });
+      await criterion.getByLabel("Metrika").selectOption(metric);
+      await criterion.getByRole("button", { name: "Přidat", exact: true }).click();
+      await expect(criterion).toBeHidden();
+    }
+    await form.getByLabel("Počet zápasů na dvojici", { exact: true }).fill("2");
+    if (i === 1) await form.getByLabel("Neúplné vzájemné zápasy", { exact: true }).selectOption("PLAYED_ONLY");
     const created = page.waitForResponse((r) => r.url().endsWith("/competition-seasons") && r.request().method() === "POST");
     await form.getByRole("button", { name: "Vytvořit soutěžní ročník" }).click(); expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/admin\/competitions\/[^/]+$/);
     ids.push(page.url().split("/").at(-1)!);
-    await expect(page.getByRole("heading", { name: competitionNames[i] + " · " + seasonName, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: competitionNames[i], exact: true })).toBeVisible();
     for (let j = i * 2; j < i * 2 + 2; j++) {
       await page.getByRole("button", { name: "Přihlásit tým", exact: true }).click();
       const entry = page.getByRole("form", { name: "Přihlásit tým", exact: true });
@@ -142,27 +150,28 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     expect(current.configuration.forfeitRules.find((r: { decision: string }) => r.decision === "FORFEIT_HOME").awayPoints).toBe(i === 0 ? 3 : 2);
   }
   await page.goto("/admin/competitions/" + ids[0]);
-  await page.getByRole("button", { name: "Upravit pravidla ročníku", exact: true }).click();
+  await page.getByRole("button", { name: "Upravit pravidla", exact: true }).click();
   const edit = page.getByRole("form", { name: "Upravit pravidla ročníku", exact: true });
   await edit.getByRole("button", { name: "Přidat bodovací pravidlo", exact: true }).click();
+  await page.getByRole("dialog", { name: "Přidat bodovací pravidlo" }).getByRole("button", { name: "Přidat", exact: true }).click();
   const rejected = page.waitForResponse((r) => r.url().endsWith("/competition-seasons/" + ids[0]) && r.request().method() === "PUT");
   await edit.getByRole("button", { name: "Uložit pravidla ročníku", exact: true }).click(); expect((await rejected).status()).toBe(400);
   await expect(edit.getByRole("alert")).toBeVisible();
-  await expect(edit.getByRole("row", { name: /Bodovací pravidlo/ })).toHaveCount(4);
-  await edit.getByRole("row", { name: "Bodovací pravidlo 4", exact: true }).getByRole("button", { name: "Odebrat bodovací pravidlo" }).click();
+  await expect(edit.getByRole("button", { name: /^Upravit bodovací pravidlo / })).toHaveCount(4);
+  await edit.getByRole("button", { name: "Odebrat bodovací pravidlo 4", exact: true }).click();
   await edit.getByRole("button", { name: "Uložit pravidla ročníku", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Upravit pravidla ročníku", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upravit pravidla", exact: true })).toBeVisible();
   const other = await context.newPage(); await other.goto("/admin/competitions/" + ids[0]);
-  for (const tab of [page, other]) await tab.getByRole("button", { name: "Upravit pravidla ročníku", exact: true }).click();
-  await page.getByLabel("Počet vzájemných zápasů každé dvojice").fill("3");
+  for (const tab of [page, other]) await tab.getByRole("button", { name: "Upravit pravidla", exact: true }).click();
+  await page.getByLabel("Počet zápasů na dvojici", { exact: true }).fill("3");
   await page.getByRole("button", { name: "Uložit pravidla ročníku", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Upravit pravidla ročníku", exact: true })).toBeVisible();
-  await other.getByLabel("Počet vzájemných zápasů každé dvojice").fill("4");
+  await expect(page.getByRole("button", { name: "Upravit pravidla", exact: true })).toBeVisible();
+  await other.getByLabel("Počet zápasů na dvojici", { exact: true }).fill("4");
   await other.getByRole("button", { name: "Uložit pravidla ročníku", exact: true }).click();
   await expect(other.getByRole("form", { name: "Upravit pravidla ročníku" }).getByRole("alert")).toBeVisible();
-  await expect(other.getByLabel("Počet vzájemných zápasů každé dvojice")).toHaveValue("4");
+  await expect(other.getByLabel("Počet zápasů na dvojici", { exact: true })).toHaveValue("4");
   await other.getByRole("button", { name: "Zahodit úpravy a načíst aktuální ročník" }).click();
-  await expect(other.getByRole("button", { name: "Upravit pravidla ročníku", exact: true })).toBeVisible(); await other.close();
+  await expect(other.getByRole("button", { name: "Upravit pravidla", exact: true })).toBeVisible(); await other.close();
   const csrf = await (await page.request.get(apiUrl + "/auth/csrf")).json() as { token: string; headerName: string };
   const headers = { [csrf.headerName]: csrf.token };
   const teams = (await (await page.request.get(apiUrl + "/team-seasons")).json()).items as { id: string; sportId: string }[];
@@ -170,12 +179,12 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
   const wrongSport = teams.find((t) => t.sportId !== current.season.sportId)!;
   expect((await page.request.post(apiUrl + "/competition-seasons/" + ids[0] + "/entries", { headers, data: { version: current.season.version, teamSeasonId: wrongSport.id } })).status()).toBe(400);
   for (let i = 0; i < 2; i++) {
-    await page.goto("/admin/competitions/" + ids[i]); await page.getByText("Zobrazit pravidla ročníku", { exact: true }).click();
+    await page.goto("/admin/competitions/" + ids[i]); await expect(page.getByRole("heading", { name: "Bodování" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: `../.verification/p4-competition-${i}-${testInfo.project.name}.png`, fullPage: true });
   }
   expect((await page.request.post(apiUrl + "/seasons/" + seasonId + "/archive", { headers, data: {} })).status()).toBe(200);
-  await page.reload(); await expect(page.getByText(/Sezóna je archivovaná/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Upravit pravidla ročníku", exact: true })).toHaveCount(0);
+  await page.reload(); await expect(page.getByText(/Archivovaná sezóna/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upravit pravidla", exact: true })).toHaveCount(0);
   await expect(page.getByRole("grid", { name: "Přihlášky týmů" }).getByRole("rowheader")).toHaveCount(2);
 });

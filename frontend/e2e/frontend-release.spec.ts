@@ -54,8 +54,8 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
   const contents = page.getByRole("navigation", { name: "Obsah nápovědy" });
   await expect(contents.getByRole("link", { name: "Administrátor" })).toHaveCount(0);
   await contents.getByRole("link", { name: "Registrace a přihlášení" }).click();
-  await expect(page).toHaveURL(/\/help#prihlaseni$/);
-  await expect(page.getByRole("region", { name: "Registrace a přihlášení" })).toBeVisible();
+  await expect(page).toHaveURL(/\/help\/prihlaseni$/);
+  await expect(page.getByRole("article", { name: "Registrace a přihlášení" })).toBeVisible();
 
   const password = randomUUID();
   const firstUser = `first-${randomUUID().slice(0, 8)}`;

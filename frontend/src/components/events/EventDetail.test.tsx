@@ -1,16 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { editEvent, getEvent, getParticipantSideChoices, publishMatch, type EventDetails, type Participant } from "@/api/events";
+import { afterEach, expect, it, vi } from "vitest";
+import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, type EventDetails, type Participant } from "@/api/events";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { EventDetail } from "./EventDetail";
 import { EventForm } from "./EventForm";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@mui/x-charts/PieChart", () => ({ PieChart: () => null }));
-vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "admin", role: "ADMIN" } }) }));
+const auth = vi.hoisted(() => ({ user: { id: "admin", role: "ADMIN" } }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
+afterEach(() => { auth.user = { id: "admin", role: "ADMIN" }; });
 vi.mock("@/api/events", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/api/events")>(),
-  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(),
+  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(),
 }));
 
 it("při zveřejnění odešle tým vybraný pro hráče se dvěma členstvími", async () => {
@@ -31,7 +33,8 @@ it("při zveřejnění odešle tým vybraný pro hráče se dvěma členstvími"
     { playerId: "player", name: "Hráč", teamSeasonIds: ["home", "away"] },
   ]);
   vi.mocked(publishMatch).mockResolvedValue(draft);
-  render(<SaveNoticeProvider><EventDetail id="event" /></SaveNoticeProvider>);
+  render(<SaveNoticeProvider><EventDetail id="event" returnQuery="?month=2026-12&type=MATCH&team=home&page=2" /></SaveNoticeProvider>);
+  expect(screen.getByRole("link", { name: /Kalendář/ })).toHaveAttribute("href", "/calendar?month=2026-12&type=MATCH&team=home&page=2");
   fireEvent.change(await screen.findByLabelText("Tým pro Hráč"), { target: { value: "away" } });
   fireEvent.click(screen.getByRole("button", { name: "Zveřejnit akci" }));
   await waitFor(() => expect(publishMatch).toHaveBeenCalledExactlyOnceWith(
@@ -99,4 +102,54 @@ it("změní stranu konceptu a u soutěže ponechá odvození formátu serveru", 
   await waitFor(() => expect(editEvent).toHaveBeenCalledWith(
     "event", "3", schedule, { homeTeamSeasonId: "home", awayTeamSeasonId: "new", competitionSeasonId: "league" },
   ));
+});
+
+it.each(["ADMIN", "USER"])("uchová rozepsanou docházku při souběžné změně pro %s a použije odpověď serveru", async (role) => {
+  auth.user = { id: role === "ADMIN" ? "admin" : "coach", role };
+  const shared = role === "USER";
+  const member: Participant = {
+    playerId: "one", teamSeasonId: "team", name: "Hráč A", version: "0", canAnswer: false, canManage: true,
+    availability: null, availabilityComment: null, nomination: null, publishedNomination: null,
+    attendance: null, attendanceComment: null, played: null, withdrawn: false,
+  };
+  const other: Participant[] = shared ? [{ ...member, playerId: "two", teamSeasonId: "other", name: "Hráč B",
+    canManage: false, canAnswer: true, attendance: "PRESENT" }] : [];
+  const details: EventDetails = {
+    event: {
+      id: "training", version: "0", seasonId: "season", type: "TRAINING", status: "PUBLISHED",
+      nominationPublishedAt: null, canManage: !shared,
+      schedule: { title: "Probíhající trénink", startsAt: new Date(Date.now() - 60_000).toISOString(),
+        endsAt: new Date(Date.now() + 120_000).toISOString(), description: null, location: null, availabilityDeadline: null },
+    },
+    teams: ["team", "other"].map((id) => ({ id, name: id, seasonId: "season", sportId: "sport", clubTeam: true })),
+    match: null, participants: [member, ...other],
+  };
+  const remote: Participant = { ...member, version: "1", attendance: "LATE", attendanceComment: "Příchod po rozcvičce" };
+  vi.mocked(saveAttendance).mockClear();
+  vi.mocked(getEvent).mockResolvedValueOnce(details)
+    .mockResolvedValueOnce({ ...details, participants: [remote, ...other] })
+    .mockImplementation(() => new Promise(() => {}));
+  vi.mocked(saveAttendance).mockResolvedValue({ ...remote, version: "2", attendance: "PRESENT", attendanceComment: "Můj rozepsaný záznam" });
+
+  render(<SaveNoticeProvider><EventDetail id="training" /></SaveNoticeProvider>);
+  const row = await screen.findByRole("row", { name: /Hráč A/ });
+  fireEvent.click(within(within(row).getByRole("rowheader")).getByRole("button"));
+  const form = within(await screen.findByRole("region", { name: "Docházka hráče Hráč A" }));
+  fireEvent.change(form.getByLabelText("Stav docházky"), { target: { value: "PRESENT" } });
+  const comment = form.getByLabelText("Poznámka k docházce");
+  fireEvent.change(comment, { target: { value: "Můj rozepsaný záznam" } });
+  fireEvent(document, new Event("visibilitychange"));
+
+  expect(await form.findByText(/Aktuální stav: Pozdní příchod.*Příchod po rozcvičce/)).toBeVisible();
+  expect(comment).toHaveValue("Můj rozepsaný záznam");
+  expect(form.getByRole("button", { name: "Uložit docházku" })).toBeDisabled();
+  fireEvent.click(form.getByRole("button", { name: "Ponechat moje úpravy" }));
+  fireEvent.click(form.getByRole("button", { name: "Uložit docházku" }));
+  await waitFor(() => expect(saveAttendance).toHaveBeenCalledWith("training", "one", expect.objectContaining({
+    version: "1", attendance: "PRESENT", attendanceComment: "Můj rozepsaný záznam",
+  })));
+  expect(await within(row).findByText("Přítomen")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Zavřít panel" }));
+  const summary = await screen.findByRole("region", { name: "Docházka na trénink" });
+  expect(within(summary).getByText("Přítomni").parentElement).toHaveTextContent("Přítomni1");
 });
