@@ -5,8 +5,17 @@ import { useCallback, useState } from "react";
 import { getEvent, getEvents } from "@/api/events";
 import { allPages } from "@/api/teams";
 import { ResourceView, useResource } from "../club/Resource";
+import { useInboxRefresh } from "../useInboxRefresh";
 import { displayDateTime } from "./clubTime";
 import { TrainingAttendance } from "./TrainingAttendance";
+
+function useTrainingResource<T>(load: () => Promise<T>, scope: unknown) {
+  const state = useResource(load, scope, true);
+  useInboxRefresh(() => {
+    if (state.resource.state === "ready" && !state.resource.refreshing) state.refreshInBackground();
+  });
+  return state;
+}
 
 async function loadTrainings() {
   const now = new Date();
@@ -19,7 +28,7 @@ async function loadTrainings() {
 
 function TrainingSummary({ id, scope }: { id: string; scope: unknown }) {
   const load = useCallback(() => getEvent(id), [id]);
-  const summary = useResource(load, scope);
+  const summary = useTrainingResource(load, scope);
   return <ResourceView {...summary}>{({ event, participants }) => (
     event.canManage && event.status === "PUBLISHED"
       ? <TrainingAttendance participants={participants} started={false} />
@@ -28,7 +37,7 @@ function TrainingSummary({ id, scope }: { id: string; scope: unknown }) {
 }
 
 export function TrainingDashboard({ scope, admin, featuredId }: { scope: unknown; admin: boolean; featuredId?: string }) {
-  const list = useResource(loadTrainings, scope);
+  const list = useTrainingResource(loadTrainings, scope);
   const [selected, setSelected] = useState("");
   return <ResourceView {...list}>{(events) => {
     if (!admin && !events.length) return null;

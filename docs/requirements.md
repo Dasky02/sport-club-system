@@ -22,7 +22,7 @@ Profil hráče používá tabulky MUI X pro historii členství a výsledky stat
 
 Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Oznámení lze hromadně označit jako přečtená. Zprávy si evidují přečtení zvlášť pro každého účastníka (R11). Navigace zobrazuje oba počty samostatně a nabízí odhlášení. Nápověda vybírá kapitoly podle uživatele a jeho vazeb (R02, T14). Provozovatel může měnit texty za běhu. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
 
-Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské příspěvky se průběžně obnovují při práci v aplikaci (R03, R07, R10). Detail akce po zápisu aktualizuje účastníka i souhrn docházky. Při souběžné změně zobrazuje uložený stav vedle rozepsaných údajů (R06). Data dál poskytuje stávající REST API v rozsahu oprávnění přihlášeného účtu.
+Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské příspěvky se průběžně obnovují při práci v aplikaci (R03, R07, R10). Přehled obnovuje seznam tréninků i odpovědi hráčů u vybraného tréninku (R03, R04). Detail akce po zápisu aktualizuje účastníka i souhrn docházky. Při společném tréninku více týmů se trenérovi průběžně obnovuje docházka svěřených hráčů. Při souběžné změně zobrazuje uložený stav vedle rozepsaných údajů (R06). Data dál poskytuje stávající REST API v rozsahu oprávnění přihlášeného účtu.
 
 ## Funkční požadavky ODT
 

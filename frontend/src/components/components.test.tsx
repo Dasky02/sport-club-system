@@ -123,6 +123,35 @@ describe("Czech UI integration", () => {
     expect(refreshed.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
   });
 
+  it("obnoví seznam tréninků i odpovědi a zachová vybraný trénink", async () => {
+    mock.onGet("/auth/me").reply(200, { ...user, role: "ADMIN" });
+    render(<AuthProvider><Dashboard /></AuthProvider>);
+    await screen.findByText(/nemáte žádné zveřejněné tréninky/);
+    const training = (id: string, title: string, days: number) => ({
+      id, type: "TRAINING", status: "PUBLISHED", canManage: true,
+      schedule: { title, startsAt: new Date(Date.now() + days * 86_400_000).toISOString() },
+    });
+    const first = training("first", "Ranní trénink", 1);
+    const second = training("second", "Odpolední trénink", 2);
+    mock.onGet("/events").reply(200, { totalPages: 1, items: [first, second] });
+    mock.onGet("/events/first").reply(200, { event: first, participants: [] });
+    mock.onGet("/events/second").reply(200, { event: second, participants: [{ availability: null }] });
+    fireEvent.focus(window);
+    const panel = within(await screen.findByRole("region", { name: "Účast na tréninku" }));
+    const select = await panel.findByRole("combobox", { name: "Trénink" });
+    fireEvent.change(select, { target: { value: "second" } });
+    expect((await panel.findByText("Bez odpovědi")).parentElement).toHaveTextContent("Bez odpovědi1");
+
+    mock.onGet("/events/second").reply(200, { event: second, participants: [{ availability: "AVAILABLE" }] });
+    fireEvent.focus(window);
+    await waitFor(() => expect(panel.getByText("Přijdou").parentElement).toHaveTextContent("Přijdou1"));
+    expect(select).toHaveValue("second");
+    mock.onGet("/events").reply(200, { totalPages: 1, items: [first] });
+    fireEvent.focus(window);
+    await waitFor(() => expect(select).toHaveValue("first"));
+    expect(await panel.findByText(/zatím nemá žádné účastníky/)).toBeVisible();
+  });
+
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {
     mock.onGet("/auth/me").reply(200, user);
     mock.onGet("/events").reply(200, { items: [], totalPages: 0 });

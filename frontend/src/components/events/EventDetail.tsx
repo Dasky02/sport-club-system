@@ -282,15 +282,17 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
   const ended = now >= Date.parse(schedule.endsAt);
   const published = event.status === "PUBLISHED";
   const draft = event.status === "DRAFT";
+  const managedParticipants = event.canManage ? participants : participants.filter((p) => p.canManage);
+  const canManageAttendance = event.canManage || managedParticipants.length > 0;
   useInboxRefresh(() => {
-    if (!saving && !refreshing && started && event.canManage && (published || (admin && event.status === "COMPLETED"))) {
+    if (!saving && !refreshing && started && canManageAttendance && (published || (admin && event.status === "COMPLETED"))) {
       refreshInBackground();
     }
   });
   const canEdit = event.canManage && (draft || (published && !started));
   const pendingNomination = participants.some((p) => !p.withdrawn && p.nomination !== p.publishedNomination);
   const participationVersion = match ? participants.map(({ playerId, version }) => `${playerId}:${version}`).join(",") : "";
-  const teamCoach = !admin && !event.canManage && (participants.some(({ canManage }) => canManage)
+  const teamCoach = !admin && !event.canManage && (managedParticipants.length > 0
     || !!context?.teamContexts.some(({ coach, teamSeasonId }) => coach && teams.some(({ id }) => id === teamSeasonId)));
   const run: Run = async (operation, text) => {
     setSaving(true); setError("");
@@ -363,10 +365,11 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
       participationVersion={participationVersion} onChange={reload} participants={participants} teamCoach={teamCoach}
       onAttendanceIssues={setAttendanceIssues} />}
-    {event.type === "TRAINING" && event.canManage && (published || event.status === "COMPLETED") && participants.some((p) => !p.withdrawn) &&
+    {event.type === "TRAINING" && (published || event.status === "COMPLETED") && managedParticipants.some((p) => !p.withdrawn) &&
       <section className="detail-card" aria-labelledby="training-attendance-title">
         <h2 id="training-attendance-title">{started ? "Docházka na trénink" : "Odpovědi na trénink"}</h2>
-        <TrainingAttendance participants={participants} started={started} />
+        {!event.canManage && <p className="subtle">Souhrn zahrnuje jen hráče vašich týmů.</p>}
+        <TrainingAttendance participants={managedParticipants} started={started} />
       </section>}
     {!draft && <div className="event-participants" id="ucastnici" tabIndex={-1}>
       {event.canManage && published && !started && pendingNomination && <div className="actions">

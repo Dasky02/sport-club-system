@@ -26,4 +26,4 @@ Opravu dostupnosti po uzávěrce nebo docházky po dokončení provádí správc
 
 ## Někdo současně upravuje stejný řádek
 
-Aplikace ukáže aktuálně uložené údaje vedle rozepsaného záznamu. **Použít uložené údaje** nahradí vaše rozpracované hodnoty. **Ponechat moje úpravy** je zachová k další kontrole. Poté změnu potvrďte tlačítkem pro uložení.
+V otevřeném detailu probíhající akce se docházka vašich hráčů průběžně obnovuje i při společném tréninku více týmů. Pokud mezitím záznam upraví někdo jiný, porovnejte uložené údaje s rozepsanými změnami. **Použít uložené údaje** nahradí vaše rozpracované hodnoty. **Ponechat moje úpravy** je zachová k další kontrole. Poté změnu potvrďte tlačítkem pro uložení.

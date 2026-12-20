@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, type EventDetails, type Participant } from "@/api/events";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { EventDetail } from "./EventDetail";
@@ -7,7 +7,9 @@ import { EventForm } from "./EventForm";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@mui/x-charts/PieChart", () => ({ PieChart: () => null }));
-vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "admin", role: "ADMIN" } }) }));
+const auth = vi.hoisted(() => ({ user: { id: "admin", role: "ADMIN" } }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
+afterEach(() => { auth.user = { id: "admin", role: "ADMIN" }; });
 vi.mock("@/api/events", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/api/events")>(),
   editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(),
@@ -102,24 +104,30 @@ it("změní stranu konceptu a u soutěže ponechá odvození formátu serveru", 
   ));
 });
 
-it("uchová rozepsanou docházku při souběžné změně a po uložení použije odpověď serveru", async () => {
+it.each(["ADMIN", "USER"])("uchová rozepsanou docházku při souběžné změně pro %s a použije odpověď serveru", async (role) => {
+  auth.user = { id: role === "ADMIN" ? "admin" : "coach", role };
+  const shared = role === "USER";
   const member: Participant = {
     playerId: "one", teamSeasonId: "team", name: "Hráč A", version: "0", canAnswer: false, canManage: true,
     availability: null, availabilityComment: null, nomination: null, publishedNomination: null,
     attendance: null, attendanceComment: null, played: null, withdrawn: false,
   };
+  const other: Participant[] = shared ? [{ ...member, playerId: "two", teamSeasonId: "other", name: "Hráč B",
+    canManage: false, canAnswer: true, attendance: "PRESENT" }] : [];
   const details: EventDetails = {
     event: {
       id: "training", version: "0", seasonId: "season", type: "TRAINING", status: "PUBLISHED",
-      nominationPublishedAt: null, canManage: true,
+      nominationPublishedAt: null, canManage: !shared,
       schedule: { title: "Probíhající trénink", startsAt: new Date(Date.now() - 60_000).toISOString(),
         endsAt: new Date(Date.now() + 120_000).toISOString(), description: null, location: null, availabilityDeadline: null },
     },
-    teams: [], match: null, participants: [member],
+    teams: ["team", "other"].map((id) => ({ id, name: id, seasonId: "season", sportId: "sport", clubTeam: true })),
+    match: null, participants: [member, ...other],
   };
   const remote: Participant = { ...member, version: "1", attendance: "LATE", attendanceComment: "Příchod po rozcvičce" };
+  vi.mocked(saveAttendance).mockClear();
   vi.mocked(getEvent).mockResolvedValueOnce(details)
-    .mockResolvedValueOnce({ ...details, participants: [remote] })
+    .mockResolvedValueOnce({ ...details, participants: [remote, ...other] })
     .mockImplementation(() => new Promise(() => {}));
   vi.mocked(saveAttendance).mockResolvedValue({ ...remote, version: "2", attendance: "PRESENT", attendanceComment: "Můj rozepsaný záznam" });
 
