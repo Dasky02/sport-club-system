@@ -50,7 +50,7 @@ export type Participant = {
   canAnswer: boolean;
   canManage: boolean;
 };
-export type EventDetails = { event: ClubEvent; teams: EventTeam[]; match: MatchDetails | null; participants: Participant[] };
+export type EventDetails = { lineup?: { name: string; nomination: Nomination | null }[]; event: ClubEvent; teams: EventTeam[]; match: MatchDetails | null; participants: Participant[] };
 type ParticipantSide = { playerId: string; teamSeasonId: string };
 export type ParticipantSideChoice = { playerId: string; name: string; teamSeasonIds: string[] };
 export type EventOptions = {

@@ -161,3 +161,22 @@
   .calendar-filters .calendar-filter { width: 100%; }
   .calendar-filters > button { grid-column: 1 / -1; justify-self: start; }
 }
+
+.participation-choice {
+  width: 100%; max-width: 13rem; min-height: 2.4rem; border: 1px solid #b5c8bb;
+  border-radius: .45rem; color: var(--green-dark); background: white; font: inherit;
+  padding: .35rem .45rem; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.participation-choice:hover { background: #f2f7f1; border-color: var(--green); }
+.participation-choice:disabled { opacity: .7; cursor: wait; }
+.participation-context { display: grid; gap: .3rem; padding: 1rem; border-radius: .6rem; background: #edf4ed; }
+.participation-context span { color: var(--muted); font-size: .9rem; }
+.record-drawer.MuiDrawer-paper:has(.participation-context) { width: min(100%, 30rem); }
+.record-drawer .event-part-columns section:first-child { padding-top: 0; border-top: 0; }
+.event-part-columns h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.event-part-columns .subtle { margin: 0; }
+.event-part-columns button[type=submit] { background: var(--green-dark); color: white; justify-self: stretch; }
+.team-lineup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
+.team-lineup h3 { font-size: 1rem; margin-block: .4rem; color: var(--green-dark); }
+.team-lineup ul { list-style: none; padding: 0; margin: 0; }
+.team-lineup li { padding: .45rem 0; border-top: 1px solid var(--line); }

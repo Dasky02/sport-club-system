@@ -124,6 +124,10 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   }
   await page.getByRole("button", { name: "Obnovit zprávy" }).click();
   await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
+  await expect(history.getByRole("listitem")).toHaveCount(22);
+  // Start with just the most recent page to exercise the history cursor.
+  await page.reload();
+  await expect(history.getByRole("listitem")).toHaveCount(20);
   await history.evaluate((element) => { element.scrollTop = 0; });
   const firstVisible = history.getByText("Zpráva 1", { exact: true });
   const previousTop = await firstVisible.evaluate((element) => element.getBoundingClientRect().top);

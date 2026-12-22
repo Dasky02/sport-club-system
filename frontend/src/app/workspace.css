@@ -123,8 +123,9 @@ body:has(.site-header--app) { background: var(--white); }
 .dashboard-heading h1 { margin: 0; font-size: clamp(1.9rem, 3vw, 2.5rem); }
 .next-event {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  min-height: 12rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-radius: 12px;
+  align-items: start;
   background: #f0f3eb;
 }
 .next-event-content { padding: clamp(1rem, 2.3vw, 1.85rem); }
@@ -132,8 +133,23 @@ body:has(.site-header--app) { background: var(--white); }
 .next-event h2 { margin: 0 0 .55rem; font-size: clamp(1.4rem, 2.75vw, 2.35rem); text-wrap: pretty; }
 .next-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; color: var(--muted); font-size: .88rem; }
 .next-event .button { margin-block-start: 1rem; }
-.next-event-photo { position: relative; min-height: 8rem; }
-.next-event-photo img { object-fit: cover; object-position: 55% 46%; }
+.next-event-date {
+  display: grid;
+  justify-items: center;
+  min-width: 4.25rem;
+  margin: clamp(1rem, 2.3vw, 1.85rem) clamp(1rem, 2.3vw, 1.85rem) 0 0;
+  padding: .6rem;
+  border-radius: 9px;
+  background: var(--green-dark);
+  color: var(--white);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.next-event-date strong { font-size: 1.8rem; letter-spacing: -.04em; line-height: 1.1; }
+.next-event h2 { overflow-wrap: anywhere; }
+.dashboard-agenda > .actions { margin-top: 1rem; }
 .login-layout {
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
@@ -384,7 +400,7 @@ body:has(.site-header--app) { background: var(--white); }
 .data-panel .MuiDataGrid-columnHeaders { background: #edf2eb; }
 .data-panel .MuiDataGrid-root .MuiDataGrid-columnHeader { padding-inline: .85rem; background: #edf2eb; }
 .data-panel .MuiDataGrid-columnHeader .MuiDataGrid-columnSeparator { visibility: hidden; }
-.data-panel .MuiDataGrid-columnHeaderTitle { font-size: .8rem; font-weight: 680; color: var(--muted); }
+.data-panel .MuiDataGrid-columnHeaderTitle { white-space: normal; line-height: 1.2; font-size: .8rem; font-weight: 680; color: var(--muted); }
 .data-panel .MuiDataGrid-root .MuiDataGrid-columnHeader--sortable:hover { background: #e1ece0; }
 .data-panel .MuiDataGrid-columnHeader--sorted .MuiDataGrid-columnHeaderTitle { color: var(--green-dark); }
 .data-panel .MuiDataGrid-root .MuiDataGrid-footerContainer { container-type: inline-size; min-height: 48px; }
@@ -450,7 +466,7 @@ body:has(.site-header--app) { background: var(--white); }
 .data-panel .MuiDataGrid-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .data-panel .MuiDataGrid-cell code { color: #40584b; font-size: .83rem; }
 .data-panel .MuiDataGrid-cell .field { width: 100%; margin: 0; }
-.data-panel .MuiDataGrid-cell .pill { white-space: normal; border-radius: 6px; font-size: .75rem; }
+.data-panel .MuiDataGrid-cell .pill { display: inline-flex; align-items: center; white-space: nowrap; border-radius: 6px; font-size: .75rem; }
 .grid-record-link {
   min-height: 36px;
   padding: 0;
@@ -760,8 +776,8 @@ a.record-row:focus-visible { outline-offset: -2px; }
   .table-toolbar-controls .data-grid-search { flex: 1 1 10rem; }
 }
 @media (max-width: 430px) {
-  .next-event { grid-template-columns: minmax(0, 1fr); }
-  .next-event-photo { height: 7rem; min-height: 0; }
+  .next-event-date { min-width: 3.25rem; padding: .5rem; }
+  .next-event-date strong { font-size: 1.35rem; }
   .dashboard .agenda-list a { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: .25rem .55rem; }
   .dashboard .agenda-list a > .agenda-info { grid-column: 2; }
   .dashboard .agenda-list a > .club-icon { grid-column: 3; grid-row: 1; }
@@ -781,3 +797,122 @@ a.record-row:focus-visible { outline-offset: -2px; }
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+
+.admin-section-picker { display: none; }
+.help-search { display: grid; gap: .35rem; margin-bottom: 1rem; max-width: 32rem; }
+.confirm-dialog.MuiDialog-paper { padding: 1.5rem; border-radius: 12px; max-width: 28rem; }
+.confirm-dialog h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.confirm-dialog p { margin: .75rem 0 1.5rem; color: var(--muted); overflow-wrap: anywhere; }
+.confirm-dialog .actions { justify-content: flex-end; gap: .75rem; }
+.active-table-filters { display: flex; flex-wrap: wrap; gap: .5rem; padding: .65rem .85rem; }
+.active-table-filters button, .text-button.quick-filter {
+  padding: .45rem .75rem;
+  border-radius: 6px;
+  text-decoration: none;
+  background: #edf3ee;
+  overflow-wrap: anywhere;
+}
+.text-button.quick-filter[aria-pressed="true"] { color: white; background: var(--green); }
+.data-panel .MuiDataGrid-cell--textRight { white-space: nowrap; }
+.grid-row-actions button { min-height: 40px; }
+.fee-payment-form [role="status"] { flex-basis: 100%; font-variant-numeric: tabular-nums; }
+@media (max-width: 1080px) {
+  .club-admin-nav ul { display: none; }
+  .admin-section-picker { display: block; }
+  .admin-section-picker select, .compact-tools > select {
+    max-width: 100%;
+    min-height: 44px;
+    background: var(--white);
+    color: var(--green-dark);
+    border: 1px solid var(--control);
+    border-radius: 7px;
+    padding: .45rem .6rem;
+    font: inherit;
+    font-weight: 600;
+  }
+  .admin-section-picker select { width: 100%; }
+}
+@media (max-width: 700px) {
+  .data-panel { border: 0; }
+  .data-toolbar { padding: .75rem 0; }
+  .table-toolbar-controls .data-grid-search { flex-basis: 100%; }
+  .compact-tools { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem; padding: .6rem 0; }
+  .compact-tools > select { max-width: calc(100% - 6rem); font-size: .9rem; }
+  .compact-tools details { flex: 1; }
+  .compact-tools details[open] { flex-basis: 100%; }
+  .compact-tools summary { padding: .65rem 0; min-height: 44px; cursor: pointer; color: var(--green); font-weight: 650; }
+  .compact-filter-list { display: grid; gap: .65rem; padding-bottom: .75rem; }
+  .compact-filter-list .field { margin: 0; }
+  .data-panel .MuiDataGrid-root .MuiDataGrid-cell[data-field="__record"] { padding: 0; }
+  .compact-record { width: 100%; font-weight: 400; padding: .85rem 0; display: grid; gap: .4rem; }
+  .compact-title { font-size: 1rem; font-weight: 700; }
+  .compact-field { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
+  .compact-field > .grid-cell-content { text-align: right; font-variant-numeric: tabular-nums; }
+  .compact-field .grid-row-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .compact-label { flex: 0 0 36%; color: var(--muted); font-size: .85rem; }
+  .compact-record :is(button, a), .table-toolbar-controls > .button { min-height: 44px; }
+  .compact-record a { display: inline-flex; align-items: center; }
+  .record-drawer.MuiDrawer-paper { width: 100%; }
+  .record-drawer-content { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  .confirm-dialog.MuiDialog-paper { margin: 1rem; padding: 1.15rem; }
+  .confirm-dialog .button { width: 100%; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .calendar-event:hover, .navigation-list a:hover, .active-table-filters button:hover { background-color: #e3eee6; }
+  .grid-row-actions button:hover, .quick-filter:hover { text-decoration: underline; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button, .workspace-links a, .club-admin-nav a, .calendar-event, .navigation-list a,
+  .data-panel .MuiDataGrid-row, .quick-filter, .record-drawer-close {
+    transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
+  }
+  .button:active:not(:disabled) { transform: translateY(1px); }
+  .field :is(input, select, textarea) { transition: border-color 120ms ease, box-shadow 120ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+.availability-replies { padding: .85rem 0; }
+.availability-replies p, .nomination-summary p { margin: 0; }
+.reply-row, .field.nomination-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--line);
+}
+.reply-row form { flex-basis: 100%; }
+.reply-row .actions { margin-block: .65rem; }
+.reply-row [role="status"] { color: var(--muted); font-size: .9rem; }
+.field.nomination-choice { margin: 0; }
+.field.nomination-choice span { flex: 1 1 10rem; overflow-wrap: anywhere; }
+.field.nomination-choice select { flex: 1 0 9rem; width: auto; }
+.nomination-summary { position: sticky; top: 0; padding-block: .75rem; background: white; z-index: 1; }
+.confirm-dialog p { max-height: 45dvh; overflow-y: auto; }
+
+.setup-next {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 8px;
+  background: #edf3ee;
+}
+.setup-next .text-button { display: inline-flex; gap: .4rem; align-items: center; }
+
+.fee-scopes { display: flex; flex-wrap: wrap; gap: .35rem; padding-bottom: .45rem; border-bottom: 1px solid var(--line); }
+.fee-scopes a { padding: .55rem .85rem; border-radius: .45rem; color: var(--green-dark); font-weight: 650; text-decoration: none; }
+.fee-scopes a:hover { background: #edf2eb; }
+.fee-scopes a[aria-current] { background: var(--green-dark); color: white; }
+.data-panel .MuiDataGrid-columnHeaderTitleContainerContent { min-width: 0; }
+.table-column-heading .MuiDataGrid-columnHeaderTitle { min-width: 0; overflow-wrap: anywhere; }
+.data-panel .MuiDataGrid-columnHeader .MuiDataGrid-iconButtonContainer .MuiIconButton-root { padding: 2px; margin: 0; }

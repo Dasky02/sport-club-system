@@ -34,7 +34,7 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   async function completeProfile(firstName: string, lastName: string) {
     await page.goto("/profile");
-    await expect(page.getByRole("main").getByRole("button", { name: "Odhlásit se" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" })).toBeVisible();
     await page.getByLabel("Jméno", { exact: true }).fill(firstName);
     await page.getByLabel("Příjmení", { exact: true }).fill(lastName);
     const csrf = page.waitForResponse((response) => response.url().endsWith("/auth/csrf"));
@@ -87,9 +87,9 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   const otherTab = await context.newPage();
   await otherTab.goto("/profile");
-  await otherTab.getByRole("main").getByRole("button", { name: "Odhlásit se" }).click();
+  await otherTab.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" }).click();
   const signIn = (tab: Page) => tab.getByRole("heading", { name: "Pro přístup se přihlaste." });
-  await expect(signIn(otherTab)).toBeVisible();
+  await expect(otherTab).toHaveURL(/\/login$/);
   await expect(signIn(page)).toBeVisible();
   await expect(page.getByText(label, { exact: false })).toHaveCount(0);
   await otherTab.close();

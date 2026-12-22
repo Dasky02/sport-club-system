@@ -3,9 +3,10 @@
 import {
   DataGrid, GridRow,
   useGridApiRef,
-  type GridColDef, type GridPaginationModel, type GridRowProps, type GridValidRowModel,
+  type GridColDef, type GridSortModel, type GridPaginationModel, type GridRowProps, type GridValidRowModel,
 } from "@mui/x-data-grid";
 import { csCZ } from "@mui/x-data-grid/locales";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import Popover from "@mui/material/Popover";
 import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { mapFieldErrors } from "@/api/errorMapper";
@@ -45,7 +46,12 @@ export type TableColumn<Row> = {
   edit?: CellField<Row>;
 };
 
+export type TableSearch = {
+  page: number; size: number; query: string; filters: GridValues; sort?: string; descending: boolean;
+};
+
 type TableProps<Row> = {
+  server?: { count: number; search: (request: TableSearch) => void };
   title: string;
   hideTitle?: boolean;
   rows: Row[];
@@ -89,14 +95,17 @@ export class GridValidationError extends Error {
 }
 
 export function DataTable<Row extends { id: string }>({
-  title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
+  server, title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
+  const compact = useMediaQuery("(max-width: 700px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState<GridSortModel>([]);
   const api = useGridApiRef();
   const filterId = useId();
   const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, filterSelect }) =>
     value ? [{ id, label, value, filterSelect }] : []), [columns]);
   const canBrowse = searchColumns.length > 0;
-  const canSearch = canBrowse && rows.length > 0;
+  const canSearch = canBrowse && (!!server || rows.length > 0);
   const showActions = canSearch || toolbar != null || create;
   const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: 0, pageSize: canBrowse ? 20 : 100 }));
   const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
@@ -146,7 +155,19 @@ export function DataTable<Row extends { id: string }>({
     return text ? [{ ...column, text }] : [];
   }), [columnFilters, searchColumns]);
   const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
+  const search = server?.search;
+  useEffect(() => {
+    if (!search) return;
+    const timer = window.setTimeout(() => {
+      const filters = Object.fromEntries(Object.entries(columnFilters).filter(([, value]) => value.trim()));
+      search({ page: pagination.page, size: pagination.pageSize, query, filters,
+        sort: sort[0]?.field, descending: sort[0]?.sort === "desc" });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search, columnFilters, pagination.page, pagination.pageSize, query, sort]);
+
   const visibleRecords = useMemo(() => {
+    if (search) return records;
     if (!activeFilters.length && !searchTerms.length) return records;
     return records.filter(({ source }) => {
       if (!activeFilters.every(({ filterSelect, value, text }) => filterSelect
@@ -156,7 +177,7 @@ export function DataTable<Row extends { id: string }>({
       const cells = searchColumns.map(({ value }) => searchText(value(source)));
       return searchTerms.every((term) => cells.some((cell) => cell.includes(term)));
     });
-  }, [records, activeFilters, searchTerms, searchColumns]);
+  }, [records, activeFilters, searchTerms, searchColumns, search]);
 
   function resetPage() {
     setPagination((current) => current.page === 0 ? current : { ...current, page: 0 });
@@ -169,7 +190,7 @@ export function DataTable<Row extends { id: string }>({
 
   const definitions = columns.map<GridColDef<RecordRow<Row>>>(({ id, label, value, sortValue = value, cell, minWidth, weight, align }, index) => {
     const column: GridColDef<RecordRow<Row>> = {
-      field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: minWidth ?? 92,
+      field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: Math.max(minWidth ?? 92, value ? 62 + Math.min(label.length, 14) * 7 + (sortValue ? 21 : 0) : 0),
       align, headerAlign: align,
       sortable: sortValue !== undefined, filterable: false, disableColumnMenu: true,
       renderHeader: value ? () => {
@@ -222,6 +243,21 @@ export function DataTable<Row extends { id: string }>({
     </div>,
   });
 
+  // Keep the original columns in the grid model for sorting and pagination.
+  const stacked: GridColDef<RecordRow<Row>> = {
+    field: "__record", headerName: title, flex: 1, sortable: false,
+    renderCell: (params) => <div className="compact-record">
+      {definitions.map((column, index) => {
+        const value = column.renderCell?.({ ...params, tabIndex: 0 });
+        if (value == null) return null;
+        return <div key={column.field} role={index === 0 ? "rowheader" : undefined} className={index === 0 ? "compact-title" : "compact-field"}>
+          {index > 0 && column.field !== "actions" && <span className="compact-label">{column.headerName}</span>}
+          {value}
+        </div>;
+      })}
+    </div>,
+  };
+  const sortOptions = definitions.filter((column) => column.sortable);
   const row = panel?.row ?? null;
   const formFields = editableFields(row);
   const showForm = edit && panel && (panel.kind === "edit" || (panel.kind === "create" && formFields.length > 0));
@@ -268,21 +304,61 @@ export function DataTable<Row extends { id: string }>({
           disabled={!canCreate || saving || panel !== null} onClick={begin}><ClubIcon name="plus" />{create.label}</button>}
       </div>}
     </header>}
+    {compact && canSearch && <div className="compact-tools">
+      {sortOptions.length > 0 && <select aria-label="Řazení záznamů"
+        value={sort[0] ? sort[0].field + ":" + sort[0].sort : ""}
+        onChange={(event) => {
+          const [field, direction] = event.target.value.split(":");
+          setSort(field ? [{ field, sort: direction === "asc" ? "asc" : "desc" }] : []);
+          resetPage();
+        }}>
+        <option value="">Výchozí pořadí</option>
+        {sortOptions.flatMap(({ field, headerName }) => [
+          <option key={field + ":asc"} value={field + ":asc"}>{headerName} ↑</option>,
+          <option key={field + ":desc"} value={field + ":desc"}>{headerName} ↓</option>,
+        ])}
+      </select>}
+      <details onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
+        <summary>Filtry{activeFilters.length ? " (" + activeFilters.length + ")" : ""}</summary>
+        <div className="compact-filter-list">
+          {filtersOpen && searchColumns.map(({ id, label, filterSelect }) => <label className="field" key={id}>Filtrovat · {label}
+            {filterSelect ? <select value={columnFilters[id] ?? ""} onChange={(event) => changeColumnFilter(id, event.target.value)}>
+              <option value="">Všechny hodnoty</option>
+              {filterSelect.options.map(({ value, label }) => <option value={value} key={value}>{label}</option>)}
+            </select> : <input type="search" value={columnFilters[id] ?? ""}
+              onChange={(event) => changeColumnFilter(id, event.target.value)} />}
+          </label>)}
+        </div>
+      </details>
+    </div>}
+    {activeFilters.length > 0 && <div className="active-table-filters">
+      {activeFilters.map(({ id, label, filterSelect }) => <button type="button" className="text-button" key={id}
+        onClick={() => changeColumnFilter(id, "")}>
+        {label} · {filterSelect?.options.find((item) => item.value === columnFilters[id])?.label ?? columnFilters[id]}
+        <span className="visually-hidden"> Odebrat filtr</span> ×
+      </button>)}
+    </div>}
     <DataGrid
       aria-label={title}
       apiRef={api}
       rows={visibleRecords}
-      columns={definitions}
+      columns={compact ? [...definitions, stacked] : definitions}
+      columnVisibilityModel={compact ? Object.fromEntries(definitions.map(({ field }) => [field, false])) : {}}
+      sortModel={sort}
+      onSortModelChange={setSort}
+      paginationMode={server ? "server" : "client"}
+      sortingMode={server ? "server" : "client"}
+      rowCount={server?.count}
       autoHeight
       rowHeight={48}
-      columnHeaderHeight={43}
+      columnHeaderHeight={compact ? 0 : 48}
       disableRowSelectionOnClick
       disableColumnMenu
       disableColumnFilter
       disableColumnSelector
       disableDensitySelector
       disableVirtualization
-      hideFooter={records.length <= (canBrowse ? 20 : 100)}
+      hideFooter={(server?.count ?? records.length) <= (canBrowse ? 20 : 100) && pagination.page === 0}
       hideFooterSelectedRowCount
       pageSizeOptions={canBrowse ? [20, 50, 100] : [100]}
       paginationModel={pagination}
@@ -290,7 +366,7 @@ export function DataTable<Row extends { id: string }>({
       getRowHeight={autoRowHeight}
       slots={{ row: LabeledRow }}
       localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText,
-        noRowsLabel: records.length ? "Žádné záznamy neodpovídají hledání a filtrům." : empty }}
+        noRowsLabel: records.length || activeFilters.length || searchTerms.length ? "Žádné záznamy neodpovídají hledání a filtrům." : empty }}
     />
     <Popover open={Boolean(openFilter)} anchorEl={filterTarget?.anchor} onClose={() => setFilterTarget(null)}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
@@ -328,7 +404,7 @@ export function DataTable<Row extends { id: string }>({
           <FormError error={failure?.error} fieldErrors={failure?.fields} />
           <div className="actions">
             <button type="submit" className="button" disabled={saving}>{saving ? "Ukládám…" : panel.kind === "edit" ? "Uložit změny" : edit.addLabel ?? create?.label}</button>
-            <button type="button" className="button button-secondary" disabled={saving} onClick={closePanel}>Zrušit</button>
+            <button type="button" className="button button-secondary" disabled={saving} data-drawer-cancel onClick={closePanel}>Zrušit</button>
           </div>
         </form>
       ) : detail?.render(row, closePanel))}

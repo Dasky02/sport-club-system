@@ -59,7 +59,7 @@ function NewSeasonForm({ options, close }: { options: Options; close: () => void
     <SelectField name="matchFormatId" label="Formát ročníku" required value={formatId} disabled={pending || !competition} error={errors.matchFormatId} onChange={(event) => setFormatId(event.target.value)}><option value="" disabled>Vyberte formát</option>{formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</SelectField>
     {competition && formats.length === 0 && <p className="message">Pro tento sport nejprve vytvořte formát zápasu.</p>}
     {format && <CompetitionConfigurationFields key={format.id} format={format.configuration} disabled={pending} errors={errors} />}
-    <FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending || !format}>{pending ? "Ukládám…" : "Vytvořit soutěžní ročník"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button>
+    <FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending || !format}>{pending ? "Ukládám…" : "Vytvořit soutěžní ročník"}</button><button type="button" className="text-button" disabled={pending} data-drawer-cancel onClick={close}>Zrušit</button>
   </form>;
 }
 function LoadedContent({ initialOptions }: { initialOptions: Options }) {
@@ -90,7 +90,9 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
     }
   }
 
-  const canCreateSeason = data.competitions.length > 0 && data.seasons.some((item) => !item.archived) && data.formats.length > 0;
+  const hasSeason = data.seasons.some((item) => !item.archived);
+  const hasFormat = data.competitions.some((competition) => data.formats.some((format) => format.sportId === competition.sportId));
+  const canCreateSeason = hasSeason && hasFormat;
   const competitionTable = (id: string, rows: Competition[]) => <DataTable title="Soutěže" rows={rows}
     empty="Zatím nejsou založené žádné soutěže." create={{ id, label: "Založit soutěž", disabled: !data.sports.some((item) => item.active) }}
     columns={[
@@ -112,6 +114,12 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
     </SelectField></div>
     <div className="club-stack">
       {competitionTable("nova-soutez", competitions)}
+      {!canCreateSeason && <div className="actions">
+        {!data.sports.some((item) => item.active) && <Link href="/admin/sports#novy-sport">Přidat sport</Link>}
+        {!hasSeason && <Link href="/admin/seasons#nova-sezona">Založit sezónu</Link>}
+        {!hasFormat && data.competitions.length > 0 &&
+          <Link href="/admin/match-formats#novy-format">Přidat formát pro sport soutěže</Link>}
+      </div>}
       <ResourceView {...seasons}>{(rows) => <DataTable title="Soutěžní ročníky" rows={rows}
         empty={canCreateSeason ? "Zatím nejsou založené soutěžní ročníky." : "Pro založení ročníku je potřeba soutěž, otevřená sezóna a formát zápasu."}
         create={{ id: "novy-rocnik", label: "Založit ročník", disabled: !canCreateSeason }}

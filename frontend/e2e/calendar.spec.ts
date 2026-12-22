@@ -110,7 +110,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.getByRole("button", { name: "Uložit dostupnost" }).click();
   await expect(page.getByText("Dostupnost uložena.")).toBeVisible();
   await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
-  await page.getByLabel("Návrh nominace").selectOption("SELECTED");
+  await page.getByLabel("Návrh nominace", { exact: true }).selectOption("SELECTED");
   await saveNomination.click();
   await expect(page.getByText("Návrh nominace uložen.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zveřejnit nominaci" })).toBeVisible();

@@ -8,7 +8,7 @@ import { refreshBadge } from "./useInboxRefresh";
 import { SiteHeader } from "./SiteHeader";
 
 let user: UserResponse | null = completeUser;
-vi.mock("next/navigation", () => ({ usePathname: () => "/calendar" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/calendar" }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ initialized: true, user, context: userContext }) }));
 vi.mock("@/api/events", () => ({ getUnreadCount: vi.fn() }));
 vi.mock("@/api/conversations", () => ({ getUnreadMessages: vi.fn() }));

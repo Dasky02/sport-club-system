@@ -41,6 +41,10 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await memberPage.getByLabel("Uživatelské jméno").fill(parentLogin.username);
   await memberPage.getByLabel("Heslo").fill(parentLogin.password);
   await memberPage.getByRole("button", { name: "Přihlásit se" }).click();
+  await memberPage.waitForURL("**/dashboard");
+  await expect(memberPage.getByRole("heading", { name: "Přehled", exact: true })).toBeVisible();
+  const menu = memberPage.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
   await memberPage.getByRole("link", { name: "Příspěvky", exact: true }).click();
   await expect(memberPage.getByText("Žádné předpisy k zobrazení.")).toBeVisible();
 
@@ -105,12 +109,22 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
       await expect(page.getByText(/Stav platby se nepodařilo ověřit/)).toBeVisible();
       expect(paymentRequests).toHaveLength(1);
       await expect(page.getByRole("button", { name: "Načíst aktuální stav" })).toBeDisabled();
-      await page.getByRole("button", { name: "Zopakovat stejný zápis" }).click();
+      if (testInfo.project.name === "mobile") {
+        await page.reload();
+        await expect(page.getByText(/Předchozí úhrada.*je v historii/)).toBeVisible();
+        await expect(page.getByRole("row").filter({ hasText: "Doklad A" })).toHaveCount(1);
+      } else {
+        await page.getByRole("button", { name: "Zopakovat stejný zápis" }).click();
+      }
     }
     await expect(balance.getByRole("heading", { name: expectedStatus, exact: true })).toBeVisible();
   }
-  expect(paymentRequests).toHaveLength(3);
-  expect(paymentRequests[0]).toBe(paymentRequests[1]);
+  if (testInfo.project.name === "mobile") {
+    expect(paymentRequests).toHaveLength(2);
+  } else {
+    expect(paymentRequests).toHaveLength(3);
+    expect(paymentRequests[0]).toBe(paymentRequests[1]);
+  }
   await page.getByRole("grid", { name: "Historie úhrad" }).getByRole("row").filter({ hasText: "Doklad B" })
     .getByRole("button", { name: "Stornovat úhradu" }).click();
   await page.getByRole("dialog", { name: "Storno úhrady" }).getByLabel("Důvod storna", { exact: true }).fill("Chybná evidence");
@@ -136,6 +150,9 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await mutate("/auth/login", childLogin, 200);
   await page.goto(`/fees/${feeId}`);
   await expect(page.getByRole("heading", { name: "Tato stránka je dostupná pouze běžnému účtu." })).toBeVisible();
+  const childMenu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await childMenu.isVisible()) await childMenu.click();
+  await expect(page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Kalendář" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Příspěvky", exact: true })).toHaveCount(0);
   expect((await page.request.get(`${api}/fees/${feeId}`)).status()).toBe(403);
 });

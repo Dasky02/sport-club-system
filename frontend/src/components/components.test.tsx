@@ -123,6 +123,31 @@ describe("Czech UI integration", () => {
     expect(refreshed.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
   });
 
+  it("na přehledu uloží omluvu jen pro vybrané dítě a oddělí koncept od programu", async () => {
+    mock.onGet("/auth/me").reply(200, user);
+    mock.onGet("/me/context").reply(200, { ...userContext, children: [{ playerId: "a" }, { playerId: "b" }] });
+    const event = { id: "training", type: "TRAINING", status: "PUBLISHED",
+      schedule: { title: "Trénink U15", startsAt: new Date(Date.now() + 86_400_000).toISOString() } };
+    const children = ["a", "b"].map((id) => ({
+      name: "Dítě " + id, playerId: id, canAnswer: true, availability: null, version: "2",
+    }));
+    mock.onGet("/events").reply(200, { totalPages: 1, items: [
+      { ...event, id: "draft", status: "DRAFT", schedule: { ...event.schedule, title: "Koncept" } }, event,
+    ] });
+    mock.onGet("/events/training").reply(200, { event, participants: children });
+    mock.onPut("/events/training/participants/b/availability").reply(200, { ...children[1], availability: "UNAVAILABLE", version: "3" });
+    render(<AuthProvider><Dashboard /></AuthProvider>);
+    const second = within(await screen.findByRole("region", { name: "Dítě b" }));
+    expect(screen.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
+    fireEvent.click(second.getByRole("button", { name: "Odpovědět" }));
+    fireEvent.click(second.getByRole("button", { name: "Nemohu" }));
+    fireEvent.click(second.getByRole("button", { name: "Uložit odpověď" }));
+    await waitFor(() => expect(second.getByRole("status")).toHaveTextContent("Nemohu"));
+    expect(within(screen.getByRole("region", { name: "Dítě a" })).getByRole("status")).toHaveTextContent("Bez odpovědi");
+    expect(mock.history.put).toHaveLength(1);
+    expect(JSON.parse(mock.history.put[0].data as string)).toMatchObject({ version: "2", availability: "UNAVAILABLE" });
+  });
+
   it("obnoví seznam tréninků i odpovědi a zachová vybraný trénink", async () => {
     mock.onGet("/auth/me").reply(200, { ...user, role: "ADMIN" });
     render(<AuthProvider><Dashboard /></AuthProvider>);
@@ -177,6 +202,7 @@ describe("Czech UI integration", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
     fireEvent.click(button);
     await screen.findByRole("heading", { name: "Pro přístup se přihlaste." });
+    expect(replace).toHaveBeenLastCalledWith("/login");
     expect(mock.history.post.map(({ url }) => url)).toEqual(["/auth/logout", "/auth/logout"]);
     expect(screen.queryByRole("heading", { name: `${person.firstName} ${person.lastName}` })).not.toBeInTheDocument();
   });

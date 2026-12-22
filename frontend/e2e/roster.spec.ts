@@ -116,6 +116,7 @@ test("jediný správce, dva sporty, offline hráči a zachovaná historie člens
   await saveEditor.click();
   await expect(errorPopup.getByRole("alert")).toBeVisible();
   await editor.getByRole("button", { name: "Zrušit", exact: true }).click();
+  await page.getByRole("button", { name: "Zahodit změny" }).click();
   await expect(errorPopup).toBeHidden();
 
   await expect(editor).toBeHidden();

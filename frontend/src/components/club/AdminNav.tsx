@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { Capability } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
 
@@ -28,10 +28,23 @@ export function AdminNav() {
   const { context } = useAuth();
   const pathname = usePathname();
   const sections = adminSections.filter(({ capability }) => context?.capabilities.includes(capability));
-  if (!sections.length) return null;
+  const router = useRouter();
+  if (!sections.length || pathname === "/admin") return null;
+
 
   return (
     <nav className="club-admin-nav" aria-label="Sekce administrace">
+      <label className="admin-section-picker">
+        <span className="visually-hidden">Sekce administrace</span>
+        <select value="" onChange={(event) => router.push(event.target.value)}>
+          <option value="" disabled>Přejít do jiné sekce…</option>
+          <option value="/admin">Přehled administrace</option>
+          {adminGroups.map(({ title, paths }) => <optgroup key={title} label={title}>
+            {sections.filter(({ href }) => paths.includes(href)).map(({ href, name }) =>
+              <option key={href} value={href}>{name}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
       <ul>
         {sections.map(({ href, name }) => <li key={href}>
           <Link href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>

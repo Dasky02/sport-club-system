@@ -71,7 +71,7 @@ function NewPlayer({ persons, usedPersonIds, onSaved, close }: { persons: Person
   return <form className="club-form" aria-label="Nový hráč" onSubmit={submit} aria-busy={pending}>
     <SelectField name="mode" label="Založení hráče" value={mode} disabled={pending} onChange={(event) => { setMode(event.target.value); setError(null); setErrors({}); }}><option value="new">Nová osoba a hráč společně</option><option value="existing">Již evidovaná osoba</option></SelectField>
     {mode === "new" ? <PersonFields requiredBirthDate disabled={pending} errors={errors} /> : <SelectField name="personId" label="Evidovaná osoba" defaultValue="" required disabled={pending} error={errors.personId} hint="Osoba musí mít datum narození a nesmí již mít hráčský profil. Chybějící datum doplňte níže v přehledu osob."><option value="">Vyberte osobu</option>{persons.map((person) => <option key={person.id} value={person.id} disabled={!person.birthDate || usedPersonIds.has(person.id)}>{person.firstName} {person.lastName}{usedPersonIds.has(person.id) ? " · již hráč" : !person.birthDate ? " · chybí datum narození" : ` · ${person.birthDate}`}</option>)}</SelectField>}
-    <FormError error={error} fieldErrors={errors} /><div className="actions"><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit hráče"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></div>
+    <FormError error={error} fieldErrors={errors} /><div className="actions"><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit hráče"}</button><button type="button" className="text-button" disabled={pending} data-drawer-cancel onClick={close}>Zrušit</button></div>
   </form>;
 }
 

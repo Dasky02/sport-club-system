@@ -24,7 +24,7 @@ function NewPerson({ saved, close }: { saved: (person: PersonResponse) => void; 
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["firstName", "lastName", "birthDate", "email", "phone"])); }
     finally { setPending(false); }
   };
-  return <form className="detail-card club-form" aria-label="Nová osoba pro účet" onSubmit={submit} aria-busy={pending}><PersonFields disabled={pending} errors={errors} /><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit osobu"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></form>;
+  return <form className="detail-card club-form" aria-label="Nová osoba pro účet" onSubmit={submit} aria-busy={pending}><PersonFields disabled={pending} errors={errors} /><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit osobu"}</button><button type="button" className="text-button" disabled={pending} data-drawer-cancel onClick={close}>Zrušit</button></form>;
 }
 
 function NewAccount({ persons, saved, close }: { persons: PersonResponse[]; saved: (account: AdminAccount) => void; close: () => void }) {
@@ -39,7 +39,7 @@ function NewAccount({ persons, saved, close }: { persons: PersonResponse[]; save
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["personId", "username", "password", "accountType"])); }
     finally { const input = form.elements.namedItem("password"); if (input instanceof HTMLInputElement) input.value = ""; setPending(false); }
   };
-  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending} error={errors.personId}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={errors.password} hint={`${passwordLengthHint} Heslo předejte soukromě oprávněné osobě nebo ověřenému rodiči.`} /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending} error={errors.accountType} hint="Dětský účet vzniká zakázaný. Aktivujte jej po vytvoření hráčského profilu a schválení aktivního rodiče."><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button><button type="button" className="text-button" disabled={pending} onClick={close}>Zrušit</button></form>;
+  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending} error={errors.personId}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={errors.password} hint={`${passwordLengthHint} Heslo předejte soukromě oprávněné osobě nebo ověřenému rodiči.`} /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending} error={errors.accountType} hint="Dětský účet vzniká zakázaný. Aktivujte jej po vytvoření hráčského profilu a schválení aktivního rodiče."><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button><button type="button" className="text-button" disabled={pending} data-drawer-cancel onClick={close}>Zrušit</button></form>;
 }
 
 function AccountEditor({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: (account: AdminAccount) => void }) {
@@ -145,7 +145,7 @@ function AccountsContent() {
         columns={[
           { id: "username", label: "Uživatelské jméno", value: (account) => account.username },
           { id: "person", label: "Osoba", value: (account) => account.firstName && account.lastName ? `${account.firstName} ${account.lastName}` : "Čeká na propojení" },
-          { id: "role", label: "Role", value: (account) => account.role },
+          { id: "role", label: "Role", value: (account) => account.role === "ADMIN" ? "Správce" : "Člen" },
           { id: "type", label: "Typ", value: (account) => account.accountType === "CHILD" ? "Dětský" : "Běžný" },
           { id: "state", label: "Stav", value: (account) => accessStatus(account.enabled),
             cell: (account) => <span className={account.enabled ? "pill" : "pill pill-inactive"}>{accessStatus(account.enabled)}</span> },
@@ -155,7 +155,7 @@ function AccountsContent() {
             if (account.personLinkRequestState === "DECLINED") return "Zamítnutá";
             return "—";
           } },
-          { id: "createdAt", label: "Založeno", value: (account) => createdDate.format(new Date(account.createdAt)), sortValue: (account) => account.createdAt },
+          { id: "createdAt", label: "Založeno", minWidth: 120, value: (account) => createdDate.format(new Date(account.createdAt)), sortValue: (account) => account.createdAt },
         ]}
         detail={{ panelTitle: (account) => account ? `Přístupový účet · ${account.username}` : "Nový přístupový účet",
           canOpen: (_account, field) => field === "username", render: (account, close) => account ?

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, type EventDetails, type Participant } from "@/api/events";
+import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, saveNomination, type EventDetails, type Participant } from "@/api/events";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { EventDetail } from "./EventDetail";
 import { EventForm } from "./EventForm";
@@ -12,7 +12,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
 afterEach(() => { auth.user = { id: "admin", role: "ADMIN" }; });
 vi.mock("@/api/events", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/api/events")>(),
-  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(),
+  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(), saveNomination: vi.fn(),
 }));
 
 it("při zveřejnění odešle tým vybraný pro hráče se dvěma členstvími", async () => {
@@ -71,10 +71,30 @@ it.each([
     expect(screen.queryByRole("region", { name: title })).not.toBeInTheDocument();
     return;
   }
+  if (!started) {
+    fireEvent.click(screen.getByRole("button", { name: "Připravit nominaci" }));
+    const editor = within(await screen.findByRole("dialog", { name: "Nominace týmu" }));
+    const choices = editor.getAllByRole("combobox");
+    expect(choices).toHaveLength(2);
+    fireEvent.change(choices[0], { target: { value: "SELECTED" } });
+    fireEvent.change(choices[1], { target: { value: "RESERVE" } });
+    fireEvent.click(editor.getByRole("button", { name: "Uložit návrh (2)" }));
+    await waitFor(() => expect(saveNomination).toHaveBeenCalledWith("training", "0", [
+      { playerId: member.playerId, version: member.version, nomination: "SELECTED" },
+      { playerId: "two", version: member.version, nomination: "RESERVE" },
+    ]));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
   const region = screen.getByRole("region", { name: title });
   expect(region).toBeVisible();
   expect(within(region).getByText(bucket).parentElement).toHaveTextContent(`${bucket}1`);
   expect(within(region).getByText(missing).parentElement).toHaveTextContent(`${missing}1`);
+  if (started) {
+    vi.mocked(saveAttendance).mockResolvedValue({ ...member, playerId: "two", name: "Hráč B", attendance: "LATE" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Docházka · Hráč B" }), { target: { value: "LATE" } });
+    await waitFor(() => expect(saveAttendance).toHaveBeenCalledWith("training", "two",
+      { version: "0", attendance: "LATE", played: null, attendanceComment: "" }));
+  }
 });
 
 it("změní stranu konceptu a u soutěže ponechá odvození formátu serveru", async () => {

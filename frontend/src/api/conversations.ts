@@ -34,7 +34,10 @@ export const getTeamCandidates = (teamId: string, page: number) =>
 export const getConversationCandidates = (id: string, page: number) =>
   get<PageResponse<Candidate>>(`${path(id)}/candidates`, page);
 export const getConversation = (id: string) => get<ConversationDetail>(path(id));
-export const getMessages = (id: string, page: number) => get<PageResponse<ConversationMessage>>(`${path(id)}/messages`, page);
+export async function getMessages(id: string, cursor: { before?: string; after?: string } = {}) {
+  const response = await apiClient.get<PageResponse<ConversationMessage>>(`${path(id)}/messages`, { params: cursor });
+  return response.data;
+}
 export const createConversation = (body: CreateConversation) =>
   mutateWithCsrf<ConversationDetail, CreateConversation>("POST", root, body);
 export const sendMessage = (id: string, message: { id: string; body: string }) =>

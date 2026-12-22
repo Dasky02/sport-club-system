@@ -14,7 +14,7 @@ import { PersonProfile } from "../PersonProfile";
 import { Dashboard } from "../Dashboard";
 import { SiteHeader } from "../SiteHeader";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin/accounts" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/admin/accounts" }));
 let mock: MockAdapter; let identity: UserResponse; let context: AccountContext;
 const empty = { items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 };
 const pageOf = <T,>(items: T[]) => ({ ...empty, items, totalElements: String(items.length), totalPages: items.length ? 1 : 0 });

@@ -12,7 +12,7 @@ import { SportsManager } from "./SportsManager";
 import { SaveNoticeProvider } from "./SaveNotice";
 import { SiteHeader } from "./SiteHeader";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/dashboard" }));
 
 let mock: MockAdapter;
 let identity: UserResponse;

@@ -139,3 +139,16 @@
   .threadHeader .iconButton { width: 38px; min-height: 40px; }
   .threadTitle :is(h1, p) { white-space: normal; }
 }
+
+.jump {
+  align-self: center;
+  flex: none;
+  padding: .5rem 1rem;
+  border: 0;
+  background: var(--green-dark);
+  color: white;
+  border-radius: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.jump:hover { background: var(--green); }

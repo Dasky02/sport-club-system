@@ -253,7 +253,7 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
           </SelectField>
         </>}
         <div className="actions"><button className="button">{editor.key === undefined ? "Přidat" : "Potvrdit úpravu"}</button>
-          <button className="button button-secondary" type="button" onClick={close}>Zrušit</button></div>
+          <button className="button button-secondary" type="button" data-drawer-cancel onClick={close}>Zrušit</button></div>
       </form>}
     </RecordDrawer>
   </fieldset>;
