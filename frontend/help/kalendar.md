@@ -10,7 +10,11 @@ section: Sport a účast
 
 1. Otevřete [Kalendář](/calendar). Šipkami přejděte na jiný měsíc nebo zvolte **Tento měsíc**.
 2. Pokud je na výběr více týmů, zúžte přehled polem **Tým**. Volba **Typ akce** vybere tréninky, zápasy nebo klubové akce. Tlačítko **Zrušit filtry** obnoví zobrazení všech dostupných typů a týmů v daném měsíci.
-3. Klikněte na název akce. V detailu najdete místo, čas, stav a dostupné záznamy účastníků. Odkaz **← Kalendář** vrátí původní měsíc, filtry i stránku seznamu.
+3. Klikněte na název akce. V detailu najdete místo, čas, stav a dostupné záznamy účastníků. Odkaz **← Kalendář** vrátí původní měsíc a filtry. V kalendáři jsou vidět akce za celý vybraný měsíc.
+
+## Odpovědět z přehledu
+
+U nejbližší zveřejněné akce zvolte **Odpovědět** u příslušného jména. Zvolte dostupnost, případně doplňte poznámku a stiskněte **Uložit odpověď**. Každé dítě má vlastní odpověď.
 
 ## Rozlišit stav akce
 

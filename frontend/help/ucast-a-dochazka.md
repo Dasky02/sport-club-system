@@ -8,9 +8,10 @@ section: Sport a účast
 
 ## Připravit a zveřejnit nominaci
 
-1. V detailu zveřejněné akce otevřete příslušného hráče v tabulce **Účastníci**.
-2. V části **Nominace** vyberte nominovaného, náhradníka nebo nenominovaného a zvolte **Uložit návrh nominace**.
-3. Zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované údaje. Do té doby mají přístup k poslední zveřejněné hodnotě.
+1. V tabulce **Účastníci** změňte hodnotu přímo ve sloupci **Nominace**. Návrh se uloží ihned.
+2. Pod výběrem zkontrolujte rozdíl oproti zveřejněnému stavu. Kliknutím na jméno otevřete všechny možnosti hráče.
+3. Pro více hráčů otevřete **Připravit nominaci**, nastavte stav u jednotlivých jmen a uložte návrh.
+4. Zvolte **Zveřejnit nominaci**, zkontrolujte seznam a potvrďte **Zveřejnit změny**. Hráči a rodiče uvidí publikované údaje. Do té doby mají přístup k poslední zveřejněné hodnotě.
 
 ## Přidat, vyřadit nebo obnovit účast
 
@@ -19,6 +20,10 @@ section: Sport a účast
 - Správce může obnovit vyřazenou účast před začátkem zveřejněné akce, pokud hráč stále splňuje podmínky členství. Když změnu členství blokuje budoucí účast, vyřešte nejdřív dotčenou akci.
 
 ## Zapsat docházku a nastoupení
+
+Po začátku změňte stav přímo v řádku hráče. U zápasu vyberte **Start v zápase**. Volba **Na lavičce** znamená přítomnost bez nastoupení. Pro poznámku nebo opravu s důvodem otevřete jméno hráče.
+
+![V detailu tréninku zkontrolujte nad tabulkou počet hráčů bez záznamu.](/preview-attendance.png)
 
 Po začátku akce otevřete **Docházka** u hráče a vyberte **Přítomen**, **Nepřítomen**, **Omluven** nebo **Pozdní příchod**. U zápasu zaznamenejte také **Nastoupil(a)**. Můžete přidat poznámku. Zvolte **Uložit docházku**. Změna se projeví v řádku a u tréninku i v jeho souhrnu.
 

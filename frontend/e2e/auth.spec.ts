@@ -27,7 +27,7 @@ test("reálné API, registrace, login, session refresh a logout", async ({ page 
   const password = "E2e-test-password-2026";
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Klubový portál" })).toBeVisible();
-  await expect(page.locator(".welcome-photo img")).toHaveJSProperty("complete", true);
+  await expect(page.locator('.welcome-photo img[aria-hidden="false"]')).toHaveJSProperty("complete", true);
   expect(await (await page.request.get(apiUrl + "/info/version")).json()).toMatchObject({ version: appVersion });
   await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
   await page.goto("/dashboard");
@@ -70,6 +70,8 @@ test("reálné API, registrace, login, session refresh a logout", async ({ page 
   const pendingHelp = contents.getByRole("link", { name: /Dokončení profilu/ });
   await expect(pendingHelp).toHaveAttribute("href", "/help/profil");
   await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/help");
   await expect(contents.getByRole("link", { name: "Registrace a přihlášení" })).toHaveAttribute("href", "/help/prihlaseni");
   await expect(pendingHelp).toHaveCount(0);
   await page.goto("/dashboard");
@@ -97,4 +99,30 @@ test("výpadek API má odlišný stav od nepřihlášené session", async ({ pag
   await page.unroute(apiUrl + "/**");
   await page.getByRole("button", { name: "Zkusit znovu" }).click();
   await expect(page.getByRole("heading", { name: "Pro přístup se přihlaste." })).toBeVisible();
+});
+
+test("galerie respektuje omezení pohybu a dovoluje ruční výběr", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const gallery = page.locator(".welcome");
+  await expect(gallery.getByRole("button", { name: "Spustit střídání fotek" })).toBeVisible();
+  await gallery.getByRole("button", { name: "Basketbalový míč v hale" }).click();
+  await expect(gallery.getByRole("img", { name: "Basketbalový míč v hale" })).toBeVisible();
+  await expect(gallery.getByRole("button", { name: "Spustit střídání fotek" })).toBeVisible();
+});
+
+test("funkce portálu lze přepnout a zvětšit bez přihlášení", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Prozkoumat funkce" }).click();
+  const tour = page.locator("#funkce");
+  const select = tour.getByRole("combobox");
+  if (await select.isVisible()) await select.selectOption({ label: "Docházka" });
+  else await tour.getByRole("button", { name: "Docházka", exact: true }).click();
+  await tour.getByRole("button", { name: "Zvětšit ukázku: Docházka" }).click();
+  const dialog = tour.getByRole("dialog");
+  const image = dialog.getByRole("img");
+  await expect(image).toHaveAttribute("src", "/tour/attendance.webp");
+  await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

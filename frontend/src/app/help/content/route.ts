@@ -26,8 +26,8 @@ function markdownChapter(source: string): Omit<Chapter, "id"> {
 }
 
 export async function GET() {
-  const directory = process.env.HELP_DIR || join(process.cwd(), "help");
-  const files = await readdir(directory, { withFileTypes: true }).catch(() => []);
+  const directory = process.env.HELP_DIR || join(/* turbopackIgnore: true */ process.cwd(), "help");
+  const files = await readdir(/* turbopackIgnore: true */ directory, { withFileTypes: true }).catch(() => []);
   const chapters = new Map<string, Chapter>();
   for (const file of files) {
     const name = file.name.match(/^([a-z][a-z0-9-]*)\.(md|json)$/);
@@ -35,7 +35,7 @@ export async function GET() {
     const [, id, extension] = name;
     if (extension === "json" && chapters.has(id)) continue;
     try {
-      const source = await readFile(join(directory, file.name), "utf8");
+      const source = await readFile(/* turbopackIgnore: true */ join(directory, file.name), "utf8");
       const { title, order, audience, steps, faq, markdown, section }: Omit<Chapter, "id"> = extension === "md"
         ? markdownChapter(source) : JSON.parse(source);
       if (!text(title) || !Number.isSafeInteger(order) || !Array.isArray(audience) || !audience.length

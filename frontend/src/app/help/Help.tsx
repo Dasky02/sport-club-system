@@ -1,13 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getAccountContext, getClubSetupStatus } from "@/api/club";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
 import { groups, type Chapter } from "./chapters";
 
-// Render plain text, emphasis and local links only. No raw HTML or remote URLs.
+// Render text, local links and bundled example screenshots only. No raw HTML or remote URLs.
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(\/[a-z0-9/#-]*\))/gi).map((part, i) => {
     if (i % 2 === 0) return part;
@@ -22,6 +23,15 @@ function MarkdownArticle({ source }: { source: string }) {
   return source.split(/\n\s*\n/).map((block, index) => {
     const lines = block.trim().split("\n");
     const first = lines[0];
+    const example = block.trim().match(/^!\[([^\]\n]+)\]\(\/preview-(reply|fees|attendance)\.png\)$/);
+    if (example) {
+      const [, caption, kind] = example;
+      return <figure className="help-example" key={index}>
+        <Image src={`/preview-${kind}.png`} width={796} height={kind === "reply" ? 390 : kind === "fees" ? 348 : 482}
+          sizes="(max-width: 600px) 90vw, 398px" alt={caption} />
+        <figcaption>{caption}</figcaption>
+      </figure>;
+    }
     if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index}>{inline(first.slice(3))}</h2>;
     if (lines.length === 1 && first.startsWith("### ")) return <h3 key={index}>{inline(first.slice(4))}</h3>;
     const marker = /^\d+\.\s+/.test(first) ? /^\d+\.\s+/ : /^-\s+/;
@@ -40,14 +50,24 @@ async function loadChapters(): Promise<Chapter[]> {
 }
 
 function HelpContents({ chapters, topic }: { chapters: Chapter[]; topic?: string }) {
+  const [query, setQuery] = useState("");
+  const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const terms = normalize(query).trim().split(/\s+/);
   const bySection = new Map<string, Chapter[]>();
   for (const chapter of chapters) {
+    const index = normalize([chapter.title, chapter.section, chapter.markdown, ...chapter.steps,
+      ...(chapter.faq ?? []).flatMap(({ question, answer }) => [question, answer])].join(" "));
+    if (!terms.every((term) => index.includes(term))) continue;
     const section = chapter.section ?? "Další návody";
     const entries = bySection.get(section);
     if (entries) entries.push(chapter);
     else bySection.set(section, [chapter]);
   }
   return <nav className="help-contents" aria-label="Obsah nápovědy">
+    <label className="field help-search">Hledat v nápovědě
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+    </label>
+    {!bySection.size && <p role="status">Žádný návod neodpovídá hledání.</p>}
     {[...bySection].map(([section, entries]) => <div key={section} className="help-section">
       {topic ? <p>{section}</p> : <h2>{section}</h2>}
       <ul>{entries.map(({ id, title }) => <li key={id}>

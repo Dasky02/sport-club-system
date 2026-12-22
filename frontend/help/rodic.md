@@ -16,7 +16,13 @@ section: Sport a účast
 
 V [Kalendáři](/calendar) otevřete akci a ve správném řádku dítěte vyplňte **Dostupnost** do uzávěrky. Po zveřejnění uvidíte nominaci. Po zápisu trenérem uvidíte evidovanou docházku. Změny termínu, zrušení a nominaci hledejte v [Oznámeních](/notifications).
 
+Na [Přehledu](/dashboard) můžete u nadcházející akce zvolit **Odpovědět** přímo u jména dítěte.
+
+![Každé dítě má vlastní tlačítko Odpovědět. Nad jmény je čas uzávěrky.](/preview-reply.png)
+
 ## Zkontrolovat příspěvky
+
+V [Příspěvcích](/fees) vyberte jméno dítěte nad tabulkou.
 
 V profilu dítěte zvolte **Příspěvky dítěte**. Z přehledu otevřete konkrétní předpis a zkontrolujte jeho splatnost, stav a zůstatek. Odkaz **Zpět na příspěvky dítěte** vás vrátí ke stejnému dítěti. Podrobněji viz [Příspěvky a stav úhrad](/help/prispevky).
 

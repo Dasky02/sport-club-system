@@ -8,7 +8,9 @@ section: Zprávy a příspěvky
 
 ## Najít předpis a splatnost
 
-V nabídce otevřete [Příspěvky](/fees). Uvidíte vlastní předpisy a součty po měnách. Sloupec **Zůstatek** ukazuje, kolik ještě zbývá uhradit. Pro dítě otevřete [Moje děti](/my-children), vyberte jeho profil a zvolte **Příspěvky dítěte**.
+V nabídce otevřete [Příspěvky](/fees). Uvidíte vlastní předpisy a součty po měnách. Sloupec **Zůstatek** ukazuje, kolik ještě zbývá uhradit. Pro dítě vyberte jeho jméno nad tabulkou. Odkaz **Moje příspěvky** vás vrátí na vlastní předpisy. Správce vidí nejprve **Celý klub**.
+
+![V horním souhrnu ukazuje zelené pole zbývající částku za vybraný přehled.](/preview-fees.png)
 
 ## Rozlišit stavy a najít úhrady
 

@@ -8,7 +8,7 @@ section: Zprávy a příspěvky
 
 ## Vyhledat a přečíst konverzaci
 
-V [Zprávách](/messages) hledejte podle názvu konverzace, týmu nebo sezóny. Otevřením konverzace se označí načtené zprávy ostatních. Volba **Načíst starší zprávy** zachová místo, kde čtete. V záhlaví lze použít **Obnovit zprávy**.
+V [Zprávách](/messages) hledejte podle názvu konverzace, týmu nebo sezóny. Zprávy ostatních se označí jako přečtené, jakmile se zobrazí ve viditelné části otevřené konverzace. Volba **Načíst starší zprávy** zachová místo, kde čtete. V záhlaví lze použít **Obnovit zprávy**.
 
 ## Poslat zprávu
 

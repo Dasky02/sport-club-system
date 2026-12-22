@@ -4,15 +4,17 @@
 
 ## Orientace v portálu
 
-Po přihlášení otevřete **Přehled**. S dokončeným profilem se odtud dostanete přímo k nejbližší akci. Další termíny, oznámení a přehled odpovědí na trénink najdete na stejné stránce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
+Po přihlášení otevřete **Přehled**. S dokončeným profilem se odtud dostanete přímo k nejbližší akci. Pokud můžete za sebe nebo za dítě odpovědět, zvolte u jména **Odpovědět** a poté **Uložit odpověď**. Koncepty najdete zvlášť mezi rozpracovanými akcemi. Další termíny, oznámení a přehled odpovědí na trénink najdete na stejné stránce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
 **Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. V **Administraci** přepínejte správní sekce v horní liště. Přehled, kalendář i schránky jsou dál v hlavním menu.
 
 Při zapomenutém hesle zvolte na přihlašovací stránce **Zapomněli jste heslo?**. Stránka otevře postup obnovy přes správce klubu.
 
-Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Rozpracované údaje se při zavření bez uložení zahodí.
+Boční panel zavřete kliknutím mimo panel, klávesou **Esc** nebo křížkem. Po změně pole v panelu záznamu vyberte **Pokračovat v úpravách** nebo **Zahodit změny**.
 
-V nabídce účtu otevřete **Nápověda**. Rozcestník seskupuje návody podle oblastí portálu a zobrazuje témata dostupná vašemu účtu. Otevřete konkrétní postup, například **Dostupnost, nominace a docházka** nebo **Vystavení příspěvku, úhrady a storna**. Pokud současně spravujete klub a trénujete, uvidíte postupy pro obě činnosti. Host uvidí přihlášení a účet bez profilu návod k jeho doplnění.
+Na telefonu přepnete správní sekci přes **Přejít do jiné sekce…**. Údaje z tabulek se skládají pod sebe. Nad seznamem najdete řazení a **Filtry**. Aktivní filtr odeberete křížkem u jeho názvu.
+
+V nabídce účtu otevřete **Nápověda**. Do **Hledat v nápovědě** zadejte výraz i bez diakritiky. Rozcestník seskupuje návody podle oblastí portálu a zobrazuje témata dostupná vašemu účtu. Otevřete konkrétní postup, například **Dostupnost, nominace a docházka** nebo **Vystavení příspěvku, úhrady a storna**. Pokud současně spravujete klub a trénujete, uvidíte postupy pro obě činnosti. Host uvidí přihlášení a účet bez profilu návod k jeho doplnění.
 
 **Přehled** zobrazuje tři nejnovější oznámení. Zelená tečka označuje nepřečtené oznámení. Volba **Všechna** otevře celou schránku. V nabídce ukazují čísla u **Zpráv** a **Oznámení** počty nepřečtených položek zvlášť. Nulový počet se nezobrazuje. V aktivní záložce se počty obnovují přibližně po 12 sekundách. Po 45 sekundách nečinnosti se kontrola pozastaví do dalšího kliknutí, posunu, stisku klávesy nebo návratu do záložky.
 
@@ -164,7 +166,7 @@ V části **Přehled → Účast na tréninku** vyberte zveřejněný trénink v
 
 1. Založte sport a klubový tým. V **Týmy a členství** zařaďte tým do otevřené sezóny. Poté použijte **Naplánovat akci pro tým** nebo otevřete **Kalendář → Vytvořit akci**. U zápasu potřebujete dva týmy stejného sportu a formát. Pro soutěžní zápas vyberte ročník, ve kterém jsou přihlášené obě strany.
 2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Před zveřejněním můžete v **Upravit údaje akce** změnit i domácí či hostující tým, soutěžní ročník a formát. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
-3. V tabulce **Účastníci** otevřete jméno hráče nebo jeho nominaci a uložte návrh. Poté zvolte **Zveřejnit nominaci**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení.
+3. V tabulce **Účastníci** otevřete jméno hráče nebo jeho nominaci a uložte návrh. Pro více hráčů použijte **Připravit nominaci** a uložte celý návrh. Poté zvolte **Zveřejnit nominaci**, zkontrolujte přehled a potvrďte **Zveřejnit změny**. Hráči a rodiče uvidí publikované hodnoty a dotčeným příjemcům přijde oznámení.
 4. Od začátku akce otevřete buňku **Docházka** u hráče a vyplňte údaje. Po uložení se aktualizuje řádek a souhrn. Pokud někdo stejný záznam upraví během vaší práce, porovnejte zobrazený uložený stav s formulářem. Zvolte **Použít uložené údaje** nebo **Ponechat moje úpravy**. Ponechané úpravy uložte samostatným potvrzením. U zápasu lze zvlášť evidovat nastoupení. Po konci lze akci označit za dokončenou. Její pozdější opravu zapisuje administrátor s důvodem.
 5. Budoucí účast může správce nebo příslušný trenér vyřadit s důvodem. Dalšího hráče s odpovídajícím členstvím přidáte přes **Přidat účastníka**. U zápasu to lze i po začátku, dokud není potvrzený výsledek. Obnovení vyřazené účasti vyžaduje administrátora a platné členství. Pokud změna členství koliduje s budoucí akcí, nejprve vyřešte účast na této akci.
 
@@ -201,6 +203,8 @@ Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu,
 
 ## Členské příspěvky
 
+Filtrem **Po splatnosti** vyberete neuhrazené a částečně uhrazené předpisy po termínu. Součty nahoře zahrnují všechny předpisy. Při zápisu nové úhrady zkontrolujte náhled zůstatku. Po výpadku ověřte historii. Při obnovení stejné karty si prohlížeč pamatuje číslo rozpracované operace do jejího vyřešení nebo odhlášení.
+
 1. Jako správce otevřete **Administrace → Členské příspěvky → Nový předpis**. V bočním panelu vyberte osobu a sezónu, zadejte název, splatnost, částku a měnu. Předpis lze vystavit i osobě bez účtu. V tabulce **Předpisy** můžete vyhledávat a řadit. Název, splatnost a částku změníte volbou **Upravit** u řádku.
 2. Po přijetí platby otevřete příspěvek. V části **Nová úhrada** zadejte částku nebo použijte **Doplnit zůstatek**. Zkontrolujte datum přijetí, případně přidejte referenci dokladu a zvolte **Zapsat úhradu**. Zůstatek se přepočítá z platných úhrad. Platbu lze doplnit i v archivované sezóně. Po první úhradě zůstávají osoba, sezóna a měna pevné.
 3. V tabulce **Historie úhrad** zvolte u chybného zápisu **Stornovat úhradu**, zadejte důvod a případně vytvořte správný záznam. Stornovaná úhrada zůstane v historii. Předpis lze zrušit po stornu všech aktivních úhrad.
@@ -235,3 +239,17 @@ V2 zachovává UUID, BCrypt a časy, převádí staré COACH/PLAYER/PARENT na US
 | Hráč nemá účet ani rodiče | Sportovní evidenci vede ADMIN; povolenou soupisku čte přiřazený trenér. Nevytvářet fiktivní účty nebo doručení. |
 
 Technické problémy zapisujte do issue nového repozitáře s reprodukcí, verzí API a chybou. Nevkládejte hesla, `.env`, cookies, osobní údaje dětí ani dumpy. Provozní kontakty a produkční URL se doplní po skutečném nasazení podle [postupu](deployment.md).
+
+## Práce s větší evidencí
+
+V Příspěvcích lze kombinovat hledání, stav a další sloupce i přes více stran. Součty nahoře zahrnují všechny dostupné předpisy v dané měně. Filtr mění seznam a počet výsledků. Zprávy se označují jako přečtené při zobrazení v otevřené konverzaci. Starší historii načtěte nad seznamem zpráv.
+
+Pro školení použijte [oddělený ukázkový klub](demo.md). Na úvodní stránce zvolte **Prozkoumat funkce**. V seznamu vyberte oblast portálu, například docházku. Kliknutím na snímek nebo na **Zvětšit** otevřete detail. Zavřete ho křížkem nebo klávesou Escape. Snímky pocházejí z ukázkového klubu se smyšlenými údaji.
+
+## Rychlé změny v tabulce účastníků
+
+Výběr hodnoty v řádku uloží změnu ihned. Kliknutím na jméno otevřete podrobnosti a poznámku. Návrhy nominací se hráčům zobrazí až po zveřejnění. U zápasu po začátku vyberte start v zápase, u tréninku stav docházky. Opravy s povinným důvodem zůstávají v detailu.
+
+V Příspěvcích přepínejte mezi vlastními předpisy a jmény dětí. Správci se otevře celý klub. Po odhlášení z nabídky účtu se otevře přihlášení bez návratové adresy.
+
+Kapitoly v `frontend/help` se načítají za běhu. Samostatný odstavec Markdown může obsahovat `![Popis ukázky](/preview-reply.png)`. Přibalené ukázky jsou `preview-reply.png`, `preview-attendance.png` a `preview-fees.png`. Nové obrázky vyžadují doplnění seznamu v Help.tsx a sestavení frontendu.
