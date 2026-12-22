@@ -42,28 +42,30 @@ export function NominationEditor({ event, participants, reload, busy }: {
   return <>
     <button className="button button-secondary" disabled={busy} onClick={() => setOpen(true)}>Připravit nominaci</button>
     <RecordDrawer title="Nominace týmu" open={open} onClose={close}>
-      <form className="club-form" aria-busy={saving} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <form className="club-form nomination-form" aria-busy={saving} onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="nomination-summary">
-          <strong>{count("SELECTED")} nominovaných · {count("RESERVE")} náhradníků</strong>
+          <strong aria-live="polite">Nominovaní: {count("SELECTED")} · Náhradníci: {count("RESERVE")}</strong>
           <p>Hráči uvidí změny až po zveřejnění.</p>
         </div>
-        {players.map((player) => <label className="field nomination-choice" key={player.playerId}>
-          <span>{player.name}<small className="cell-meta">
-            {player.availability ? availabilityLabels[player.availability] : "Bez odpovědi"}
-            {changes[player.playerId] && changes[player.playerId].version !== player.version && " · Údaje se změnily"}
-          </small></span>
-          <select disabled={saving} value={changes[player.playerId]?.nomination ?? player.nomination ?? ""}
-            onChange={(e) => {
-              const nomination = e.target.value as Nomination | "";
-              const next = { ...changes };
-              if (!nomination || nomination === player.nomination) delete next[player.playerId];
-              else next[player.playerId] = { playerId: player.playerId, version: player.version, nomination };
-              setChanges(next);
-            }}>
-            {!player.nomination && <option value="">Bez návrhu</option>}
-            {Object.entries(nominationLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-          </select>
-        </label>)}
+        <div className="nomination-list">
+          {players.map((player) => <label className="field nomination-choice" key={player.playerId} data-changed={!!changes[player.playerId] || undefined}>
+            <span>{player.name}<small className="cell-meta">
+              {player.availability ? availabilityLabels[player.availability] : "Bez odpovědi"}
+              {changes[player.playerId] && changes[player.playerId].version !== player.version && " · Údaje se změnily"}
+            </small></span>
+            <select disabled={saving} value={changes[player.playerId]?.nomination ?? player.nomination ?? ""}
+              onChange={(e) => {
+                const nomination = e.target.value as Nomination | "";
+                const next = { ...changes };
+                if (!nomination || nomination === player.nomination) delete next[player.playerId];
+                else next[player.playerId] = { playerId: player.playerId, version: player.version, nomination };
+                setChanges(next);
+              }}>
+              {!player.nomination && <option value="">Bez návrhu</option>}
+              {Object.entries(nominationLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>)}
+        </div>
         {error && <p role="alert">{error}</p>}
         {stale.length > 0 && <button className="text-button" type="button" onClick={() => {
           const next = { ...changes };

@@ -1,5 +1,9 @@
 # Ověření projektu
 
+## 23. 12. 2026 — Rozložení panelu týmové nominace
+
+Prošel lint editoru, sedm testů EventDetail a produkční sestavení frontendu. V Chromiu na lokálním demu proběhlo otevření, kontrola výšky, zavření, opětovné otevření a změna výběru bez uložení. Při šířkách 1366, 390 a 350 px měl výběr výšku 44 px, seznam se posouval samostatně a nepřetékal vodorovně. Celý scénář calendar.spec.ts se znovu nespouštěl.
+
 ## 23. 12. 2026 — Funkce portálu a snímky z ukázkové instalace
 
 Lint, typecheck a sestavení frontendu prošly. Snímky osmi oblastí vznikly z oddělené kopie s fiktivními daty, upravenými pouze pro snímky. Při prvním testu nesouhlasila očekávaná šířka s rozlišením 1280 × 824. Po opravě prošly čtyři cílené testy Playwright pro galerii, změnu funkce, zvětšení a zavření na desktopu i telefonu. Po výměně snímků prošlo znovu sestavení a stejné testy. Chromium načetlo všechny ukázky, všech osm souborů z HTTP odpovídalo místním souborům WebP. Kontrola veřejného obsahu i diffu prošla. Celá sada E2E se znovu nespouštěla.

@@ -104,6 +104,13 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(page.getByRole("region", { name: /Nominace hráče/ })).toHaveCount(0);
   const saveNomination = page.getByRole("button", { name: "Uložit návrh nominace" });
   await expect(saveNomination).toBeHidden();
+  await page.getByRole("button", { name: "Připravit nominaci" }).click();
+  const nominations = page.getByRole("dialog", { name: "Nominace týmu" });
+  const choice = nominations.getByRole("combobox").first();
+  await expect(choice).toBeVisible();
+  expect(await choice.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(60);
+  await nominations.getByRole("button", { name: "Zrušit" }).click();
+  await expect(nominations).toBeHidden();
   await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
   await expect(page.getByRole("region", { name: /Dostupnost hráče Testovací Správce/ })).toBeVisible();
   await page.getByRole("combobox", { name: "Odpověď" }).selectOption("AVAILABLE");

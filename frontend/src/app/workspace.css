@@ -879,7 +879,7 @@ a.record-row:focus-visible { outline-offset: -2px; }
 
 .availability-replies { padding: .85rem 0; }
 .availability-replies p, .nomination-summary p { margin: 0; }
-.reply-row, .field.nomination-choice {
+.reply-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -891,10 +891,31 @@ a.record-row:focus-visible { outline-offset: -2px; }
 .reply-row form { flex-basis: 100%; }
 .reply-row .actions { margin-block: .65rem; }
 .reply-row [role="status"] { color: var(--muted); font-size: .9rem; }
-.field.nomination-choice { margin: 0; }
-.field.nomination-choice span { flex: 1 1 10rem; overflow-wrap: anywhere; }
-.field.nomination-choice select { flex: 1 0 9rem; width: auto; }
-.nomination-summary { position: sticky; top: 0; padding-block: .75rem; background: white; z-index: 1; }
+.record-drawer-content:has(> .nomination-form) { display: flex; flex-direction: column; padding-block: 0; }
+.nomination-form { display: flex; flex-direction: column; min-height: min(16rem, 100%); }
+.nomination-summary { padding-block: 1rem; border-bottom: 1px solid var(--line); }
+.nomination-summary p { color: var(--muted); font-size: .9rem; }
+.nomination-list { overflow-y: auto; overscroll-behavior: contain; scroll-padding: .5rem; }
+.field.nomination-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(9.5rem, 36%, 13rem);
+  align-items: center;
+  gap: .75rem;
+  margin: 0;
+  padding: .6rem .5rem;
+}
+.nomination-choice + .nomination-choice { border-top: 1px solid var(--line); }
+.nomination-choice > span { overflow-wrap: anywhere; }
+.nomination-choice .cell-meta { display: block; font-weight: 400; }
+.nomination-choice:hover { background: #f5f8f4; }
+.nomination-choice[data-changed] { background: #edf5eb; box-shadow: inset 3px 0 var(--green); }
+.nomination-form .actions { margin: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (max-width: 380px) {
+  .field.nomination-choice { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+}
+@media (max-height: 420px) {
+  .nomination-form { display: block; }
+}
 .confirm-dialog p { max-height: 45dvh; overflow-y: auto; }
 
 .setup-next {
