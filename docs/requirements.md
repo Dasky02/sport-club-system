@@ -88,3 +88,7 @@ ODT hodnotí úplnost funkcí, kvalitu kódu a dobrou praxi, přívětivé UI, s
 Závěrečná akceptace E6 musí projít všechny čtyři klubové kontexty, omezené dětské přihlášení pod rodičem i režim jediného trenéra a celé dvě sportovní konfigurace od správy členů po archivovanou sezónu, včetně finance+notifikací+samostatné komunikace. Všechny neprovedené kontroly, známé chyby a nedokončené funkce jsou viditelné ve výsledku předání; není dovoleno je schovat pod „další rozšíření“, když jsou součástí ODT.
 
 Relativní doporučený harmonogram ODT (2 týdny návrh, 5 implementace, 2 testování/nasazení) je zachovaný v [roadmapě](roadmap.md). Konkrétní počáteční datum a kapacita týmu zatím nejsou sjednané.
+
+### Doplnění P7–P9 pro provoz (T08, T10, U12)
+
+Příspěvky podporují serverové filtrování při zachování rozsahu správce, člena a rodiče. Zprávy používají hranice historie podle členství a viditelnosti zprávy. Distribuce obsahuje obnovitelné vydání a kontrolu dvojice obrazů pro společný origin. Beze změny tabulek a oprávnění. Stav ověření uvádí [protokol](verification.md). O přijetí klubem rozhodne [pilot](demo.md#pilot).

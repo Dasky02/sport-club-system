@@ -1,5 +1,40 @@
 # Ověření projektu
 
+## 23. 12. 2026 — Funkce portálu a snímky z ukázkové instalace
+
+Lint, typecheck a sestavení frontendu prošly. Snímky osmi oblastí vznikly z oddělené kopie s fiktivními daty, upravenými pouze pro snímky. Při prvním testu nesouhlasila očekávaná šířka s rozlišením 1280 × 824. Po opravě prošly čtyři cílené testy Playwright pro galerii, změnu funkce, zvětšení a zavření na desktopu i telefonu. Po výměně snímků prošlo znovu sestavení a stejné testy. Chromium načetlo všechny ukázky, všech osm souborů z HTTP odpovídalo místním souborům WebP. Kontrola veřejného obsahu i diffu prošla. Celá sada E2E se znovu nespouštěla.
+
+## 22. 12. 2026 — Ukázky funkcí podle role na úvodu
+
+Prošel lint, typecheck a Docker build frontendu. Playwright ověřil ruční změnu role při omezení pohybu v obou projektech. Chromium v lokálním demu ověřilo automatický přechod na správce a ruční volbu trenérů. Při šířkách 320, 375, 760, 768, 930 a 1200 px nepřetékal hlavní blok, text, přepínače ani ukázka. Spuštěny jen cílené scénáře galerie.
+
+## 22. 12. 2026 — Galerie na úvodu a přihlášení
+
+Prošly lint, typecheck a sestavení frontendu v Dockeru. Playwright ověřil ruční výběr s omezením pohybu na desktopu i mobilu. V lokálním demu Chromium ověřilo automatický přechod, pozastavení a skrytí galerie na přihlášení při šířce 390 px. Celá sada E2E znovu neběžela.
+
+## 22. 12. 2026 — Odhlášení, příspěvky podle role, účast a obrázky v nápovědě
+
+- Nad `1ca65f3` prošlo 28 EventsTests přes Maven s PostgreSQL v Testcontainers. Kontrola zahrnuje oddělení zveřejněného seznamu spoluhráčů od neveřejných záznamů a omezení samotné rodičovské vazby. Bez migrace.
+- Po doplnění chybějících simulací routeru prošlo všech 148 testů ve 22 souborech Vitest, lint, typecheck a sestavení obou obrazů. Demo zachovalo původní databázi.
+- V Chromiu prošlo odhlášení z Moje děti na /login a nové přihlášení jiného účtu na /dashboard. Přehled rodiče nabídl obě děti a vlastní předpisy, přechod na první dítě fungoval. V nápovědě se načetl obrázek. Správce na /fees viděl součet 75 000 Kč a otevřel filtr na seřazeném sloupci Předepsáno. U hráče se zobrazila nominace 18 osob bez sloupce Docházka v budoucím zápase.
+- Při šířce 390 px změna dostupnosti odeslala PUT bez otevření panelu. Pro tento pokus byla odpověď záměrně nahrazena konfliktem 409, aby se v běžícím demu nezměnila data. Úspěšný zápis všech kombinací přes prohlížeč ani celá sada E2E se v tomto kroku neověřovaly.
+
+## 22. 12. 2026 — P7–P9, historie zpráv, distribuce a demonstrační klub
+
+- Pracovní strom nad `1ca65f3`. Maven `-o -B -ntp verify` prošel s 232 testy bez přeskočení na lokálním JDK 21. Po úpravě počítání přes SQL okno a doplnění identifikátoru chyby proběhlo dalších 11 úspěšných FeeTests a sestavení v Dockeru. Celá sada po těchto dvou změnách znovu neběžela.
+- Frontend prošel lintem, typecheckem, 147 testy Vitest v 22 souborech (`--maxWorkers=2 --testTimeout=20000`) a produkčním sestavením Dockeru. Desktopové scénáře Playwright `fees` a `conversations` uspěly nad samostatnými prázdnými instalacemi. V obrazu bez připojeného svazku souhlasilo ID každé výchozí kapitoly s názvem Markdown souboru.
+- DemoExport přes Testcontainers porovnal počty i otisky obsahu všech veřejných tabulek před zálohou a po obnovení do druhé DB. Vzniklo 87 osob, 75 účtů, 60 hráčů, 120 akcí, 36 zápasů, 35 revizí, 396 hráčských hodnot a 10 verzí osmi definic. Celkem 80 předpisů a 60 plateb. Aktivní předpisy 75 000 Kč, zaplaceno 46 000 Kč, zbývá 29 000 Kč. Filtr po splatnosti v prohlížeči vrátil 10. Celkem 180 zpráv a 2 803 doručení oznámení místo odhadu 100, protože příjemce určovala skutečná pravidla aplikace.
+- V dočasné rozšířené kopii PostgreSQL potvrzeno 5 000 předpisů, 1 000 hráčů, 300 zpráv v nejdelším vlákně a 121 akcí v měsíci. Chromium při šířce 430 px zobrazilo 121 unikátních odkazů na akce. Kontrola `club_health.py` detekovala jednu výzvu bez adresáta, správně skončila kódem 1. Katalog zálohy i záznam o dokončení připomínek byly dostupné.
+- `demo_benchmark.py` provedl 100 hledání po 20 položkách s 20 pracovními vlákny v jedné relaci. Původní p50/p95 při souběhu se sestavením 7 390/10 559 ms, bez sestavení 2 098/3 141 ms. Po úpravě na count přes SQL okno při startu další instalace 2 490/5 206 ms, po zahřátí 1 436/2 739 ms. Jednotlivé běhy nejsou garancí výkonu. Doba čekání konkurenčních zápisů a počet SQL dotazů nebyly instrumentovány.
+- Lokální dvojice obrazů s `/api` za Caddy. První kontrola narazila na ještě nepřipravené TLS, po přidání opakování health požadavku prošel `frontend-release.spec.ts` včetně změny profilu, druhé karty, odhlášení a expirace. V obnoveném běžném demu proběhlo přihlášení, čtení `/auth/me` a odhlášení u všech sedmi rolí uvedených v [návodu](demo.md).
+- Statická kontrola YAML workflow, syntaxe tří skriptů Bash, konfigurace základního, vývojového, produkčního a testovacího Compose. Publikace do GHCR ani GitHub Release neproběhly. Celá matice CI, simulace přerušení vydání, pilot v klubu, čtečky obrazovky a obnova přístupu jediného správce zůstávají bez akceptace.
+
+## 22. 12. 2026 — Frontend, kalendář a obnova úhrady
+
+- Pracovní změny nad `1ca65f3`. Prošly `npm run lint`, `npm run typecheck`, produkční sestavení v Dockeru a `npm test -- --maxWorkers=2 --testTimeout=20000` (146 testů ve 22 souborech). Vitest běžel s prodlouženým limitem. Pokrytí zahrnuje načtení více stran měsíce, odpověď za jedno ze dvou dětí a společné uložení nominace více hráčů.
+- V izolovaném Compose s vlastní čistou databází pro každý scénář prošly v emulaci Pixel 7 scénáře `club-setup`, `calendar` a `fees`. První pokus u správy sportů a příspěvků odhalil kolizi popisků skrytých filtrů s formuláři. Po úpravě filtrů prošly oba scénáře. U úhrady se po ztrátě odpovědi a obnovení stránky zobrazila jediná položka v historii. Desktopový scénář `fees` ověřil opakování se stejným ID a obsahem.
+- Na desktopu prošly v Compose také `competitions` a `guardians`. Scénář `roster` prošel s lokálním sestavením Next.js a odděleným backendem a PostgreSQL v Dockeru. Rozložení vybraných obrazovek v Chromiu při šířkách 320, 360 a 1280 px jsem kontroloval se simulovanými odpověďmi API. Fyzické telefony a kompletní produkční akceptace zůstávají otevřené.
+
 ## 20.–21. 12. 2026 — Aktualizace docházky a přehledu v PR #96
 
 - Prošly frontendové kontroly `npm run lint`, `npm run typecheck`, `npm test` (144 testů ve 22 souborech) a produkční sestavení. Kontroly zahrnují souběžnou úpravu docházky trenérem jednoho ze dvou týmů, zachování rozepsané poznámky, součet pouze svěřených hráčů, obnovu nabídky tréninků a odpovědí i změnu výběru po odebrání tréninku.
