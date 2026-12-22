@@ -206,6 +206,8 @@ U zápasu backend odvodí `teamSeasonIds` z klubových stran. U soutěžního z�
 
 Kalendář vrací ADMIN všechny akce, trenérovi akce aktuálně svěřených týmů a hráči nebo STANDARD rodiči zveřejněné akce s vlastní nebo schválenou účastí. Editaci akce a publikaci nominace provádí ADMIN nebo trenér všech jejích klubových týmů. Trenér vidí a zapisuje docházku v rámci svého svěřeného týmu. Dostupnost do uzávěrky zapisuje hráč nebo oprávněný rodič. Výjimka po uzávěrce a oprava docházky dokončené akce vyžadují ADMIN, důvod a audit.
 
+Detail akce obsahuje vedle vlastních záznamů `participants` také `lineup` pro aktuálního hráče jeho družstva. Každá položka má pouze `name` a `nomination`. Pole je prázdné před zveřejněním, po vyřazení hráče nebo mimo jeho tým. Hodnota null u spoluhráče značí chybějící rozhodnutí, explicitní NOT_SELECTED znamená nenominování.
+
 Data dostupnosti, návrhu nominace, zveřejněné nominace a docházky jsou samostatná. Hráč a rodič až do dalšího zveřejnění vidí poslední zveřejněnou hodnotu. Nezapsaná hodnota je null. Nastoupení vyžaduje u hodnoty true přítomnost nebo pozdní příchod. Účast se při publikaci založí podle soupisky platné v den akce. Všechny dny a hranice sezóny používají Europe/Prague.
 
 Při běžném výsledku se zveřejněnou nominací je docházka povinná pro aktivní hráče `SELECTED`. Náhradník a ostatní hráči se zapisují podle skutečnosti. Jakmile trenér zapíše `PRESENT` nebo `LATE`, musí vyplnit i `played`. Bez zveřejněné nominace zůstává povinná docházka všech aktivních účastníků. K publikovanému zápasu lze do potvrzení výsledku doplnit chybějícího hráče s členstvím platným v den akce a jeho skutečnou účast zapsat standardním způsobem.
@@ -351,3 +353,10 @@ Akceptace každé etapy ověří skutečné DTO/OpenAPI, CSRF, scoped seznamy/po
 ## Nápověda
 
 Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuálního trenérského přiřazení. Příznak slouží výběru návodu, oprávnění kontrolují jednotlivé služby. Veřejný Next.js endpoint `GET /help/content` je mimo Spring API a vrací kapitoly bez ukládání do mezipaměti. Volitelné pole `section` určuje skupinu v rozcestníku. Formát popisuje [nasazení](deployment.md#nápověda-za-běhu).
+
+## Stránkování příspěvků a zpráv
+
+- `POST /fees/search` vyžaduje správce, `POST /me/fees/search` vlastní standardní účet a `POST /me/children/{playerId}/fees/search` platnou vazbu rodiče. Stejné hranice jako GET včetně zákazu CHILD. Čtení používá CSRF a tělo JSON, aby se hledané jméno neukládalo do URL.
+- Příklad těla `{"page":0,"size":20,"query":"trenink","filters":{"status":"UNPAID"},"sort":"dueOn","descending":false,"overdue":true}`. Sloupce `title`, `person`, `dueOn`, `amount`, `paid`, `balance`, `status` lze kombinovat. Stav je přesná hodnota enumu. Počet a položky používají stejné podmínky, součty po měnách zůstávají za celý povolený rozsah. Při shodě rozhoduje ID.
+- `GET /conversations/{id}/messages` přijímá volitelně `before` nebo `after` s UUID viditelné zprávy stejného vlákna. Bez samotné hraniční zprávy, před ní od nejnovější, za ní od nejstarší. Nekombinovat s nenulovým číslem stránky. Po opětovném připojení platí nový začátek členství.
+- Neočekávaná chyba obsloužená centrálním handlerem vrací v hlavičce `X-Operation-Id` náhodné ID pro dohledání v logu.

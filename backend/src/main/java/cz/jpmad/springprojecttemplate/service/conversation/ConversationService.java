@@ -125,11 +125,14 @@ public class ConversationService {
         if (!conversations.leave(id,userId,scope.now(),scope.today())) throw new NoSuchElementException();
     }
 
-    public Page<Message> messages(UUID actor, UUID id, int page, int size) {
+    public Page<Message> messages(UUID actor, UUID id, int page, int size, UUID before, UUID after) {
         var scope = access(actor,false);
         accessible(scope,id);
         validatePage(page, size);
-        return conversations.messages(actor,id,scope.today(),page,size);
+        if (before != null && after != null || page != 0 && (before != null || after != null)) {
+            throw ApiException.invalidField("page", "Použijte buď stránku, nebo jeden kurzor zpráv.");
+        }
+        return conversations.messages(actor, id, scope.today(), page, size, before, after);
     }
 
     public SendResult send(UUID actor, UUID id, Send request) {

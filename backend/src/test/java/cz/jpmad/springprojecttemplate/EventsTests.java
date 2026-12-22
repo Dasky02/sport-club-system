@@ -177,7 +177,15 @@ class EventsTests {
         coach.put(event + "/nomination", nomination("1", childPlayer, "1", "SELECTED"), 200);
         assertThat(parent.get(event, 200).path("participants").get(0).path("nomination").isNull())
                 .isTrue();
+        assertThat(child.get(event, 200).path("lineup").size()).isZero();
         coach.post(event + "/nomination/publish", version("2"), 200);
+        var lineup = child.get(event, 200).path("lineup");
+        assertThat(lineup.size()).isEqualTo(2);
+        for (var entry : lineup) {
+            assertThat(entry.size()).isEqualTo(2);
+            assertThat(entry.has("name") && entry.has("nomination")).isTrue();
+        }
+        assertThat(parent.get(event, 200).path("lineup").size()).isZero();
         assertThat(parent.get(event, 200).path("participants").get(0).path("nomination").asText())
                 .isEqualTo("SELECTED");
         coach.put(event + "/nomination", nomination("3", childPlayer, "3", "RESERVE"), 200);

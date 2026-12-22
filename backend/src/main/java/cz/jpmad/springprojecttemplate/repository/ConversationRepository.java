@@ -266,13 +266,22 @@ public class ConversationRepository {
     }
 
     public Page<Message> messages(
-            UUID actor, UUID conversation, LocalDate today, int page, int size) {
+            UUID actor, UUID conversation, LocalDate today, int page, int size, UUID before, UUID after) {
+        var params = scope(actor, today).addValue("conversation", conversation);
+        String selection = MESSAGES;
+        if (before != null || after != null) {
+            params.addValue("cursor", before != null ? before : after);
+            var timestamp = jdbc.query("SELECT m.sent_at " + MESSAGES + " AND m.id=:cursor", params,
+                    (row, index) -> time(row, "sent_at")).stream().findFirst().orElseThrow();
+            params.addValue("cursorTime", timestamp);
+            selection += " AND (m.sent_at,m.id) " + (before != null ? "<" : ">") + " (:cursorTime,:cursor)";
+        }
         return page(
                 "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name, "
                         + UNREAD + " AS unread ",
-                MESSAGES,
-                "m.sent_at DESC,m.id DESC",
-                scope(actor, today).addValue("conversation", conversation),
+                selection,
+                after == null ? "m.sent_at DESC,m.id DESC" : "m.sent_at,m.id",
+                params,
                 MESSAGE,
                 page,
                 size);

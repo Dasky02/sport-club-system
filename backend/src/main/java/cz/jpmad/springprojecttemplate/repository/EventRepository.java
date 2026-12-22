@@ -574,6 +574,33 @@ public class EventRepository {
                 == 1;
     }
 
+    // A player's team sheet is separate from editable records and family permissions.
+    public List<LineupEntry> publishedLineup(User user, LocalDate today, UUID event) {
+        return jdbc.query(
+                """
+                SELECT concat(p.first_name,' ',p.last_name) AS name, ep.published_nomination
+                FROM event_participants ep
+                JOIN player_profiles other ON other.id=ep.player_id
+                JOIN persons p ON p.id=other.person_id
+                JOIN events e ON e.id=ep.event_id
+                WHERE ep.event_id=:event AND e.status IN ('PUBLISHED','COMPLETED')
+                AND ep.withdrawn_at IS NULL AND EXISTS (
+                    SELECT 1 FROM event_participants own
+                    JOIN player_profiles pp ON pp.id=own.player_id
+                    JOIN player_team_memberships m ON m.player_id=own.player_id AND m.team_season_id=own.team_season_id
+                    WHERE own.event_id=ep.event_id AND own.team_season_id=ep.team_season_id
+                    AND own.withdrawn_at IS NULL AND pp.person_id=:person
+                    AND m.valid_from<=:today AND (m.valid_to IS NULL OR m.valid_to>:today)
+                ) AND EXISTS (
+                    SELECT 1 FROM event_participants published WHERE published.event_id=ep.event_id
+                    AND published.team_season_id=ep.team_season_id AND published.withdrawn_at IS NULL
+                    AND published.published_nomination IS NOT NULL
+                ) ORDER BY name,ep.player_id
+                """,
+                scope(user, today).addValue("event", event),
+                (r, i) -> new LineupEntry(r.getString("name"), value(r, "published_nomination", Nomination.class)));
+    }
+
     public List<Participant> participants(User user, LocalDate today, UUID event, UUID player) {
         var p = scope(user, today).addValue("event", event).addValue("player", player);
         return jdbc.query(

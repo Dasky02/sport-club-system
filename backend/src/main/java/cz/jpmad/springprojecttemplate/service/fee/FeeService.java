@@ -56,6 +56,23 @@ public class FeeService {
         return overviewFor(fees.childPerson(user.getPersonId(), player), page, size);
     }
 
+    public Overview search(UUID actor, Search search) {
+        clubs.lockForRead();
+        accounts.requireAdmin(actor);
+        return searchFor(null, search);
+    }
+
+    public Overview searchMember(UUID actor, UUID player, Search search) {
+        User user = reader(actor);
+        UUID person = player == null ? user.getPersonId() : fees.childPerson(user.getPersonId(), player);
+        return searchFor(person, search);
+    }
+
+    private Overview searchFor(UUID person, Search search) {
+        validatePage(search.page(), search.size());
+        return fees.search(person, search, LocalDate.now(clock.withZone(CLUB_ZONE)));
+    }
+
     private Overview overviewFor(UUID person, int page, int size) {
         validatePage(page, size);
         return fees.overview(person, page, size);

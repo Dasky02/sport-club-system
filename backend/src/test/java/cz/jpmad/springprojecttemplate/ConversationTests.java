@@ -139,7 +139,14 @@ class ConversationTests {
         var first = coach.post(path + "/messages", Map.of("body", "První"), 201).path("id").asText();
         var read = Map.of("messageIds", List.of(first));
         player.post(path + "/messages", Map.of("body", "Vlastní"), 201);
-        coach.post(path + "/messages", Map.of("body", "Další"), 201);
+        var last = coach.post(path + "/messages", Map.of("body", "Další"), 201).path("id").asText();
+        for (String cursor : List.of("after=" + first, "before=" + last)) {
+            var result = player.get(path + "/messages?size=1&" + cursor, 200);
+            assertThat(result.path("items").get(0).path("body").asText()).isEqualTo("Vlastní");
+            assertThat(result.path("totalElements").asText()).isEqualTo("2");
+        }
+        player.get(path + "/messages?before=" + last + "&after=" + first, 400);
+        player.get(path + "/messages?before=" + UUID.randomUUID(), 404);
         assertThat(player.get(count, 200).path("count").asInt()).isEqualTo(2);
         assertThat(player.get(path + "/messages", 200).path("items").get(0).path("unread").asBoolean()).isTrue();
         assertThat(admin.get(count, 200).path("count").asInt()).isZero();

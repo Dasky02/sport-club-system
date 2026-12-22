@@ -17,6 +17,15 @@ import java.util.UUID;
 public final class FeeDtos {
     private FeeDtos() {}
 
+    public record Search(
+            int page, int size, Boolean overdue, @Size(max = 200) String query,
+            @Size(max = 32) String sort, Boolean descending, @Valid Filters filters) {}
+
+    public record Filters(
+            @Size(max = 160) String title, @Size(max = 160) String person,
+            @Size(max = 32) String dueOn, @Size(max = 32) String amount,
+            @Size(max = 32) String paid, @Size(max = 32) String balance, Status status) {}
+
     public enum Status {
         UNPAID,
         PARTIALLY_PAID,

@@ -20,6 +20,7 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 
 - ADMIN spravuje všechny akce. Trenér může upravit a zveřejnit akci či nominaci, pokud aktuálně vede všechny dotčené klubové týmy. Na vícetýmové akci vidí záznamy účastníků a zapisuje docházku v rámci svěřených týmů.
 - Hráč a STANDARD rodič vidí pouze záznam vlastního účastníka nebo dítěte s aktivní schválenou vazbou. Mají přístup ke zveřejněným hodnotám a mohou odpovědět do uzávěrky. Koncepty a připravovaná nominace jsou v režimu správy.
+- Samostatný seznam zveřejněné nominace získá hráč včetně CHILD s nevyřazenou vlastní účastí a aktuálním členstvím ve stejném sezónním týmu. Obsahuje pouze jména nevyřazených hráčů tohoto týmu a publikované stavy. Zastupování dítěte samo tento rozsah neuděluje.
 - Běžný trenér může opravovat docházku do dokončení akce. Výjimku v dostupnosti a opravy po dokončení zaznamenává ADMIN s důvodem. Účet bez týmu či vztahu nevidí odpovídající akce ani jejich počty.
 
 

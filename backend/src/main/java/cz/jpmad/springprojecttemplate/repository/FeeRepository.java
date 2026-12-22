@@ -93,22 +93,78 @@ public class FeeRepository {
     }
 
     public Overview overview(UUID person, int page, int size) {
+        return search(person, new Search(page, size, false, null, null, true, null), null);
+    }
+
+    private static String folded(String expression) {
+        return "translate(lower(" + expression + "), 'áčďéěíňóřšťúůýž', 'acdeeinorstuuyz')";
+    }
+
+    // Only fixed SQL expressions enter the query. A percent sign in a name is literal.
+    private static void contains(StringBuilder where, MapSqlParameterSource params,
+                                 String key, String expression, String value) {
+        if (value == null || value.isBlank()) return;
+        params.addValue(key, value.strip());
+        where.append(" AND strpos(").append(folded(expression)).append(", ")
+                .append(folded(":" + key)).append(") > 0");
+    }
+
+    public Overview search(UUID person, Search search, LocalDate today) {
+        int page = search.page();
+        int size = search.size();
+        var params = new MapSqlParameterSource("person", person)
+                .addValue("limit", size).addValue("offset", (long) page * size);
         String scope = person == null ? "" : " WHERE f.person_id=:person";
-        var params =
-                new MapSqlParameterSource("person", person)
-                        .addValue("limit", size)
-                        .addValue("offset", (long) page * size);
-        long count =
-                jdbc.queryForObject(
-                        "SELECT count(*) FROM fee_assessments f" + scope, params, Long.class);
-        var items =
-                jdbc.query(
-                        SELECT_ASSESSMENT
-                                + ASSESSMENTS
-                                + scope
-                                + " ORDER BY f.due_on DESC, f.id LIMIT :limit OFFSET :offset",
-                        params,
-                        ASSESSMENT);
+        var where = new StringBuilder(" WHERE true");
+        if (Boolean.TRUE.equals(search.overdue())) {
+            where.append(" AND due_on < :today AND balance > 0");
+            params.addValue("today", today);
+        }
+        String name = "person_name || ' ' || season_name";
+        String date = "to_char(due_on, 'FMDD. FMMM. YYYY')";
+        String amount = "replace(amount::text, '.', ',') || ' ' || currency";
+        String paid = "replace(paid::text, '.', ',') || ' ' || currency";
+        String balance = "replace(balance::text, '.', ',') || ' ' || currency";
+        var filters = search.filters();
+        if (filters != null) {
+            contains(where, params, "title", "title", filters.title());
+            contains(where, params, "personName", name, filters.person());
+            contains(where, params, "due", date, filters.dueOn());
+            contains(where, params, "amount", amount, filters.amount());
+            contains(where, params, "paid", paid, filters.paid());
+            contains(where, params, "balance", balance, filters.balance());
+            if (filters.status() != null) {
+                where.append(" AND status=:status");
+                params.addValue("status", filters.status().name());
+            }
+        }
+        if (search.query() != null && !search.query().isBlank()) {
+            String status = "CASE status WHEN 'PAID' THEN 'Zaplaceno' WHEN 'UNPAID' THEN 'Nezaplaceno' "
+                    + "WHEN 'PARTIALLY_PAID' THEN 'Částečně zaplaceno' ELSE 'Zrušeno' END";
+            String all = "concat_ws(' ', title, " + String.join(", ", name, date, amount, paid, balance, status) + ")";
+            int index = 0;
+            for (String term : search.query().strip().split("\\s+")) {
+                contains(where, params, "word" + index++, all, term);
+            }
+        }
+        String direction = Boolean.TRUE.equals(search.descending()) ? " DESC" : " ASC";
+        String order = switch (search.sort() == null ? "" : search.sort()) {
+            case "title" -> "lower(title)" + direction;
+            case "person" -> "lower(person_name)" + direction;
+            case "amount", "balance", "paid" -> "currency" + direction + ", " + search.sort() + direction;
+            case "status" -> "status" + direction;
+            case "dueOn" -> "due_on" + direction;
+            default -> "due_on DESC";
+        };
+        String rows = " FROM (" + SELECT_ASSESSMENT + ASSESSMENTS + scope + ") scoped" + where;
+        // Count and page share a scan. An out-of-range page has no window row to carry its count.
+        record Counted(Assessment item, long count) {}
+        var pageRows = jdbc.query("SELECT *, count(*) OVER () AS match_count" + rows
+                        + " ORDER BY " + order + ", id LIMIT :limit OFFSET :offset",
+                params, (r, i) -> new Counted(ASSESSMENT.mapRow(r, i), r.getLong("match_count")));
+        long count = !pageRows.isEmpty() ? pageRows.get(0).count()
+                : page == 0 ? 0L : jdbc.queryForObject("SELECT count(*)" + rows, params, Long.class);
+        var items = pageRows.stream().map(Counted::item).toList();
         var totals =
                 jdbc.query(
                         """
