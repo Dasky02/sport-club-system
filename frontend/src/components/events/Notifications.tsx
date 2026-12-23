@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { getNotifications, getUnreadCount, markAllNoticesRead, markNoticeRead } from "@/api/events";
+import { useConfirmation } from "../ConfirmDialog";
+import { deleteNotices, getNotifications, getUnreadCount, markAllNoticesRead, markNoticeRead } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
 import { Pagination, ResourceView, useResource } from "@/components/club/Resource";
 import { refreshBadge, useInboxRefresh } from "../useInboxRefresh";
@@ -21,6 +22,24 @@ export function Notifications() {
   useInboxRefresh(() => {
     if (!pending && inbox.resource.state === "ready" && !inbox.resource.refreshing) inbox.reload();
   });
+  const { confirm, dialog } = useConfirmation();
+  function remove(id?: string) {
+    confirm({
+      title: id ? "Smazat oznámení?" : "Smazat všechna oznámení?",
+      description: "Smazání ve vaší schránce je nevratné. Ostatním příjemcům oznámení zůstane.",
+      accept: id ? "Smazat" : "Smazat vše", cancel: "Ponechat",
+      action: async () => {
+        setPending(id ?? "all"); setError("");
+        try {
+          await deleteNotices(id);
+          refreshBadge("notifications");
+          if (page) setPage(0);
+          else inbox.reload();
+        } catch (failure) { setError(eventError(failure)); }
+        finally { setPending(null); }
+      },
+    });
+  }
   const read = async (id: string) => {
     setPending(id); setError("");
     try {
@@ -38,6 +57,7 @@ export function Notifications() {
     finally { setPending(null); }
   };
   return <section className="club-page event-page">
+    {dialog}
     <h1>Oznámení</h1>
     {error && <p className="message message-error" role="alert">{error}</p>}
     <ResourceView {...inbox}>{({ items, unread }) => <>
@@ -45,8 +65,9 @@ export function Notifications() {
         <p role="status" className="subtle">Nepřečtená oznámení: {unread}</p>
         {unread > 0 && <button className="text-button" type="button" disabled={pending !== null}
           onClick={() => void read("all")}>{pending === "all" ? "Ukládám…" : "Označit vše jako přečtené"}</button>}
+        {!!items.items.length && <button className="text-button" disabled={pending !== null} onClick={() => remove()}>Smazat vše</button>}
       </div>
-      <NoticeList notices={items.items} admin={user?.role === "ADMIN"} markRead={(id) => void read(id)} pending={pending} />
+      <NoticeList remove={remove} notices={items.items} admin={user?.role === "ADMIN"} markRead={(id) => void read(id)} pending={pending} />
       {items.totalPages > 1 && <Pagination page={page} result={items} changePage={setPage} />}
     </>}</ResourceView>
   </section>;

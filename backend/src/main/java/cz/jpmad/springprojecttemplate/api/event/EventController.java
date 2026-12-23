@@ -185,6 +185,18 @@ public class EventController {
         return inbox.get(user.getId(), id);
     }
 
+    @PostMapping("/notifications/{id}/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteNotification(@AuthenticationPrincipal User user, @PathVariable UUID id) {
+        inbox.delete(user.getId(), id);
+    }
+
+    @PostMapping("/notifications/delete-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteNotifications(@AuthenticationPrincipal User user) {
+        inbox.delete(user.getId(), null);
+    }
+
     @PostMapping("/notifications/read-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void readAll(@AuthenticationPrincipal User user) {

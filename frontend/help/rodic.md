@@ -14,9 +14,9 @@ section: Sport a účast
 
 ## Odpovědět za dítě nebo zkontrolovat změnu
 
-V [Kalendáři](/calendar) otevřete akci a ve správném řádku dítěte vyplňte **Dostupnost** do uzávěrky. Po zveřejnění uvidíte nominaci. Po zápisu trenérem uvidíte evidovanou docházku. Změny termínu, zrušení a nominaci hledejte v [Oznámeních](/notifications).
+V [Kalendáři](/calendar) otevřete trénink nebo zápas a v části **Přijdete na trénink?** nebo **Přijdete na zápas?** vyplňte odpověď u příslušného dítěte do uzávěrky. Po zveřejnění uvidíte nominaci. Po zápisu trenérem uvidíte evidovanou docházku. Změny termínu, zrušení a nominaci hledejte v [Oznámeních](/notifications).
 
-Na [Přehledu](/dashboard) můžete u nadcházející akce zvolit **Odpovědět** přímo u jména dítěte.
+Na [Přehledu](/dashboard) můžete u nadcházejícího tréninku nebo zápasu zvolit **Odpovědět** přímo u jména dítěte.
 
 ![Každé dítě má vlastní tlačítko Odpovědět. Nad jmény je čas uzávěrky.](/preview-reply.png)
 
@@ -29,3 +29,5 @@ V profilu dítěte zvolte **Příspěvky dítěte**. Z přehledu otevřete konkr
 ## Dítě se v seznamu nezobrazuje
 
 Správce ověří, že máte vlastní povolený běžný účet a že schválená vazba vede od vaší evidované osoby ke správnému dítěti. Pokud jste o vazbu přišli, jiná schválená zastupování zůstanou dostupná.
+
+Na trénink se počítá se všemi hráči. Nominace jsou pouze u zápasu. Skutečnou docházku zapisuje trenér po začátku akce.

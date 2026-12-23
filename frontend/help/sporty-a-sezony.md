@@ -16,6 +16,8 @@ V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Uveďte název a termí
 
 ## Uzavřít starou sezónu
 
-1. V seznamu sezón zvolte **Archivovat sezónu**. Potvrzovací panel ukáže případné otevřené akce s odkazy.
+![Archivaci najdete vpravo vedle tlačítka Upravit.](/guides/season.png)
+
+1. V seznamu sezón zvolte **Archivovat**. Potvrzovací panel ukáže případné otevřené akce s odkazy.
 2. V příslušných akcích zahoďte nepotřebné koncepty, uzavřete proběhlé akce a neuskutečněné označte podle jejich stavu. Pak znovu otevřete archivaci a potvrďte.
 3. Archivace ponechá soupisky a historii, omezí běžné změny a uzavře pravidla soutěžních ročníků. Vrácení archivace v portálu není k dispozici. Pro další rok založte novou sezónu a [převeďte pokračující tým](/help/sprava-tymu).

@@ -75,11 +75,12 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
     const newPassword = randomUUID();
     await openAccount();
     await card.getByText("Obnovit heslo", { exact: true }).click();
-    await card.getByLabel("Nové heslo", { exact: true }).fill(newPassword);
-    await card.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
+    const passwordDialog = page.getByRole("dialog", { name: "Obnovit heslo" });
+    await passwordDialog.getByLabel("Nové heslo", { exact: true }).fill(newPassword);
+    await passwordDialog.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
     const [reset] = await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/password-reset") && response.request().method() === "POST"),
-      card.getByRole("button", { name: "Nastavit nové heslo" }).click(),
+      passwordDialog.getByRole("button", { name: "Nastavit nové heslo" }).click(),
     ]);
     expect(reset.status()).toBe(204);
     expect((await memberPage.request.get(apiUrl + "/auth/me")).status()).toBe(401);

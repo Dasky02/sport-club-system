@@ -62,7 +62,9 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
   return <div className="club-stack">
     <AdminPageHeader title={season.competitionName} subtitle={`${season.seasonName} · ${season.sportName} · ${season.matchFormatName}`}
       action={<Link className="button button-secondary" href={`/competitions/${season.id}`}>Soutěžní pořadí</Link>} />
-    {locked && <p className="season-lock-note">{season.archived ? "Archivovaná sezóna" : "Pravidla ročníku už byla použita"} · Pravidla a přihlášky jsou jen ke čtení.</p>}
+    {locked && <p className="season-lock-note">{season.archived
+      ? "Archivovaná sezóna. Pravidla ani seznam týmů už nelze změnit."
+      : "Po potvrzení prvního výsledku se pravidla a složení soutěže uzamknou. Od té chvíle nelze měnit pravidla, přidávat týmy ani je odhlašovat. Další zápasy můžete dál plánovat."}</p>}
     <section className="list-panel">
       <header className="panel-heading">
         <h2>Pravidla ročníku</h2>

@@ -80,6 +80,14 @@ public class NotificationRepository {
                 .findFirst();
     }
 
+    public void delete(User user, LocalDate today, UUID id) {
+        jdbc.update("""
+                DELETE FROM notification_deliveries WHERE recipient_id=:actor AND notification_id IN (
+                    SELECT d.notification_id
+                """ + NOTIFICATIONS + (id == null ? ")" : " AND n.id=:id)"),
+                scope(user, today).addValue("id", id));
+    }
+
     public void readAll(User user, LocalDate today, OffsetDateTime now) {
         jdbc.update(
                 """

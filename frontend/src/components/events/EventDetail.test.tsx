@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, saveNomination, type EventDetails, type Participant } from "@/api/events";
+import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, saveAvailability, saveNomination, type EventDetails, type Participant } from "@/api/events";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { EventDetail } from "./EventDetail";
 import { EventForm } from "./EventForm";
@@ -12,7 +12,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
 afterEach(() => { auth.user = { id: "admin", role: "ADMIN" }; });
 vi.mock("@/api/events", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/api/events")>(),
-  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(), saveNomination: vi.fn(),
+  editEvent: vi.fn(), getEvent: vi.fn(), getParticipantSideChoices: vi.fn(), publishMatch: vi.fn(), saveAttendance: vi.fn(), saveAvailability: vi.fn(), saveNomination: vi.fn(),
 }));
 
 it("při zveřejnění odešle tým vybraný pro hráče se dvěma členstvími", async () => {
@@ -43,9 +43,9 @@ it("při zveřejnění odešle tým vybraný pro hráče se dvěma členstvími"
 });
 
 it.each([
-  { started: false, canManage: true, title: "Odpovědi na trénink", bucket: "Přijdou", missing: "Bez odpovědi" },
+  { started: false, canManage: true, title: "Účast na tréninku", bucket: "Přijdou", missing: "Bez odpovědi" },
   { started: true, canManage: true, title: "Docházka na trénink", bucket: "Přítomni", missing: "Bez záznamu" },
-  { started: false, canManage: false, title: "Odpovědi na trénink", bucket: "Přijdou", missing: "Bez odpovědi" },
+  { started: false, canManage: false, title: "Účast na tréninku", bucket: "Přijdou", missing: "Bez odpovědi" },
 ])("součty tréninku (zahájený $started, spravuje $canManage)", async ({ started, canManage, title, bucket, missing }) => {
   const member: Participant = {
     playerId: "one", teamSeasonId: "team", name: "Hráč A", version: "0", canAnswer: false, canManage,
@@ -66,24 +66,21 @@ it.each([
     ],
   });
   render(<SaveNoticeProvider><EventDetail id="training" /></SaveNoticeProvider>);
-  await screen.findByRole("heading", { name: "Večerní trénink" });
+  await screen.findByRole("heading", { level: 1, name: "Večerní trénink" });
+  expect(screen.queryByRole("button", { name: /Vytisknout docházku/ }) !== null).toBe(canManage);
   if (!canManage) {
     expect(screen.queryByRole("region", { name: title })).not.toBeInTheDocument();
     return;
   }
+  expect(screen.queryByRole("button", { name: "Připravit nominaci" })).toBeNull();
+  expect(screen.queryByText("Dostupnost")).toBeNull();
+  const sheet = document.querySelector(".event-sheet")!;
+  expect(sheet).toHaveTextContent("Poznámka");
+  expect(sheet).not.toHaveTextContent("Hráč C");
+  expect(sheet).not.toHaveTextContent("Nominace");
   if (!started) {
-    fireEvent.click(screen.getByRole("button", { name: "Připravit nominaci" }));
-    const editor = within(await screen.findByRole("dialog", { name: "Nominace týmu" }));
-    const choices = editor.getAllByRole("combobox");
-    expect(choices).toHaveLength(2);
-    fireEvent.change(choices[0], { target: { value: "SELECTED" } });
-    fireEvent.change(choices[1], { target: { value: "RESERVE" } });
-    fireEvent.click(editor.getByRole("button", { name: "Uložit návrh (2)" }));
-    await waitFor(() => expect(saveNomination).toHaveBeenCalledWith("training", "0", [
-      { playerId: member.playerId, version: member.version, nomination: "SELECTED" },
-      { playerId: "two", version: member.version, nomination: "RESERVE" },
-    ]));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(/Počítá se se všemi hráči na soupisce/)).toHaveTextContent("(2)");
+    return;
   }
   const region = screen.getByRole("region", { name: title });
   expect(region).toBeVisible();
@@ -152,10 +149,10 @@ it.each(["ADMIN", "USER"])("uchová rozepsanou docházku při souběžné změn�
   vi.mocked(saveAttendance).mockResolvedValue({ ...remote, version: "2", attendance: "PRESENT", attendanceComment: "Můj rozepsaný záznam" });
 
   render(<SaveNoticeProvider><EventDetail id="training" /></SaveNoticeProvider>);
-  const row = await screen.findByRole("row", { name: /Hráč A/ });
+  const row = await within(await screen.findByRole("grid", { name: "Účastníci" })).findByRole("row", { name: /Hráč A/ });
   fireEvent.click(within(within(row).getByRole("rowheader")).getByRole("button"));
   const form = within(await screen.findByRole("region", { name: "Docházka hráče Hráč A" }));
-  fireEvent.change(form.getByLabelText("Stav docházky"), { target: { value: "PRESENT" } });
+  fireEvent.click(form.getByRole("radio", { name: "Přítomen" }));
   const comment = form.getByLabelText("Poznámka k docházce");
   fireEvent.change(comment, { target: { value: "Můj rozepsaný záznam" } });
   fireEvent(document, new Event("visibilitychange"));
@@ -172,4 +169,67 @@ it.each(["ADMIN", "USER"])("uchová rozepsanou docházku při souběžné změn�
   fireEvent.click(screen.getByRole("button", { name: "Zavřít panel" }));
   const summary = await screen.findByRole("region", { name: "Docházka na trénink" });
   expect(within(summary).getByText("Přítomni").parentElement).toHaveTextContent("Přítomni1");
+});
+
+it("po uzávěrce zápasu nabídne tisk a hromadnou nominaci", async () => {
+  const member: Participant = {
+    playerId: "one", teamSeasonId: "team", name: "Hráč A", version: "0", canAnswer: false, canManage: true,
+    availability: "AVAILABLE", availabilityComment: null, nomination: null, publishedNomination: null,
+    attendance: "PRESENT", attendanceComment: null, played: null, withdrawn: false,
+  };
+  vi.mocked(getEvent).mockResolvedValue({
+    event: {
+      id: "game", version: "0", seasonId: "season", type: "MATCH", status: "PUBLISHED",
+      nominationPublishedAt: null, canManage: true,
+      schedule: { title: "Večerní zápas", startsAt: new Date(Date.now() + 60_000).toISOString(),
+        endsAt: new Date(Date.now() + 120_000).toISOString(), description: null, location: null, availabilityDeadline: new Date(Date.now() - 1000).toISOString() },
+    },
+    teams: [], match: null, participants: [
+      member,
+      { ...member, playerId: "two", name: "Hráč B", availability: null, attendance: null },
+      { ...member, playerId: "three", name: "Hráč C", withdrawn: true },
+    ],
+  });
+  render(<SaveNoticeProvider><EventDetail id="game" /></SaveNoticeProvider>);
+  await screen.findByRole("heading", { level: 1, name: "Večerní zápas" });
+  expect(screen.getByRole("button", { name: /Vytisknout/ })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Připravit nominaci" }));
+  const editor = within(await screen.findByRole("dialog", { name: "Nominace týmu" }));
+  const choices = editor.getAllByRole("combobox");
+  expect(choices).toHaveLength(2);
+  fireEvent.change(choices[0], { target: { value: "SELECTED" } });
+  fireEvent.change(choices[1], { target: { value: "RESERVE" } });
+  fireEvent.click(editor.getByRole("button", { name: "Uložit návrh (2)" }));
+  await waitFor(() => expect(saveNomination).toHaveBeenCalledWith("game", "0", [
+    { playerId: member.playerId, version: member.version, nomination: "SELECTED" },
+    { playerId: "two", version: member.version, nomination: "RESERVE" },
+  ]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+});
+
+it.each(["TRAINING", "MATCH"] as const)("%s dá vlastní odpověď před soupisku a nezpřístupní hráči tisk", async type => {
+  auth.user = { id: "player", role: "USER" };
+  vi.mocked(getEvent).mockResolvedValue({
+    event: { id: "match", version: "0", seasonId: "season", type, status: "PUBLISHED",
+      nominationPublishedAt: null, canManage: false, schedule: { title: "Pohár", description: null, location: null,
+        startsAt: new Date(Date.now() + 60_000).toISOString(), endsAt: new Date(Date.now() + 120_000).toISOString(),
+        availabilityDeadline: null } },
+    participants: [{ playerId: "p", name: "Petr", version: "0", teamSeasonId: "team", canAnswer: true, canManage: false,
+      availability: null, availabilityComment: null, withdrawn: false, nomination: null, publishedNomination: null,
+      attendance: null, played: null, attendanceComment: null }],
+    lineup: [{ name: "Spoluhráč", availability: "AVAILABLE", nomination: null }], teams: [], match: null,
+  });
+  render(<SaveNoticeProvider><EventDetail id="match" /></SaveNoticeProvider>);
+  const own = await screen.findByRole("region", { name: "Vaše dostupnost" });
+  const save = within(own).getByRole("button", { name: "Uložit odpověď" });
+  expect(save).toBeDisabled();
+  fireEvent.click(within(own).getByRole("radio", { name: "Omlouvám se" }));
+  fireEvent.change(within(own).getByLabelText("Poznámka pro trenéra"), { target: { value: "Budu mimo město" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(saveAvailability).toHaveBeenCalledWith("match", "p",
+    expect.objectContaining({ version: "0", availability: "UNAVAILABLE", availabilityComment: "Budu mimo město" })));
+  expect(screen.queryByRole("radio", { name: "Přítomen" })).toBeNull();
+  expect(own.compareDocumentPosition(screen.getByText("Spoluhráč")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Vytisknout/ })).toBeNull();
 });

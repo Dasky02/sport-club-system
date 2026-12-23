@@ -836,22 +836,25 @@ a.record-row:focus-visible { outline-offset: -2px; }
   .data-panel { border: 0; }
   .data-toolbar { padding: .75rem 0; }
   .table-toolbar-controls .data-grid-search { flex-basis: 100%; }
-  .compact-tools { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem; padding: .6rem 0; }
-  .compact-tools > select { max-width: calc(100% - 6rem); font-size: .9rem; }
-  .compact-tools details { flex: 1; }
-  .compact-tools details[open] { flex-basis: 100%; }
-  .compact-tools summary { padding: .65rem 0; min-height: 44px; cursor: pointer; color: var(--green); font-weight: 650; }
-  .compact-filter-list { display: grid; gap: .65rem; padding-bottom: .75rem; }
-  .compact-filter-list .field { margin: 0; }
-  .data-panel .MuiDataGrid-root .MuiDataGrid-cell[data-field="__record"] { padding: 0; }
-  .compact-record { width: 100%; font-weight: 400; padding: .85rem 0; display: grid; gap: .4rem; }
-  .compact-title { font-size: 1rem; font-weight: 700; }
-  .compact-field { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
-  .compact-field > .grid-cell-content { text-align: right; font-variant-numeric: tabular-nums; }
-  .compact-field .grid-row-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
-  .compact-label { flex: 0 0 36%; color: var(--muted); font-size: .85rem; }
-  .compact-record :is(button, a), .table-toolbar-controls > .button { min-height: 44px; }
-  .compact-record a { display: inline-flex; align-items: center; }
+}
+.compact-tools { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem; padding: .6rem 0; }
+.compact-tools > select { max-width: calc(100% - 6rem); font-size: .9rem; }
+.compact-tools details { flex: 1; }
+.compact-tools details[open] { flex-basis: 100%; }
+.compact-tools summary { padding: .65rem 0; min-height: 44px; cursor: pointer; color: var(--green); font-weight: 650; }
+.compact-filter-list { display: grid; gap: .65rem; padding-bottom: .75rem; }
+.compact-filter-list .field { margin: 0; }
+.data-panel .MuiDataGrid-root .MuiDataGrid-cell[data-field="__record"] { padding: 0; }
+.compact-record { width: 100%; font-weight: 400; padding: .85rem 0; display: grid; gap: .4rem; }
+.compact-title { font-size: 1rem; font-weight: 700; }
+.compact-field { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
+.compact-field > .grid-cell-content { text-align: right; font-variant-numeric: tabular-nums; }
+.compact-field .grid-row-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+.compact-label { flex: 0 0 36%; color: var(--muted); font-size: .85rem; }
+.compact-record :is(button, a) { min-height: 44px; }
+.compact-record a { display: inline-flex; align-items: center; }
+@media (max-width: 700px) {
+  .table-toolbar-controls > .button { min-height: 44px; }
   .record-drawer.MuiDrawer-paper { width: 100%; }
   .record-drawer-content { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
   .confirm-dialog.MuiDialog-paper { margin: 1rem; padding: 1.15rem; }
@@ -937,3 +940,129 @@ a.record-row:focus-visible { outline-offset: -2px; }
 .data-panel .MuiDataGrid-columnHeaderTitleContainerContent { min-width: 0; }
 .table-column-heading .MuiDataGrid-columnHeaderTitle { min-width: 0; overflow-wrap: anywhere; }
 .data-panel .MuiDataGrid-columnHeader .MuiDataGrid-iconButtonContainer .MuiIconButton-root { padding: 2px; margin: 0; }
+
+/* Keep account actions independent of the height of neighboring forms. */
+.account-operations { align-items: start; }
+.account-security, .account-reset, .cancel-fee-dialog, .cancel-fee-summary { display: grid; gap: 1rem; }
+.account-security { grid-template-columns: 1fr auto; align-items: center; padding: 1rem; border-radius: .75rem; background: #eef4ed; }
+.account-security p, .account-reset header p { color: var(--muted); font-size: .9rem; margin: .25rem 0 0; }
+.account-reset, .cancel-fee-dialog { padding: clamp(1.1rem, 4vw, 1.65rem); color: var(--ink); }
+.account-reset h2, .cancel-fee-dialog h2 { font-size: 1.4rem; margin: 0; letter-spacing: -.025em; }
+.account-reset .field, .cancel-fee-dialog p { margin: 0; }
+.account-reset .actions, .cancel-fee-dialog .actions { justify-content: flex-end; gap: .6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.account-reset .actions .button, .cancel-fee-dialog .actions .button { font-size: .88rem; padding: .6rem .8rem; }
+.password-entry { position: relative; }
+.password-entry .text-button { position: absolute; top: 0; right: 0; min-height: 0; padding: 0; font-size: .82rem; }
+.operation-warning, .cancel-fee-summary { border-radius: .55rem; background: #f3f6f2; padding: .85rem 1rem; line-height: 1.5; font-size: .9rem; margin: 0; }
+.cancel-fee-dialog .actions .button-danger { background: #a52939; border-color: #a52939; color: white; }
+.cancel-fee-dialog .actions .button-danger:hover { background: #812030; }
+.cancel-fee-summary { gap: .2rem; }
+.cancel-fee-summary b { margin-top: .35rem; font-size: 1.25rem; }
+.cancel-fee-summary span { color: var(--muted); }
+.fee-detail-header .cancel-assessment { color: #962e37; border-color: #e6bfc3; background: white; }
+.fee-detail-header .cancel-assessment:hover { background: #fff1f2; color: #84232c; }
+@media (max-width: 520px) {
+  .account-security { grid-template-columns: 1fr; }
+  .account-reset .actions, .cancel-fee-dialog .actions { display: grid; grid-template-columns: 1fr; }
+}
+.data-panel .pill.rules-locked { color: #784b0c; background: #fff0cc; }
+.club-guidance { padding: .9rem 1rem; border-inline-start: 4px solid #377659; background: #f0f6f1; color: #284736; line-height: 1.55; border-radius: 6px; }
+.club-guidance strong { display: block; margin-bottom: .35rem; }
+.seasons-page .grid-row-actions { gap: .45rem; flex-wrap: nowrap; }
+.seasons-page .grid-row-actions .grid-edit-button { min-height: 34px; padding: .35rem .65rem; }
+.seasons-page .archive-season { color: #495c53; background: #eff2f1; }
+.fee-overview .data-panel .MuiDataGrid-row,
+.fee-overview .data-panel .MuiDataGrid-row:hover { background: white; transition: none; }
+.fee-overview .data-panel .MuiDataGrid-row:nth-child(even) { background: #f8faf8; }
+.fee-overview .fee-title-cell:hover:not(:focus-visible) .fee-detail-arrow { color: var(--green-dark); background: #e4eee2; }
+.fee-overview .grid-edit-button:hover:not(:focus-visible) { background: #eaf0e7; }
+.fee-overview .MuiDataGrid-row :is(.grid-edit-button, a) { transition: none; }
+.fee-overview .MuiDataGrid-row :is(.grid-edit-button, a):hover { text-decoration: underline; text-underline-offset: .2em; }
+.fee-payment-summary[data-status="CANCELLED"] { background: #811f31; }
+.fee-payment-summary[data-status="CANCELLED"] :is(dt, .fee-payment-status) { color: #ffe4e7; }
+.fee-payment-summary[data-status="CANCELLED"] .fee-payment-balance { border-color: #ce8491; }
+@media (min-width: 701px) {
+  .fee-overview .grid-cell-content { max-height: 4.2em; overflow: hidden; }
+  .fee-overview .fee-detail-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+.team-sheet { border-collapse: collapse; width: 100%; text-align: left; font-size: .92rem; overflow-wrap: anywhere; }
+.team-sheet :is(th,td) { padding: .8rem clamp(.35rem, 2vw, 1rem); border-bottom: 1px solid var(--line); }
+.team-sheet thead { background: #edf3ee; color: #254733; }
+.team-sheet tr:nth-child(even) { background: #f7faf7; }
+.standings-table .current-team > * { background: #d7efde; color: #15482d; font-weight: bold; }
+.calendar-event.calendar-training { background: #c9efda; border-color: #0a8259; color: #124e3b; }
+.calendar-event.calendar-match { background: #dcdfff; border-color: #4a46c3; color: #282673; }
+.calendar-event.calendar-other { background: #ffe2b4; border-color: #bb5c00; color: #713304; }
+.calendar-event[data-status="CANCELLED"] { background: #ffe0e4; border-color: #ae213e; color: #872038; text-decoration: line-through; }
+.calendar-event[data-status="DRAFT"] { border: 2px dashed currentColor; }
+.event-page .reply-first {
+  border: 1px solid #cfdfd2;
+  border-radius: 14px;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: #f7faf6;
+}
+.reply-first header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: 1.1rem; }
+.reply-first header h2 { margin: 0; font-size: 1.2rem; }
+.reply-first header span { color: var(--muted); font-size: .88rem; }
+.reply-first .event-fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; }
+.reply-first .event-fieldset > .field { flex: 1 1 12rem; margin: 0; }
+.reply-first .event-fieldset > button { min-height: 44px; background: var(--green-dark); color: white; }
+.reply-first > div + div { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.reply-choices, .attendance-options { display: grid; gap: .5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reply-choices { grid-template-columns: repeat(3, auto); }
+.reply-choices label, .attendance-options label {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .6rem .8rem; min-height: 44px; cursor: pointer; font-size: .88rem; font-weight: 600;
+  color: #34493e; background: white; border: 1px solid #bdccc2; border-radius: .55rem;
+}
+.reply-choices input, .attendance-options input { margin: 0; accent-color: currentColor; width: 1rem; height: 1rem; }
+.reply-choices label:hover, .attendance-options label:hover { border-color: var(--green); }
+.reply-state { display: inline-block; padding: .2rem .55rem; margin-inline-start: .4rem; border-radius: 1rem; background: #edf1ed; font-size: .82rem; }
+.reply-state[data-answer="AVAILABLE"], .reply-choices label[data-answer="AVAILABLE"]:has(:checked),
+.attendance-options label[data-state="PRESENT"]:has(:checked), .participation-choice:is([data-state="PRESENT"],[data-state="AVAILABLE"]) {
+  background: #e2f4e7; color: #195835; border-color: #69a47c;
+}
+.reply-state[data-answer="UNAVAILABLE"], .reply-choices label[data-answer="UNAVAILABLE"]:has(:checked),
+.attendance-options label[data-state="ABSENT"]:has(:checked), .participation-choice:is([data-state="ABSENT"],[data-state="UNAVAILABLE"]) {
+  background: #ffebeb; color: #8a2231; border-color: #cc8088;
+}
+.reply-state[data-answer="UNKNOWN"], .reply-choices label[data-answer="UNKNOWN"]:has(:checked),
+.attendance-options label[data-state="LATE"]:has(:checked), .participation-choice:is([data-state="LATE"],[data-state="LATE_BENCH"]) {
+  background: #fff3d7; color: #7d5109; border-color: #d3a753;
+}
+.attendance-options label[data-state="EXCUSED"]:has(:checked), .participation-choice:is([data-state="EXCUSED"],[data-state="BENCH"]) {
+  background: #e6f0fc; color: #204e83; border-color: #86acd7;
+}
+.event-part-columns .event-fieldset { display: grid; gap: 1rem; }
+.event-part-columns .field { margin: 0; }
+.event-part-columns .reply-choices { grid-template-columns: 1fr; }
+@media (max-width: 640px) {
+  .reply-first .event-fieldset { display: grid; gap: .8rem; }
+  .reply-choices { grid-template-columns: 1fr; }
+  .attendance-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+}
+.event-sheet { display: none; }
+@media print {
+  body:has(.event-sheet) *:not(:has(.event-sheet), .event-sheet, .event-sheet *) { display: none !important; }
+  html:has(.event-sheet), body:has(.event-sheet), body:has(.event-sheet) :has(.event-sheet) {
+    display: block !important; width: auto !important; max-width: none !important; height: auto !important;
+    overflow: visible !important; padding: 0 !important; margin: 0 !important; background: white;
+  }
+  .event-sheet { display: block; color: #111; font: 10pt/1.3 Arial, sans-serif; }
+  .event-sheet header { border-top: 3pt solid #193b2a; padding: 2mm 0 3mm; }
+  .event-sheet header p { margin: 1mm 0; }
+  .event-sheet header p:first-child { font-weight: bold; text-transform: uppercase; letter-spacing: .08em; }
+  .event-sheet header h2 { font-size: 17pt; margin: 2mm 0; }
+  .event-sheet table { width: 100%; border-collapse: collapse; text-align: left; }
+  .event-sheet tr { break-inside: avoid; }
+  .event-sheet :is(th,td) { padding: 1mm 2mm; border: .6pt solid #83918a; height: 9mm; }
+  .event-sheet thead th { border-bottom: 1.5pt solid #193b2a; }
+  .event-sheet thead th:first-child { width: 9mm; }
+  .event-sheet thead th:last-child { width: 30%; }
+  .event-sheet small { display: block; font-weight: normal; }
+  .event-sheet footer { margin: 12mm 0 0 auto; border-top: 1pt solid; width: 55mm; text-align: center; padding-top: 1mm; }
+}
+
+.help-example.help-screen { max-width: 100%; }
+.help-screen a { display: block; cursor: zoom-in; }
+.help-screen a img { margin: auto; width: auto; max-width: 100%; max-height: 28rem; object-fit: contain; }

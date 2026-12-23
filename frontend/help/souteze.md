@@ -26,6 +26,8 @@ V **Kritériích pořadí** vyberte jedinečné metriky a směry řazení, přes
 
 ## Přihlásit týmy nebo upravit pravidla
 
-V detailu ročníku použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku. **Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení výsledku nebo archivaci jsou použitá pravidla pouze ke čtení.
+V detailu ročníku použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku. **Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení prvního výsledku už nelze změnit pravidla, přidat tým ani tým odhlásit. Další zápasy ve stejném ročníku můžete plánovat až do archivace sezóny.
+
+![Stav Výsledek potvrzen označuje ročník, ve kterém už se hrálo. Odkaz vpravo otevře pravidla a seznam přihlášených týmů.](/guides/locked.png)
 
 Pokud ročník mezitím změnil jiný správce, zkontrolujte jeho aktuální stav před dalším uložením. Přihlášky i pravidla používají společnou verzi ročníku.

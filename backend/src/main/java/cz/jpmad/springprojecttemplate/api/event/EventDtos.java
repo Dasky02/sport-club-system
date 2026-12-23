@@ -168,7 +168,7 @@ public final class EventDtos {
 
     public record ParticipantSideChoice(UUID playerId, String name, List<UUID> teamSeasonIds) {}
 
-    public record LineupEntry(String name, Nomination nomination) {}
+    public record LineupEntry(String name, Nomination nomination, Availability availability) {}
 
     public record EventDetails(
             Event event, List<Team> teams, MatchDetails match, List<Participant> participants, List<LineupEntry> lineup) {}

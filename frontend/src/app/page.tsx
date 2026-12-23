@@ -1,7 +1,6 @@
 import { ClubGallery } from "@/components/ClubGallery";
-import { ClubIcon } from "@/components/ClubIcon";
 import { HomeActions } from "@/components/HomeActions";
-import { FeatureTour } from "@/components/FeatureTour";
+import { FeatureTour, TourLink } from "@/components/FeatureTour";
 
 export default function HomePage() {
   return <>
@@ -10,7 +9,7 @@ export default function HomePage() {
         <h1 id="welcome-title">Klubový portál</h1>
         <p>Tréninky, zápasy, zprávy i příspěvky na jednom místě pro celý sportovní klub.</p>
         <HomeActions />
-        <a className="tour-link" href="#funkce">Prozkoumat funkce <ClubIcon name="chevronDown" /></a>
+        <TourLink />
       </div>
       <ClubGallery />
     </section>

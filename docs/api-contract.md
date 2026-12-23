@@ -360,3 +360,11 @@ Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuální
 - Příklad těla `{"page":0,"size":20,"query":"trenink","filters":{"status":"UNPAID"},"sort":"dueOn","descending":false,"overdue":true}`. Sloupce `title`, `person`, `dueOn`, `amount`, `paid`, `balance`, `status` lze kombinovat. Stav je přesná hodnota enumu. Počet a položky používají stejné podmínky, součty po měnách zůstávají za celý povolený rozsah. Při shodě rozhoduje ID.
 - `GET /conversations/{id}/messages` přijímá volitelně `before` nebo `after` s UUID viditelné zprávy stejného vlákna. Bez samotné hraniční zprávy, před ní od nejnovější, za ní od nejstarší. Nekombinovat s nenulovým číslem stránky. Po opětovném připojení platí nový začátek členství.
 - Neočekávaná chyba obsloužená centrálním handlerem vrací v hlavičce `X-Operation-Id` náhodné ID pro dohledání v logu.
+
+## Týmové přehledy a schránka (R02)
+
+`POST /me/coached/fees/search` používá filtr předpisů a vrací přehled pouze za aktivní hráčské i trenérské vazby ve stejné aktuální sezóně. Bez vazby je prázdný, CHILD nemá přístup. Detail a zápis plateb se nemění.
+
+`POST /notifications/{id}/delete` a `POST /notifications/delete-all` odstraní jen dostupná doručení přihlášeného příjemce (204). Ostatní schránky zůstanou beze změny.
+
+Hráč a oprávněný rodič mohou před uzávěrkou odpovědět na trénink i zápas. Odpověď nemění skutečnou docházku. Nominace mimo zápas a odpověď na jinou klubovou akci vrací 409. Vlastní aktivní hráč vidí v `lineup` svého týmu jméno, dostupnost a zveřejněnou nominaci bez poznámek. Trénink počítá se všemi účastníky. Bez změny schématu.

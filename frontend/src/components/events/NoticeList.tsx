@@ -4,10 +4,11 @@ import { EmptyState } from "@/components/club/Resource";
 import { displayDateTime } from "./clubTime";
 import { noticeLabels } from "./labels";
 
-export function NoticeList({ notices, admin, compact = false, markRead, pending }: {
+export function NoticeList({ notices, admin, compact = false, markRead, remove, pending }: {
   notices: Notice[];
   admin: boolean;
   compact?: boolean;
+  remove?: (id: string) => void;
   markRead?: (id: string) => void;
   pending?: string | null;
 }) {
@@ -34,6 +35,8 @@ export function NoticeList({ notices, admin, compact = false, markRead, pending 
           disabled={pending != null} onClick={() => markRead(notice.id)}>
           {pending === notice.id ? "Ukládám…" : "Označit jako přečtené"}
         </button>}
+        {remove && <button className="text-button" disabled={pending != null} aria-label={`Smazat oznámení ${notice.title}`}
+          onClick={() => remove(notice.id)}>Smazat</button>}
       </li>;
     })}
   </ul>;

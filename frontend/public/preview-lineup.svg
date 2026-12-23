@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="180" viewBox="0 0 440 180" font-family="system-ui,sans-serif" font-size="16">
+  <g transform="translate(6 6)" fill="#124e3b">
+    <rect width="428" height="50" rx="8" fill="#c9efda"/>
+    <rect width="5" height="50" rx="2"/>
+    <text x="20" y="31" font-weight="700">Ema</text>
+    <text x="126" y="31">Mohu</text>
+    <text x="270" y="31">Nominována</text>
+  </g>
+  <g transform="translate(6 64)" fill="#282673">
+    <rect width="428" height="50" rx="8" fill="#dcdfff"/>
+    <rect width="5" height="50" rx="2"/>
+    <text x="20" y="31" font-weight="700">Adam</text>
+    <text x="126" y="31">Mohu</text>
+    <text x="270" y="31">Náhradník</text>
+  </g>
+  <g transform="translate(6 122)" fill="#713304">
+    <rect width="428" height="50" rx="8" fill="#ffe2b4"/>
+    <rect width="5" height="50" rx="2"/>
+    <text x="20" y="31" font-weight="700">Jana</text>
+    <text x="126" y="31">Nemohu</text>
+    <text x="270" y="31">Nenominována</text>
+  </g>
+</svg>

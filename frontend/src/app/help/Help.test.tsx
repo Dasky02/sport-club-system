@@ -52,6 +52,7 @@ it("zobrazí postup a označí aktivní téma v příslušné sekci", async () =
   vi.mocked(getClubSetupStatus).mockResolvedValue({ completed: true, available: false, clubName: "Klub" });
   render(<Help topic="sprava-prispevku" />);
   const article = await screen.findByRole("article", { name: "Vystavení příspěvku, úhrady a storna" });
+  expect(within(article).getByRole("img", { name: /Před zrušením/ })).toHaveAttribute("src", "/guides/cancel-fee.png");
   expect(within(article).getByRole("heading", { name: "Při ukládání platby vypadlo spojení" })).toBeVisible();
   expect(within(article).getByRole("link", { name: "Členských příspěvcích" })).toHaveAttribute("href", "/admin/fees");
   const nav = within(screen.getByRole("navigation", { name: "Obsah nápovědy" }));

@@ -1,20 +1,20 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { getFeeOverview, searchFees, type FeeAssessment, type FeeStatus } from "@/api/fees";
+import { getFeeOverview, searchCoachedFees, searchFees, type FeeAssessment, type FeeStatus } from "@/api/fees";
 import { completeUser } from "@/test/fixtures";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { FeeOverview, FeeWorkspace } from "./FeeOverview";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/fees" }));
-const roles = vi.hoisted(() => ({ admin: false }));
+const roles = vi.hoisted(() => ({ admin: false, coach: false }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({
   user: { ...completeUser, role: roles.admin ? "ADMIN" : "USER" },
-  context: { capabilities: roles.admin ? ["MANAGE_CLUB"] : [], children: [
+  context: { teamContexts: [{ coach: roles.coach }], capabilities: roles.admin ? ["MANAGE_CLUB"] : [], children: [
     { playerId: "first", displayName: "První dítě" }, { playerId: "second", displayName: "Druhé dítě" },
   ] },
 }) }));
-vi.mock("@/api/fees", () => ({ getFeeOverview: vi.fn(), searchFees: vi.fn() }));
+vi.mock("@/api/fees", () => ({ getFeeOverview: vi.fn(), searchCoachedFees: vi.fn(), searchFees: vi.fn() }));
 
 const fee = (id: string, title: string, status: FeeStatus): FeeAssessment => ({
     id, title, status, version: "1", personId: "person", personName: "Jana Nová",
@@ -74,7 +74,7 @@ it("nabídne obě děti a správci otevře nejprve celý klub", async () => {
   vi.mocked(getFeeOverview).mockResolvedValue({
     assessments: { items: [], page: 0, size: 20, totalPages: 0, totalElements: "0" }, totals: [],
   });
-  const workspace = (personal: boolean) => <SaveNoticeProvider><FeeWorkspace personal={personal} overdue={false} /></SaveNoticeProvider>;
+  const workspace = (personal: boolean) => <SaveNoticeProvider><FeeWorkspace team={personal} overdue={false} /></SaveNoticeProvider>;
   const view = render(workspace(false));
   expect(await screen.findByRole("link", { name: "První dítě" })).toHaveAttribute("href", "/my-children/first/fees");
   expect(screen.getByRole("link", { name: "Druhé dítě" })).toHaveAttribute("href", "/my-children/second/fees");
@@ -84,8 +84,23 @@ it("nabídne obě děti a správci otevře nejprve celý klub", async () => {
     view.rerender(workspace(false));
     await screen.findByRole("heading", { name: "Členské příspěvky" });
     expect(getFeeOverview).toHaveBeenLastCalledWith(0, true, undefined, 20);
-    view.rerender(workspace(true));
-    await screen.findByRole("heading", { name: "Moje příspěvky" });
-    expect(getFeeOverview).toHaveBeenLastCalledWith(0, false, undefined, 20);
+    expect(screen.queryByText("Moje příspěvky")).toBeNull();
   } finally { roles.admin = false; }
+});
+
+it.each([0, 1])("trenér začíná na týmech a osobní odkaz závisí na počtu předpisů (%i)", async count => {
+  roles.coach = true;
+  try {
+    vi.mocked(getFeeOverview).mockResolvedValue({
+      assessments: { items: [], page: 0, size: 1, totalPages: count, totalElements: String(count) }, totals: [],
+    });
+    vi.mocked(searchCoachedFees).mockResolvedValue({
+      assessments: { items: [fee("1", "Týmový předpis", "UNPAID")], page: 0, size: 20, totalPages: 1, totalElements: "1" },
+      totals: [],
+    });
+    render(<SaveNoticeProvider><FeeWorkspace team={false} overdue={false} /></SaveNoticeProvider>);
+    expect(await screen.findByText("Týmový předpis")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Týmový předpis" })).toBeNull();
+    expect(screen.queryAllByRole("link", { name: "Moje příspěvky" })).toHaveLength(count);
+  } finally { roles.coach = false; }
 });

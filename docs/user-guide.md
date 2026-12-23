@@ -162,7 +162,7 @@ Před archivací sezóny uzavřete zveřejněné akce a zahoďte nepotřebné ko
 
 ### Administrátor a trenér
 
-V části **Přehled → Účast na tréninku** vyberte zveřejněný trénink v příštích 30 dnech, který spravujete. Graf rozlišuje potvrzenou účast, odmítnutí, nejistou odpověď a chybějící odpověď. V detailu tréninku po začátku uvidíte zapsanou docházku, včetně omluv, pozdních příchodů a hráčů bez záznamu. Vyřazení hráči se do součtů nezahrnují.
+V části **Přehled → Účast na tréninku** vyberte zveřejněný trénink v příštích 30 dnech, který spravujete. Přehled ukáže počet hráčů, se kterými se na trénink počítá. V detailu tréninku po začátku uvidíte zapsanou docházku, včetně omluv, pozdních příchodů a hráčů bez záznamu. Vyřazení hráči se do součtů nezahrnují.
 
 1. Založte sport a klubový tým. V **Týmy a členství** zařaďte tým do otevřené sezóny. Poté použijte **Naplánovat akci pro tým** nebo otevřete **Kalendář → Vytvořit akci**. U zápasu potřebujete dva týmy stejného sportu a formát. Pro soutěžní zápas vyberte ročník, ve kterém jsou přihlášené obě strany.
 2. Vyplňte termín v českém místním čase, místo a případně uzávěrku dostupnosti. Prázdná uzávěrka znamená začátek akce. Uložte koncept. Před zveřejněním můžete v **Upravit údaje akce** změnit i domácí či hostující tým, soutěžní ročník a formát. Pokud je hráč v den zápasu na obou soupiskách, vyberte jeho tým v poli **Tým pro [jméno hráče]**. Pak zvolte **Zveřejnit akci**. Aplikace přidá hráče se členstvím platným v den akce. Členství uložíte i přes **Hráči a osoby → Přiřadit**. Aktuální trenér všech zúčastněných klubových týmů může akci zveřejnit, měnit a zrušit.
@@ -253,3 +253,7 @@ Výběr hodnoty v řádku uloží změnu ihned. Kliknutím na jméno otevřete p
 V Příspěvcích přepínejte mezi vlastními předpisy a jmény dětí. Správci se otevře celý klub. Po odhlášení z nabídky účtu se otevře přihlášení bez návratové adresy.
 
 Kapitoly v `frontend/help` se načítají za běhu. Samostatný odstavec Markdown může obsahovat `![Popis ukázky](/preview-reply.png)`. Přibalené ukázky jsou `preview-reply.png`, `preview-attendance.png` a `preview-fees.png`. Nové obrázky vyžadují doplnění seznamu v Help.tsx a sestavení frontendu.
+
+Na tréninku se zapisuje docházka všech hráčů. U zápasu lze po uzávěrce vytisknout soupisku včetně náhradníků. Trenér najde sezónní přehled příspěvků v části **Moje týmy**. Oznámení lze jednotlivě i hromadně odstranit ze své schránky.
+
+U tréninku i zápasu nad přehledem spoluhráčů zvolte **Přijdu**, **Omlouvám se** nebo **Zatím nevím** a uložte odpověď. Skutečnou docházku zapisuje trenér nebo správce po začátku akce. Po uzávěrce najde trenér v záhlaví zápasu **Vytisknout soupisku / PDF**. V záhlaví tréninku je **Vytisknout docházku / PDF** s místem na ruční zápis. Trenérovi se v příspěvcích otevřou **Moje týmy**. Vlastní přehled se nabízí jen při existenci osobního předpisu.

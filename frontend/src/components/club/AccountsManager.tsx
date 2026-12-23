@@ -1,5 +1,6 @@
 "use client";
 
+import Dialog from "@mui/material/Dialog";
 import { useState, type FormEvent } from "react";
 import { activateChildAccount, createAccount, declineAccountPersonLink, getAccounts, linkAccountPerson, resetAccountPassword, setAccountEnabled, setAccountRole, setAccountType, type AdminAccount } from "@/api/accounts";
 import { allPages, createPerson, getPersons } from "@/api/teams";
@@ -44,6 +45,8 @@ function NewAccount({ persons, saved, close }: { persons: PersonResponse[]; save
 
 function AccountEditor({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: (account: AdminAccount) => void }) {
   const [pending, setPending] = useState(false); const [error, setError] = useState<unknown>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [confirmation, setConfirmation] = useState<{ title: string; description: string; action: () => Promise<AdminAccount | void> } | null>(null);
   const run = async (action: () => Promise<AdminAccount | void>) => { setPending(true); setError(null); setConfirmation(null); try { saved((await action()) ?? account); } catch (caught) { setError(caught); } finally { setPending(false); } };
@@ -57,6 +60,13 @@ function AccountEditor({ account, persons, saved }: { account: AdminAccount; per
     if (account.enabled) setConfirmation({ title: "Potvrdit zákaz účtu", description: "Zákaz odvolá přihlášení tohoto účtu. Pokud jde o posledního aktivního rodiče dítěte, zakáže také jeho dětský účet. Osoby a sportovní historie zůstanou zachovány.", action: () => setAccountEnabled(account.id, false, reason) });
     else void run(() => account.accountType === "CHILD" ? activateChildAccount(account.id, reason) : setAccountEnabled(account.id, true, reason));
   };
+  function closeReset() {
+    if (pending) return;
+    setResetOpen(false);
+    setPasswordError("");
+    setReveal(false);
+    setError(null);
+  }
   function resetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -74,6 +84,11 @@ function AccountEditor({ account, persons, saved }: { account: AdminAccount; per
   return <article className="detail-card club-stack" aria-label={account.username} aria-busy={pending}>
     {account.personLinkRequestState === "REQUESTED" && <p>Čeká na ověření žádosti o propojení.</p>}
     {account.personLinkRequestState === "DECLINED" && <p>Žádost o propojení byla zamítnuta.</p>}
+    <div className="account-security">
+      <div><strong>Heslo účtu</strong><p>Pro člena, který se nemůže přihlásit.</p></div>
+      <button type="button" className="button button-secondary button-small" disabled={pending} aria-haspopup="dialog"
+        onClick={() => { setError(null); setResetOpen(true); }}>Obnovit heslo</button>
+    </div>
     <div className="account-operations">
     {!account.personId && <form className="club-form" aria-label={`Propojení osoby ${account.username}`} onSubmit={event => submit(event, data => linkAccountPerson(account.id, String(data.get("personId") ?? ""), String(data.get("reason") ?? "").trim()))}>
       <SelectField name="personId" label="Osoba pro propojení" defaultValue="" required disabled={pending} hint="Propojení vyžaduje ověření identity a je trvalé."><option value="">Vyberte ověřenou osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}</option>)}</SelectField><ReasonField label="Odůvodnění propojení" disabled={pending} /><button className="button button-small" disabled={pending}>Propojit ověřenou osobu</button>
@@ -92,18 +107,29 @@ function AccountEditor({ account, persons, saved }: { account: AdminAccount; per
     <form className="club-form" aria-label={`Přístup účtu ${account.username}`} onSubmit={changeAccess}>
       <ReasonField label="Odůvodnění změny přístupu" disabled={pending} /><button className="button button-secondary button-small" disabled={pending}>{account.enabled ? "Zakázat účet" : account.accountType === "CHILD" ? "Aktivovat dětský účet" : "Povolit účet"}</button>
     </form>
-    <details>
-      <summary>Obnovit heslo</summary>
-      <form className="club-form" aria-label={`Obnova hesla pro ${account.username}`} onSubmit={resetPassword}>
-        <p className="field-hint">Ověřte identitu člena a nové heslo předejte soukromě. Tato změna ukončí jeho dosavadní přihlášení.</p>
-        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={passwordError} hint={passwordLengthHint} />
-        <ReasonField label="Odůvodnění obnovy hesla" disabled={pending} />
-        <button className="button button-secondary button-small" disabled={pending}>Nastavit nové heslo</button>
-      </form>
-    </details>
     </div>
+    <Dialog open={resetOpen} onClose={closeReset} aria-labelledby="password-title" fullWidth maxWidth="xs">
+      <form className="account-reset" onSubmit={resetPassword} aria-busy={pending}>
+        <header><h2 id="password-title">Obnovit heslo</h2>
+          <p>{account.username}{account.firstName && ` · ${account.firstName} ${account.lastName}`}</p>
+        </header>
+        <div className="password-entry">
+          <FormField name="newPassword" label="Nové heslo" type={reveal ? "text" : "password"} autoComplete="new-password" minLength={6} required disabled={pending} error={passwordError} hint={passwordLengthHint} />
+          <button type="button" className="text-button" aria-pressed={reveal} onClick={() => setReveal(!reveal)}>
+            {reveal ? "Skrýt heslo" : "Zobrazit heslo"}
+          </button>
+        </div>
+        <ReasonField label="Odůvodnění obnovy hesla" disabled={pending} />
+        <p className="operation-warning">Obnova ukončí všechna přihlášení tohoto účtu. Nové heslo předejte soukromě po ověření totožnosti.</p>
+        <FormError error={error} />
+        <div className="actions">
+          <button className="button button-secondary" type="button" onClick={closeReset} disabled={pending}>Zrušit</button>
+          <button className="button" disabled={pending}>{pending ? "Ukládám…" : "Nastavit nové heslo"}</button>
+        </div>
+      </form>
+    </Dialog>
     {confirmation && <section className="message" aria-label="Potvrzení změny účtu"><h4>{confirmation.title}</h4><p>{confirmation.description}</p><div className="actions"><button className="button button-small" disabled={pending} onClick={() => void run(confirmation.action)}>{confirmation.title}</button><button className="text-button" disabled={pending} onClick={() => setConfirmation(null)}>Zrušit změnu</button></div></section>}
-    <FormError error={error} />
+    {!resetOpen && <FormError error={error} />}
   </article>;
 }
 

@@ -35,6 +35,8 @@ public final class ChildAccessPolicy {
                     || path.equals("/auth/login")
                     || path.equals("/auth/register")
                     || path.equals("/notifications/read-all")
+                    || path.equals("/notifications/delete-all")
+                    || path.matches("/notifications/" + UUID + "/delete")
                     || path.matches("/notifications/" + UUID + "/read")
                     || path.equals("/conversations")
                     || path.matches("/conversations/" + UUID + "/(messages|participants|read)");

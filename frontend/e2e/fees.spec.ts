@@ -72,12 +72,24 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await page.getByRole("button", { name: "Vystavit předpis" }).click();
   await expect(page.getByRole("heading", { name: "Nezaplaceno" })).toBeVisible();
   const feeId = page.url().split("/").at(-1);
+  await page.getByRole("button", { name: "Zrušit předpis" }).click();
+  const cancelDialog = page.getByRole("dialog", { name: "Zrušit předpis?" });
+  await expect(cancelDialog).toBeVisible();
+  await expect(cancelDialog).not.toContainText(/upomín/i);
+  await cancelDialog.getByRole("button", { name: "Ponechat předpis" }).click();
+  await expect(cancelDialog).toBeHidden();
   await page.getByRole("button", { name: "Upravit předpis" }).click();
   await page.getByLabel("Název předpisu").fill("Upravený testovací příspěvek");
   await page.getByRole("button", { name: "Uložit změny" }).click();
   await expect(page.getByRole("heading", { name: "Upravený testovací příspěvek" })).toBeVisible();
   await page.getByRole("link", { name: "Všechny předpisy" }).click();
   const assessments = page.getByRole("grid", { name: "Předpisy" });
+  const firstRow = assessments.locator(".MuiDataGrid-row").first();
+  await expect(firstRow).toBeVisible();
+  const color = await firstRow.evaluate(el => getComputedStyle(el).backgroundColor);
+  await firstRow.hover();
+  await expect(firstRow).toHaveCSS("transition-duration", "0s");
+  await expect(firstRow).toHaveCSS("background-color", color);
   await assessments.getByRole("row").filter({ hasText: "Upravený testovací příspěvek" }).getByRole("button", { name: "Upravit", exact: true }).click();
   const editor = page.getByRole("dialog");
   await editor.getByRole("textbox", { name: "Název předpisu" }).fill("Upravený příspěvek v tabulce");
@@ -85,6 +97,45 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await expect(assessments.getByRole("rowheader", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
   await page.getByRole("link", { name: "Detail předpisu Upravený příspěvek v tabulce" }).click();
   await expect(page.getByRole("heading", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    const person = await mutate("/persons", { firstName: "Test", lastName: "Stránkování" });
+    for (let i = 1; i <= 62; i++) {
+      await mutate("/fees", { personId: person.id, seasonId: season.id, title: `Doprava ${String(i).padStart(2, "0")}`,
+        amount: "20", currency: "CZK", dueOn: clubDateKey(new Date()) });
+    }
+    await page.goto("/fees");
+    const search = page.getByRole("searchbox", { name: "Hledat v tabulce" });
+    await search.fill("doprava");
+    await page.getByRole("button", { name: "Filtrovat sloupec Osoba" }).click();
+    await page.getByRole("dialog").getByRole("searchbox").fill("strankovani");
+    await page.keyboard.press("Escape");
+    const pager = page.locator(".MuiTablePagination-root");
+    await expect(pager).toContainText("z 62");
+    await assessments.locator('[data-field="title"] .MuiDataGrid-columnHeaderTitle').click();
+    await pager.getByRole("combobox").click();
+    await page.getByRole("option", { name: "50", exact: true }).click();
+    await expect(assessments.getByRole("rowheader")).toHaveCount(50);
+    await pager.locator("button").last().click();
+    const target = page.getByRole("link", { name: "Detail předpisu Doprava 59" });
+    for (const browserBack of [false, true]) {
+      await target.evaluate(link => link.scrollIntoView({ block: "center", behavior: "instant" }));
+      const offset = await page.evaluate(() => window.scrollY);
+      expect(offset).toBeGreaterThan(0);
+      await target.click();
+      await expect(page.getByRole("heading", { name: "Doprava 59" })).toBeVisible();
+      if (browserBack) await page.goBack();
+      else await page.getByRole("link", { name: "Všechny předpisy" }).click();
+      await expect(page).toHaveURL(/\/fees$/);
+      await expect(search).toHaveValue("doprava");
+      await expect(page.getByText(/Osoba · strankovani/)).toBeVisible();
+      await expect(pager.getByRole("combobox")).toHaveText("50");
+      await expect(assessments.getByRole("rowheader")).toHaveCount(12);
+      await expect(assessments.locator('[role="columnheader"][data-field="title"]')).toHaveAttribute("aria-sort", "ascending");
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(offset, 0);
+    }
+    await page.goto(`/admin/fees/${feeId}`);
+    await expect(page.getByRole("heading", { name: "Upravený příspěvek v tabulce" })).toBeVisible();
+  }
   await mutate(`/seasons/${season.id}/archive`, {}, 200);
   const balance = page.getByRole("region", { name: "Stav předpisu" });
   const paymentRequests: string[] = [];

@@ -41,6 +41,11 @@ public class FeeController {
         return service.search(user.getId(), search);
     }
 
+    @PostMapping("/me/coached/fees/search")
+    public Overview coached(@AuthenticationPrincipal User user, @Valid @RequestBody Search search) {
+        return service.searchCoached(user.getId(), search);
+    }
+
     @PostMapping("/me/fees/search")
     public Overview searchOwn(@AuthenticationPrincipal User user, @Valid @RequestBody Search search) {
         return service.searchMember(user.getId(), null, search);

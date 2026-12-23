@@ -83,7 +83,9 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.getByRole("button", { name: "Přidat hráče do týmu" }).click();
   await expect(page.getByText("Členství bylo uloženo.")).toBeVisible();
   await page.getByRole("link", { name: "Zobrazit soupisku" }).click();
-  await expect(page.getByRole("link", { name: /^Testovací Správce Od/ })).toBeVisible();
+  const memberRow = page.getByRole("row", { name: /Testovací Správce/ });
+  await expect(memberRow.getByRole("link", { name: "Testovací Správce" })).toBeVisible();
+  await expect(memberRow).toContainText("Od");
 
   await page.goto(eventFormUrl);
   await expect(page.getByRole("checkbox", { name: "Testovací tým A" })).toBeChecked();
@@ -102,25 +104,13 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(page.getByText("Akce zveřejněna.", { exact: true })).toBeVisible();
   await expect(dataRow(page, /^Testovací Správce/)).toBeVisible();
   await expect(page.getByRole("region", { name: /Nominace hráče/ })).toHaveCount(0);
-  const saveNomination = page.getByRole("button", { name: "Uložit návrh nominace" });
-  await expect(saveNomination).toBeHidden();
-  await page.getByRole("button", { name: "Připravit nominaci" }).click();
-  const nominations = page.getByRole("dialog", { name: "Nominace týmu" });
-  const choice = nominations.getByRole("combobox").first();
-  await expect(choice).toBeVisible();
-  expect(await choice.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(60);
-  await nominations.getByRole("button", { name: "Zrušit" }).click();
-  await expect(nominations).toBeHidden();
-  await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
-  await expect(page.getByRole("region", { name: /Dostupnost hráče Testovací Správce/ })).toBeVisible();
-  await page.getByRole("combobox", { name: "Odpověď" }).selectOption("AVAILABLE");
-  await page.getByRole("button", { name: "Uložit dostupnost" }).click();
+  await expect(page.getByRole("button", { name: "Připravit nominaci" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Nominace" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Vaše dostupnost" })).toBeVisible();
+  await page.getByRole("radio", { name: "Přijdu" }).check();
+  await page.getByRole("button", { name: "Uložit odpověď" }).click();
   await expect(page.getByText("Dostupnost uložena.")).toBeVisible();
-  await dataRow(page, /^Testovací Správce/).getByRole("rowheader").getByRole("button").click();
-  await page.getByLabel("Návrh nominace", { exact: true }).selectOption("SELECTED");
-  await saveNomination.click();
-  await expect(page.getByText("Návrh nominace uložen.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Zveřejnit nominaci" })).toBeVisible();
+  await expect(page.getByText(/Počítá se se všemi hráči/)).toBeVisible();
 
   const eventPath = new URL(page.url()).pathname;
   const month = clubDateKey(startsAt).slice(0, 7);
@@ -142,10 +132,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(notices.getByRole("listitem").first()).toContainText("Večerní trénink");
   await expect(notices.getByRole("listitem").first()).toContainText("Nepřečteno");
   const attendance = page.getByRole("region", { name: "Účast na tréninku" });
-  const replyCounts = attendance.locator("dl > div");
-  await expect(replyCounts.filter({ hasText: /^Přijdou/ })).toHaveText("Přijdou1");
-  await expect(replyCounts.filter({ hasText: /^Bez odpovědi/ })).toHaveText("Bez odpovědi0");
-  await expect(attendance.getByLabel("Odpovědi na trénink")).toBeVisible();
+  await expect(attendance).toContainText("na soupisce (1)");
   await expect(attendance.getByRole("combobox", { name: "Trénink" })).toHaveValue(eventPath.split("/").pop()!);
   await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
   await notices.getByRole("link", { name: "Všechna" }).click();
@@ -154,10 +141,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await expect(badge).toHaveText("1");
   await page.getByRole("button", { name: "Označit jako přečtené" }).click();
   await expect(badge).toHaveCount(0);
-  const detail = await (await page.request.get(apiUrl + eventPath)).json();
-  await post(eventPath + "/nomination/publish", { version: detail.event.version }, 200);
-  await expect(badge).toHaveText("1", { timeout: 20_000 });
-  await page.getByRole("button", { name: "Označit vše jako přečtené" }).click();
-  await expect(badge).toHaveCount(0);
-  await expect(page.getByText("Nepřečtená oznámení: 0")).toBeVisible();
+  await page.getByRole("button", { name: "Smazat vše" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Smazat vše" }).click();
+  await expect(page.getByText("Zatím nemáte žádná oznámení.")).toBeVisible();
 });

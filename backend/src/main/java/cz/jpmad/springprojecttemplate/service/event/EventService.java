@@ -434,6 +434,9 @@ public class EventService {
         Access a = actor(user, true);
         Event e = event(a, id);
         Participant p = participant(a, id, player);
+        if (e.type() == Type.OTHER) {
+            throw conflict("Účast lze potvrdit jen na trénink nebo zápas.");
+        }
         open(e.seasonId());
         version(request.version(), p.version());
         OffsetDateTime deadline =
@@ -467,6 +470,9 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
+        }
         var changes = nominationChanges(data.participants(a.user(), a.day(), id, null), request);
         for (NominationEntry entry : changes) {
             data.nominate(id, entry.playerId(), user, a.now(), entry.nomination());
@@ -482,6 +488,9 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
+        }
         List<UUID> changed = data.publishNomination(id, a.now());
         if (!changed.isEmpty()) {
             boolean first = e.nominationPublishedAt() == null;

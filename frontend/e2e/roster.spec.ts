@@ -197,6 +197,10 @@ test("jediný správce, dva sporty, offline hráči a zachovaná historie člens
 
   await page.goto("/admin/seasons");
   const card = dataRow(page, seasonName);
+  for (const width of [768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(card.getByRole("button", { name: "Archivovat sezónu" })).toBeInViewport({ ratio: 0.99 });
+  }
   await card.getByRole("button", { name: "Archivovat sezónu" }).click();
   await page.getByRole("dialog", { name: "Archivace sezóny" }).getByRole("button", { name: "Potvrdit archivaci" }).click();
   await expect(card.getByText("Archivovaná", { exact: true })).toBeVisible();

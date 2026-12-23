@@ -6,7 +6,15 @@ section: Sport a účast
 
 # Dostupnost, nominace a docházka
 
-## Připravit a zveřejnit nominaci
+## Připravit a zveřejnit nominaci na zápas
+
+Na trénink se automaticky počítá se všemi hráči. Hráč nebo rodič může předem potvrdit účast nebo se omluvit. Nominace se používají jen u zápasu.
+
+![Odpověď hráče a rozhodnutí trenéra jsou dva různé údaje.](/preview-lineup.svg)
+
+Po uzávěrce dostupnosti v detailu zápasu zvolte **Vytisknout soupisku / PDF**. Soupiska rozlišuje i nezveřejněné návrhy. Před sdílením je zkontrolujte.
+
+![Po uzávěrce najdete tisk soupisky vpravo nahoře u názvu zápasu.](/guides/print-match.png)
 
 1. V tabulce **Účastníci** změňte hodnotu přímo ve sloupci **Nominace**. Návrh se uloží ihned.
 2. Pod výběrem zkontrolujte rozdíl oproti zveřejněnému stavu. Kliknutím na jméno otevřete všechny možnosti hráče.
@@ -19,6 +27,10 @@ section: Sport a účast
 - V detailu hráče použijte **Vyřadit z akce** a uveďte důvod, pokud to stav akce a účasti dovoluje. Vyřazení účastníci se do souhrnu docházky nezapočítají.
 - Správce může obnovit vyřazenou účast před začátkem zveřejněné akce, pokud hráč stále splňuje podmínky členství. Když změnu členství blokuje budoucí účast, vyřešte nejdřív dotčenou akci.
 
+## Vytisknout docházku na trénink
+
+![Pro papírovou docházku otevřete trénink a zvolte Vytisknout docházku / PDF. Do posledního sloupce můžete při tréninku psát.](/guides/print-training.png)
+
 ## Zapsat docházku a nastoupení
 
 Po začátku změňte stav přímo v řádku hráče. U zápasu vyberte **Start v zápase**. Volba **Na lavičce** znamená přítomnost bez nastoupení. Pro poznámku nebo opravu s důvodem otevřete jméno hráče.
@@ -28,6 +40,8 @@ Po začátku změňte stav přímo v řádku hráče. U zápasu vyberte **Start 
 Po začátku akce otevřete **Docházka** u hráče a vyberte **Přítomen**, **Nepřítomen**, **Omluven** nebo **Pozdní příchod**. U zápasu zaznamenejte také **Nastoupil(a)**. Můžete přidat poznámku. Zvolte **Uložit docházku**. Změna se projeví v řádku a u tréninku i v jeho souhrnu.
 
 Opravu dostupnosti po uzávěrce nebo docházky po dokončení provádí správce s odůvodněním.
+
+![Klikněte na jméno hráče, zvolte stav docházky a uložte ho. U zápasu po výběru přítomnosti zadejte také, zda hráč nastoupil.](/guides/attendance.png)
 
 ## Někdo současně upravuje stejný řádek
 

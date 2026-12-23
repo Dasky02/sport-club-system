@@ -67,8 +67,13 @@ def signed_in(name):
     return client
 
 
+def contacts():
+    key = uuid.uuid4().hex[:10]
+    return {"email": f"clen-{key}@example.invalid", "phone": f"+420 000 {int(key, 16) % 1000000:06d}"}
+
+
 def person(first, last):
-    return api("/persons", {"firstName": first, "lastName": last})["id"]
+    return api("/persons", {**contacts(), "firstName": first, "lastName": last})["id"]
 
 
 def user(name, person_id, kind="STANDARD"):
@@ -87,7 +92,7 @@ def create_people():
     for i in range(60):
         child = i < 30
         player = api("/players", {"person": {
-            "firstName": first_names[i % 10], "lastName": surnames[i // 10],
+            **contacts(), "firstName": first_names[i % 10], "lastName": surnames[i // 10],
             "birthDate": f"{DAY.year - (14 if child else 25)}-04-12"}})
         if i < 22:
             indexes = [i if i < 20 else i - 20] + ([i - 2] if i in (4, 5) else [])
@@ -175,6 +180,8 @@ def publish(year, index, kind, day, draft=False, overnight=False):
             "schedule": {"title": f"{label} · {title}", "location": "Hala Orion" if index % 4 > 1 else "Hřiště Orion",
                          "startsAt": start.isoformat(), "endsAt": (start + timedelta(hours=25 if overnight else 2)).isoformat()}}
     if match:
+        if year and index == 16:
+            body["schedule"]["availabilityDeadline"] = at(DAY - timedelta(days=1)).isoformat()
         body["match"] = {"competitionSeasonId": league, "homeTeamSeasonId": ids[0],
                          "awayTeamSeasonId": ids[1 + (index // 4) % 3]}
     event = api("/events", body)["event"]
@@ -331,7 +338,7 @@ advance(DAY - timedelta(days=190))
 api = Client()
 api("/auth/register", account("spravce"))
 api("/auth/login", credentials["spravce"])
-api("/me/person", {"firstName": "Jana", "lastName": "Ukázková"})
+api("/me/person", {**contacts(), "firstName": "Jana", "lastName": "Ukázková"})
 api("/club/setup", {"token": os.environ["DEMO_SETUP"]})
 print("People", flush=True)
 coaches, parents, players = create_people()

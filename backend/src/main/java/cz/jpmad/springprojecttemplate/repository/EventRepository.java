@@ -75,9 +75,9 @@ public class EventRepository {
                                     time(r, "starts_at"),
                                     time(r, "ends_at"),
                                     r.getString("location"),
-                                    time(r, "availability_deadline")),
+                                    "OTHER".equals(r.getString("type")) ? null : time(r, "availability_deadline")),
                             r.getString("version"),
-                            time(r, "nomination_published_at"),
+                            "MATCH".equals(r.getString("type")) ? time(r, "nomination_published_at") : null,
                             r.getBoolean("can_manage"));
     private static final RowMapper<Team> TEAM =
             (r, i) ->
@@ -578,7 +578,9 @@ public class EventRepository {
     public List<LineupEntry> publishedLineup(User user, LocalDate today, UUID event) {
         return jdbc.query(
                 """
-                SELECT concat(p.first_name,' ',p.last_name) AS name, ep.published_nomination
+                SELECT concat(p.first_name,' ',p.last_name) AS name,
+                       CASE WHEN e.type='MATCH' THEN ep.published_nomination END AS published_nomination,
+                       CASE WHEN e.type IN ('TRAINING','MATCH') THEN ep.availability END AS availability
                 FROM event_participants ep
                 JOIN player_profiles other ON other.id=ep.player_id
                 JOIN persons p ON p.id=other.person_id
@@ -591,27 +593,31 @@ public class EventRepository {
                     WHERE own.event_id=ep.event_id AND own.team_season_id=ep.team_season_id
                     AND own.withdrawn_at IS NULL AND pp.person_id=:person
                     AND m.valid_from<=:today AND (m.valid_to IS NULL OR m.valid_to>:today)
-                ) AND EXISTS (
-                    SELECT 1 FROM event_participants published WHERE published.event_id=ep.event_id
-                    AND published.team_season_id=ep.team_season_id AND published.withdrawn_at IS NULL
-                    AND published.published_nomination IS NOT NULL
                 ) ORDER BY name,ep.player_id
                 """,
                 scope(user, today).addValue("event", event),
-                (r, i) -> new LineupEntry(r.getString("name"), value(r, "published_nomination", Nomination.class)));
+                (r, i) -> new LineupEntry(r.getString("name"), value(r, "published_nomination", Nomination.class), value(r, "availability", Availability.class)));
     }
 
     public List<Participant> participants(User user, LocalDate today, UUID event, UUID player) {
         var p = scope(user, today).addValue("event", event).addValue("player", player);
         return jdbc.query(
                 """
-                SELECT visible.* FROM (
-                  SELECT ep.*,concat(p.first_name,' ',p.last_name) AS name,%s AS can_answer,
+                SELECT visible.*, (own_player AND accepts_replies) AS can_answer FROM (
+                  SELECT ep.player_id, ep.team_season_id, ep.version, ep.withdrawn_at,
+                    ep.attendance, ep.attendance_comment, ep.played,
+                    CASE WHEN ev.type IN ('TRAINING','MATCH') THEN ep.availability END AS availability,
+                    CASE WHEN ev.type IN ('TRAINING','MATCH') THEN ep.availability_comment END AS availability_comment,
+                    CASE WHEN ev.type='MATCH' THEN ep.nomination END AS nomination,
+                    CASE WHEN ev.type='MATCH' THEN ep.published_nomination END AS published_nomination,
+                    concat(p.first_name,' ',p.last_name) AS name, %s AS own_player,
+                    ev.type IN ('TRAINING','MATCH') AS accepts_replies,
                     (:admin OR (%s)) AS can_manage
                   FROM event_participants ep JOIN player_profiles pp ON pp.id=ep.player_id JOIN persons p ON p.id=pp.person_id
                   JOIN event_teams et ON et.event_id=ep.event_id AND et.team_season_id=ep.team_season_id
+                  JOIN events ev ON ev.id=ep.event_id
                   WHERE ep.event_id=:event AND (CAST(:player AS uuid) IS NULL OR ep.player_id=:player)
-                ) visible WHERE can_answer OR can_manage ORDER BY name,player_id
+                ) visible WHERE own_player OR can_manage ORDER BY name,player_id
                 """
                         .formatted(OWNS_PLAYER, COACH),
                 p,

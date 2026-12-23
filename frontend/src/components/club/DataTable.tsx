@@ -51,6 +51,11 @@ export type TableSearch = {
 };
 
 type TableProps<Row> = {
+  desktopRowHeight?: number;
+  compactQuery?: string;
+  pageFilter?: boolean;
+  initialView?: TableSearch & { scrollY: number; scrollLeft: number };
+  onViewChange?: (view: TableSearch) => void;
   server?: { count: number; search: (request: TableSearch) => void };
   title: string;
   hideTitle?: boolean;
@@ -95,11 +100,11 @@ export class GridValidationError extends Error {
 }
 
 export function DataTable<Row extends { id: string }>({
-  server, title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
+  desktopRowHeight, compactQuery, pageFilter, initialView, onViewChange, server, title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
-  const compact = useMediaQuery("(max-width: 700px)");
+  const compact = useMediaQuery(compactQuery ?? "(max-width: 700px)");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sort, setSort] = useState<GridSortModel>([]);
+  const [sort, setSort] = useState<GridSortModel>(() => initialView?.sort ? [{ field: initialView.sort, sort: initialView.descending ? "desc" : "asc" }] : []);
   const api = useGridApiRef();
   const filterId = useId();
   const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, filterSelect }) =>
@@ -107,10 +112,15 @@ export function DataTable<Row extends { id: string }>({
   const canBrowse = searchColumns.length > 0;
   const canSearch = canBrowse && (!!server || rows.length > 0);
   const showActions = canSearch || toolbar != null || create;
-  const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: 0, pageSize: canBrowse ? 20 : 100 }));
+  const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: initialView?.page ?? 0, pageSize: initialView?.size ?? (canBrowse ? 20 : 100) }));
+  const [previousFilter, setPreviousFilter] = useState(pageFilter);
+  if (pageFilter !== previousFilter) {
+    setPreviousFilter(pageFilter);
+    if (pagination.page !== 0) setPagination({ ...pagination, page: 0 });
+  }
   const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
-  const [query, setQuery] = useState("");
-  const [columnFilters, setColumnFilters] = useState<GridValues>({});
+  const [query, setQuery] = useState(initialView?.query ?? "");
+  const [columnFilters, setColumnFilters] = useState<GridValues>(initialView?.filters ?? {});
   const [filterTarget, setFilterTarget] = useState<{ field: string; anchor: HTMLButtonElement } | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown; fields: Record<string, string> } | null>(null);
@@ -157,14 +167,27 @@ export function DataTable<Row extends { id: string }>({
   const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
   const search = server?.search;
   useEffect(() => {
+    if (!search && !onViewChange) return;
+    const filters = Object.fromEntries(Object.entries(columnFilters).filter(([, value]) => value.trim()));
+    const view = { page: pagination.page, size: pagination.pageSize, query, filters,
+      sort: sort[0]?.field, descending: sort[0]?.sort === "desc" };
+    onViewChange?.(view);
     if (!search) return;
-    const timer = window.setTimeout(() => {
-      const filters = Object.fromEntries(Object.entries(columnFilters).filter(([, value]) => value.trim()));
-      search({ page: pagination.page, size: pagination.pageSize, query, filters,
-        sort: sort[0]?.field, descending: sort[0]?.sort === "desc" });
-    }, 250);
+    const timer = window.setTimeout(() => search(view), 250);
     return () => window.clearTimeout(timer);
-  }, [search, columnFilters, pagination.page, pagination.pageSize, query, sort]);
+  }, [search, onViewChange, columnFilters, pagination.page, pagination.pageSize, query, sort]);
+
+  useEffect(() => {
+    if (!initialView) return;
+    // Wait for the grid to measure its rows before restoring the document position.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        api.current?.scroll({ left: initialView.scrollLeft });
+        window.scrollTo({ top: initialView.scrollY, behavior: "instant" });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [api, initialView]);
 
   const visibleRecords = useMemo(() => {
     if (search) return records;
@@ -350,7 +373,7 @@ export function DataTable<Row extends { id: string }>({
       sortingMode={server ? "server" : "client"}
       rowCount={server?.count}
       autoHeight
-      rowHeight={48}
+      rowHeight={desktopRowHeight ?? 48}
       columnHeaderHeight={compact ? 0 : 48}
       disableRowSelectionOnClick
       disableColumnMenu
@@ -363,7 +386,7 @@ export function DataTable<Row extends { id: string }>({
       pageSizeOptions={canBrowse ? [20, 50, 100] : [100]}
       paginationModel={pagination}
       onPaginationModelChange={setPagination}
-      getRowHeight={autoRowHeight}
+      getRowHeight={compact || !desktopRowHeight ? autoRowHeight : undefined}
       slots={{ row: LabeledRow }}
       localeText={{ ...csCZ.components.MuiDataGrid.defaultProps.localeText,
         noRowsLabel: records.length || activeFilters.length || searchTerms.length ? "Žádné záznamy neodpovídají hledání a filtrům." : empty }}

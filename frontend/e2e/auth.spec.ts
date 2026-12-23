@@ -104,6 +104,8 @@ test("výpadek API má odlišný stav od nepřihlášené session", async ({ pag
 test("galerie respektuje omezení pohybu a dovoluje ruční výběr", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  await expect(page.getByRole("button", { name: "Spustit střídání funkcí" })).toBeVisible();
   const gallery = page.locator(".welcome");
   await expect(gallery.getByRole("button", { name: "Spustit střídání fotek" })).toBeVisible();
   await gallery.getByRole("button", { name: "Basketbalový míč v hale" }).click();
@@ -125,4 +127,33 @@ test("funkce portálu lze přepnout a zvětšit bez přihlášení", async ({ pa
   await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("prohlídka plynule sjede a střídá funkce po deseti sekundách", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const tour = page.locator("#funkce");
+  const pause = tour.getByRole("button", { name: "Pozastavit střídání funkcí" });
+  await expect(pause).toBeAttached();
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
+  await page.getByRole("link", { name: "Prozkoumat funkce" }).click();
+  await expect(tour).toBeInViewport({ ratio: 0.5 });
+  await expect(page).toHaveURL(/#funkce$/);
+  const preview = tour.locator('figure img[aria-hidden="false"]');
+  await expect(preview).toHaveAttribute("src", "/tour/calendar.webp");
+  await page.clock.fastForward(10_000);
+  await expect(preview).toHaveAttribute("src", "/tour/teams.webp");
+  await expect(preview).toHaveCSS("transition-duration", "0.8s");
+  await expect(preview).toHaveCSS("opacity", "1");
+  await expect(tour.locator('figure img[src="/tour/calendar.webp"]')).toHaveCSS("opacity", "0");
+  await tour.getByRole("button", { name: "Zvětšit ukázku: Týmy a soupisky" }).click();
+  await page.clock.fastForward(11_000);
+  await expect(tour.getByRole("dialog", { name: "Týmy a soupisky" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await pause.click();
+  await page.clock.fastForward(11_000);
+  await expect(preview).toHaveAttribute("src", "/tour/teams.webp");
+  await tour.getByRole("button", { name: "Spustit střídání funkcí" }).click();
+  await page.clock.fastForward(10_000);
+  await expect(preview).toHaveAttribute("src", "/tour/family.webp");
 });

@@ -163,7 +163,7 @@ describe("P4 soutěže a ročníky", () => {
     expect(screen.queryByText("private internal detail")).not.toBeInTheDocument();
     mock.onGet("/competition-seasons/cs").reply(200, { season: { ...season, version: "9007199254740994", lockedAt: "2026-11-06T12:00:00Z" }, configuration });
     await actor.click(within(form).getByRole("button", { name: "Zahodit úpravy a načíst aktuální ročník" }));
-    await screen.findByText(/Pravidla a přihlášky jsou jen ke čtení/);
+    await screen.findByText(/nelze měnit pravidla, přidávat týmy ani je odhlašovat/);
     expect(screen.queryByRole("button", { name: "Upravit pravidla" })).not.toBeInTheDocument();
   });
   it("přihláška používá verzi ročníku a nové načtení, odebrání má CSRF a přesnou verzi", async () => {

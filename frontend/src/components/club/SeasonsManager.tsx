@@ -59,8 +59,8 @@ function ArchiveConfirmation({ seasonId, onSaved, onCancel }: { seasonId: string
 function ArchiveAction({ season, saved, disabled }: { season: SeasonResponse; saved: () => void; disabled: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button className="button button-secondary button-small" disabled={disabled} onClick={() => setOpen(true)}>
-      Archivovat sezónu
+    <button className="grid-edit-button archive-season" aria-label="Archivovat sezónu" disabled={disabled} onClick={() => setOpen(true)}>
+      Archivovat
     </button>
     <RecordDrawer title="Archivace sezóny" open={open} onClose={() => setOpen(false)}>
       {open && <ArchiveConfirmation seasonId={season.id} onSaved={() => { setOpen(false); saved(); }} onCancel={() => setOpen(false)} />}
@@ -97,10 +97,10 @@ function SeasonsContent() {
     reload();
   }
 
-  return <section className="club-page">
+  return <section className="club-page seasons-page">
     <AdminPageHeader title="Sezóny" />
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
-      title="Evidované sezóny" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
+      title="Evidované sezóny" compactQuery="(max-width: 860px), (min-width: 901px) and (max-width: 1170px)" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
       create={{ id: "nova-sezona", label: "Nová sezóna" }}
       columns={[
         { id: "name", label: "Název sezóny", value: (season) => season.name,
@@ -113,6 +113,7 @@ function SeasonsContent() {
         { id: "status", label: "Stav", value: (season) => seasonStatus(season.archived), minWidth: 110,
           cell: (season) => <span className={season.archived ? "pill pill-inactive" : "pill"}>{seasonStatus(season.archived)}</span> },
       ]}
+      actionWidth={131}
       actions={(season, busy) => !season.archived && <ArchiveAction season={season} disabled={busy}
         saved={() => { notify("Sezóna byla archivována."); reload(); }} />}
       edit={{ save, addLabel: "Vytvořit sezónu" }}

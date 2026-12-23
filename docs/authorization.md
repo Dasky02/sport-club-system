@@ -67,7 +67,7 @@ Klubové činnosti mají tyto podmínky:
 - **Hráč:** účet i `player_profiles` odkazují přes `person_id` na tutéž osobu. Pro týmové operace se ověřuje také `player_team_memberships`. Účet může být `STANDARD` nebo omezený `CHILD`.
 - **Rodič nebo zákonný zástupce:** účet `STANDARD`, jehož `users.person_id` odpovídá `guardian_links.guardian_person_id` u schválené, neodvolané vazby ke konkrétnímu hráči. Pro týmové operace se ověřuje i členství dítěte.
 
-Trenér, hráč a rodič nejsou další hodnoty `users.role`. Jeden účet `STANDARD` může splňovat více podmínek současně; pro danou operaci se uplatní jeho skutečné vazby a systémová role. Trenér s rodičovskou vazbou může číst příspěvky svého dítěte díky této vazbě, nikoli díky trenérskému přiřazení. Zánik jedné vazby neodebere oprávnění, které stále plyne z jiné platné vazby.
+Trenér, hráč a rodič nejsou další hodnoty `users.role`. Jeden účet `STANDARD` může splňovat více podmínek současně; pro danou operaci se uplatní jeho skutečné vazby a systémová role. Trenér může číst sezónní přehled předpisů svých aktuálních hráčů. Detail plateb dítěte vyžaduje rodičovskou vazbu nebo správní oprávnění. Zánik jedné vazby neodebere oprávnění, které stále plyne z jiné platné vazby.
 
 Hráčský profil, včetně dítěte, může existovat bez účtu i bez rodičovské vazby. Dítě je evidovaná osoba a hráčský profil, nikoli další systémová role. Rodičovskou vazbu lze evidovat také k osobě bez přihlášení; samotná existence osoby nebo vazby nezakládá session, přístup ani doručení. Pro přihlášené rodičovské činnosti je nutný odpovídající účet `STANDARD`.
 
@@ -140,7 +140,7 @@ Jde o **celou cílovou testovací matici**, nikoli prohlášení, že je komplet
 | A07 | Trenér A změní společnou akci A+B bez přiřazení k B | 403, žádná částečná změna |
 | A08 | Účet po ukončení posledního trenérského přiřazení použije platnou session | Další trenérský přístup odmítnut; vztah se kontroluje na serveru |
 | A09 | Účet pouze s hráčskou nebo rodičovskou vazbou zapíše platbu, výsledek, docházku či nominaci | 403, finanční a sportovní stav beze změny |
-| A10 | Trenér čte příspěvky svěřence bez rodičovské vazby | 404; samotné trenérské přiřazení dovoluje jen vlastní finance |
+| A10 | Trenér čte příspěvky svěřence bez rodičovské vazby | Přehled za aktuální nearchivovanou sezónu povolen, detail cizího předpisu 404 |
 | A11 | Účastník čte cizí konverzaci nebo přidá neoprávněného rodiče; ADMIN bez účasti čte soukromé zprávy | 404/403; správní role automatický vstup nedává |
 | A12 | Uživatel označí cizí oznámení jako přečtené | 404; cizí `read_at` beze změny |
 | A13 | Rodiči zanikne poslední vazba po doručení oznámení a otevře detail dítěte | 404; historické doručení neobchází autorizaci |

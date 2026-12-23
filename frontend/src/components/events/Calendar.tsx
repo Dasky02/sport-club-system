@@ -36,7 +36,7 @@ function MonthGrid({ month, events, returnQuery }: { month: string; events: Club
             <span className="calendar-day-number" aria-hidden="true">{Number(date.slice(-2))}.</span>
             <span className="calendar-full-date">{agendaDate.format(new Date(`${date}T00:00Z`))}</span>
           </time>
-          {daily.map(({ id, type, status, schedule }) => <Link key={id} href={`/events/${id}${returnQuery}`} className={`calendar-event calendar-${type.toLowerCase()}`}
+          {daily.map(({ id, type, status, schedule }) => <Link key={id} data-status={status} href={`/events/${id}${returnQuery}`} className={`calendar-event calendar-${type.toLowerCase()}`}
             title={`${typeLabels[type]} · ${schedule.title} · ${statusLabels[status]}`}>
             <span>{clubDateKey(schedule.startsAt) === date ? displayTime(schedule.startsAt) : "Pokračuje"} · {typeLabels[type]}</span>
             <strong>{schedule.title}</strong>

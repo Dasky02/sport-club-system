@@ -73,7 +73,7 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await expect(complete).toHaveCount(0);
   await dataRow(page, /^Testovací Hráč/).getByRole("rowheader").getByRole("button").click();
   const attendance = page.getByRole("region", { name: "Docházka hráče Testovací Hráč" });
-  await attendance.getByLabel("Stav docházky").selectOption("PRESENT");
+  await attendance.getByRole("radio", { name: "Přítomen" }).check();
   await attendance.getByLabel("Nastoupil(a)").selectOption("true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await attendance.getByRole("button", { name: "Uložit docházku" }).click();
@@ -95,7 +95,7 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await expect(result.getByRole("button", { name: "Potvrdit výsledek" })).toBeDisabled();
   await checks.getByRole("link", { name: "Přejít k účastníkům" }).click();
   await secondRow.getByRole("rowheader").getByRole("button").click();
-  await secondEditor.getByLabel("Stav docházky").selectOption("PRESENT");
+  await secondEditor.getByRole("radio", { name: "Přítomen" }).check();
   await secondEditor.getByRole("button", { name: "Uložit docházku" }).click();
   await expect(checks).toContainText(/Druhý Hráč.*Chybí údaj o nastoupení/);
   await secondRow.getByRole("rowheader").getByRole("button").click();

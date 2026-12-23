@@ -102,19 +102,7 @@ function Table({ table, reload }: { table: Standings; reload: () => void }) {
     <header className="panel-heading"><div><h1>{table.competitionName}</h1><p className="subtle">{table.seasonName}</p></div></header>
     <section className="list-panel">
       <header className="panel-heading"><h2>Tabulka soutěže</h2></header>
-      {table.rows.length === 0 ? <p className="list-empty subtle">Ročník zatím nemá přihlášené týmy.</p> :
-        <div className="standings-scroll" tabIndex={0} role="region" aria-label="Tabulka soutěže">
-          <table className="standings-table">
-            <thead><tr>
-              <th scope="col" aria-label="Pořadí">#</th><th scope="col">Tým</th>
-              {["Zápasy", "Výhry", "Remízy", "Prohry", "Skóre", "Body"].map((label) => <th scope="col" key={label}>{label}</th>)}
-            </tr></thead>
-            <tbody>{table.rows.map((row) => <tr key={row.teamSeasonId}>
-              <td>{row.rank}</td><th scope="row">{row.displayName}</th><td>{row.played}</td><td>{row.wins}</td>
-              <td>{row.draws}</td><td>{row.losses}</td><td>{row.scoreFor} : {row.scoreAgainst}</td><td><strong>{row.points}</strong></td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
+      <Ranking table={table} />
       <details className="standings-criteria">
         <summary>Kritéria pořadí</summary>
         <ol>{table.criteria.map((criterion) => <li key={criterion.metric}>{metrics[criterion.metric]} · {criterion.direction === "DESC" ? "sestupně" : "vzestupně"}</li>)}</ol>
@@ -152,15 +140,38 @@ export function CompetitionStandings({ id }: { id: string }) {
   return <AccessGate completeProfile><Content id={id} /></AccessGate>;
 }
 
+function Ranking({ table, team }: { table: Standings; team?: string }) {
+  return table.rows.length === 0 ? <p className="list-empty subtle">Ročník zatím nemá přihlášené týmy.</p> :
+        <div className="standings-scroll" tabIndex={0} role="region" aria-label="Tabulka soutěže">
+          <table className="standings-table">
+            <thead><tr>
+              <th scope="col" aria-label="Pořadí">#</th><th scope="col">Tým</th>
+              {["Zápasy", "Výhry", "Remízy", "Prohry", "Skóre", "Body"].map((label) => <th scope="col" key={label}>{label}</th>)}
+            </tr></thead>
+            <tbody>{table.rows.map((row) => <tr key={row.teamSeasonId} className={row.teamSeasonId === team ? "current-team" : undefined}>
+              <td>{row.rank}</td><th scope="row">{row.displayName}</th><td>{row.played}</td><td>{row.wins}</td>
+              <td>{row.draws}</td><td>{row.losses}</td><td>{row.scoreFor} : {row.scoreAgainst}</td><td><strong>{row.points}</strong></td>
+            </tr>)}</tbody>
+          </table>
+        </div>;
+}
+
+function TeamRanking({ competition, team }: { competition: string; team: string }) {
+  const load = useCallback(() => getStandings(competition), [competition]);
+  const state = useResource(load, team);
+  return <ResourceView {...state}>{table => <Ranking table={table} team={team} />}</ResourceView>;
+}
+
 export function TeamCompetitions({ id }: { id: string }) {
   const [page,setPage] = useState(0);
   const load = useCallback(() => getTeamCompetitions(id,page),[id,page]);
   const state = useResource(load);
   return <ResourceView {...state}>{(data) => data.items.length > 0 || page > 0 ? <section className="list-panel">
     <header className="panel-heading"><h2>Soutěže týmu</h2></header>
-    <ul className="record-list">{data.items.map((entry) => <li key={entry.id}>
+    {data.items.map((entry) => <div key={entry.id}>
       <Link className="record-row" href={`/competitions/${entry.id}`}><strong>{entry.competitionName}</strong><ClubIcon name="chevron" /></Link>
-    </li>)}</ul>
+      <TeamRanking competition={entry.id} team={id} />
+    </div>)}
     <Pagination page={page} result={data} changePage={setPage} />
   </section> : null}</ResourceView>;
 }

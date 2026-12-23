@@ -49,6 +49,10 @@ export type FeeSearch = {
   sort?: string; descending: boolean; overdue: boolean;
 };
 
+export function searchCoachedFees(search: FeeSearch) {
+  return mutateWithCsrf<FeeOverview, FeeSearch>("POST", "/me/coached/fees/search", search);
+}
+
 export function searchFees(administrator: boolean, playerId: string | undefined, search: FeeSearch) {
   const path = administrator ? "/fees" : playerId ? `/me/children/${encodeURIComponent(playerId)}/fees` : "/me/fees";
   return mutateWithCsrf<FeeOverview, FeeSearch>("POST", path + "/search", search);

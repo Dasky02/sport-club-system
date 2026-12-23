@@ -62,6 +62,12 @@ public class FeeService {
         return searchFor(null, search);
     }
 
+    public Overview searchCoached(UUID actor, Search search) {
+        reader(actor);
+        validatePage(search.page(), search.size());
+        return fees.search(null, search, LocalDate.now(clock.withZone(CLUB_ZONE)), actor);
+    }
+
     public Overview searchMember(UUID actor, UUID player, Search search) {
         User user = reader(actor);
         UUID person = player == null ? user.getPersonId() : fees.childPerson(user.getPersonId(), player);

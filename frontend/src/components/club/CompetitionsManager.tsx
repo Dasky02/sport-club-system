@@ -32,7 +32,7 @@ const loadOptions = async () => {
   return { sports, seasons, competitions, formats };
 };
 type Options = { sports: SportResponse[]; seasons: SeasonResponse[]; competitions: Competition[]; formats: MatchFormatResponse[] };
-const roundStatus = (item: CompetitionSeason) => item.archived ? "Archivováno" : item.lockedAt ? "Použitá pravidla" : "Otevřený ročník";
+const roundStatus = (item: CompetitionSeason) => item.archived ? "Archivováno" : item.lockedAt ? "Výsledek potvrzen" : "Otevřený ročník";
 
 function NewSeasonForm({ options, close }: { options: Options; close: () => void }) {
   const router = useRouter();
@@ -128,8 +128,8 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
           { id: "season", label: "Sezóna", value: (item) => item.seasonName },
           { id: "sport", label: "Sport", value: (item) => item.sportName },
           { id: "format", label: "Formát", value: (item) => item.matchFormatName },
-          { id: "state", label: "Stav", value: roundStatus, cell: (item) => <span className={item.archived || item.lockedAt ? "pill pill-inactive" : "pill"}>
-            {roundStatus(item)}</span> },
+          { id: "state", label: "Stav", value: roundStatus, minWidth: 183, cell: (item) => <><span className={item.archived ? "pill pill-inactive" : item.lockedAt ? "pill rules-locked" : "pill"}>
+            {roundStatus(item)}</span>{item.lockedAt && !item.archived && <small className="cell-meta">Pravidla ani týmy už nelze měnit</small>}</> },
         ]}
         actions={(item) => <Link className="text-button" href={`/admin/competitions/${encodeURIComponent(item.id)}`}>Pravidla a přihlášky</Link>}
         detail={{ render: (_item, close) => <div className="club-stack">

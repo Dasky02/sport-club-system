@@ -110,11 +110,29 @@ public class FeeRepository {
     }
 
     public Overview search(UUID person, Search search, LocalDate today) {
+        return search(person, search, today, null);
+    }
+
+    public Overview search(UUID person, Search search, LocalDate today, UUID coach) {
         int page = search.page();
         int size = search.size();
         var params = new MapSqlParameterSource("person", person)
                 .addValue("limit", size).addValue("offset", (long) page * size);
         String scope = person == null ? "" : " WHERE f.person_id=:person";
+        if (coach != null) {
+            params.addValue("coach", coach).addValue("today", today);
+            scope = """
+                    WHERE NOT s.archived AND s.starts_on<=:today AND s.ends_on>:today AND EXISTS (
+                        SELECT 1 FROM player_profiles pp
+                        JOIN player_team_memberships pm ON pm.player_id=pp.id
+                        JOIN team_seasons ts ON ts.id=pm.team_season_id
+                        JOIN coach_team_memberships cm ON cm.team_season_id=ts.id
+                        WHERE pp.person_id=f.person_id AND ts.season_id=f.season_id AND cm.coach_user_id=:coach
+                        AND cm.valid_from<=:today AND (cm.valid_to IS NULL OR cm.valid_to>:today)
+                        AND pm.valid_from<=:today AND (pm.valid_to IS NULL OR pm.valid_to>:today)
+                    )
+                    """;
+        }
         var where = new StringBuilder(" WHERE true");
         if (Boolean.TRUE.equals(search.overdue())) {
             where.append(" AND due_on < :today AND balance > 0");
@@ -171,8 +189,7 @@ public class FeeRepository {
                         SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(pay.balance) AS balance
                         """
                                 + ASSESSMENTS
-                                + " WHERE NOT f.cancelled"
-                                + (person == null ? "" : " AND f.person_id=:person")
+                                + scope + (scope.isEmpty() ? " WHERE " : " AND ") + "NOT f.cancelled"
                                 + " GROUP BY f.currency ORDER BY f.currency",
                         params,
                         (r, i) ->

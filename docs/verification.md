@@ -1,5 +1,21 @@
 # Ověření projektu
 
+## 23. 12. 2026 — Dialogy, příspěvky a tisk týmu
+
+Prošly EventsTests a FeeTests (39 testů s PostgreSQL), celý Vitest (152 testů), typecheck, lint a sestavení v Dockeru. Po rozlišení nadpisů a řádků tiskového výstupu v testech a opakování po časovém limitu nápovědy prošlo všech 22 frontendových souborů. Playwright prošel na desktopu pro fees, integrated-workflows a calendar, na mobilu pro fees.
+
+Na izolovaném demu Chromium při šířkách 1120, 1366 a 1600 px při scrollování nezaznamenalo změny DOM tabulky, posuny rozložení ani mezibarvy animace řádků. Ověřen týmový přehled trenéra bez vlastních předpisů, odpověď před seznamem spoluhráčů a načtení nového obrázku v nápovědě. Tisk zápasu s oběma soupeři (18 hráčů) i tréninku (14 hráčů) vytvořil po jedné straně A4. Trénink nezobrazil dostupnost ani nominaci.
+
+## 23. 12. 2026 — Prohlídka funkcí
+
+Prošel typecheck, cílený lint, produkční sestavení frontendu a šest kontrol Playwright na počítači a mobilu. Ověřeno střídání po 10 sekundách, ruční výběr, pauza, zvětšení a omezení pohybu. Po doplnění prolnutí ukázek a vlastního průběhu posunu prošlo všech šest kontrol znovu. Chromium zaznamenalo 51 kroků posunu na počítači a 50 při emulaci Pixelu 7. Při přechodu z kalendáře na soupisku zůstal v obou případech alespoň jeden obrázek plně neprůhledný po celou dobu měření.
+
+## 23. 12. 2026 — Příspěvky, týmové akce a správa účtů
+
+Na větvi `feat/club-portal-ux-and-reliability` nad cdda404 s lokálními změnami prošel po opravě přípravy soupeře celý Maven verify (232 testů, JDK 21, cílová Java 17). Po úpravě očekávání pro tréninky a omezení souběhu prošlo 150 testů Vitest (`--maxWorkers=1 --testTimeout=25000`), typecheck a lint. Produkční sestavení proběhlo v Dockeru (Java 17, Node 24.14). Po úpravě selektoru pro tabulku soupisky prošlo všech 16 desktopových a 3 mobilní testy Playwright nad oddělenými databázemi.
+
+DemoExport vytvořil a obnovil data. V izolovaném demu mělo všech 87 osob e-mail i telefon. Přihlášení správce, trenéra, hráče, dítěte a rodiče uspělo. Chromium při posouvání tabulky předpisů v 60 vzorcích zachovalo řádky i výšku. Ověřena červená karta zrušeného předpisu, týmový přehled trenéra, zvýraznění týmu dítěte v pořadí a tisk soupisky 18 hráčů do PDF. Změny textů nápovědy jsou dostupné přes dynamický obsah.
+
 ## 23. 12. 2026 — Rozložení panelu týmové nominace
 
 Prošel lint editoru, sedm testů EventDetail a produkční sestavení frontendu. V Chromiu na lokálním demu proběhlo otevření, kontrola výšky, zavření, opětovné otevření a změna výběru bez uložení. Při šířkách 1366, 390 a 350 px měl výběr výšku 44 px, seznam se posouval samostatně a nepřetékal vodorovně. Celý scénář calendar.spec.ts se znovu nespouštěl.

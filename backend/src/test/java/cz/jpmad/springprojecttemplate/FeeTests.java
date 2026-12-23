@@ -322,6 +322,10 @@ class FeeTests {
         String fee = create(childPerson, "8.55", "CZK", "2026-12-05");
         String foreign = create(foreignPerson, "42", "CZK", "2026-12-05");
         var search = Map.of("page", 0, "size", 1);
+        var coached = coach.post("/me/coached/fees/search", search, 200);
+        assertThat(coached.path("assessments").path("totalElements").asInt()).isOne();
+        assertThat(coached.path("totals").get(0).path("balance").asText()).isEqualTo("8.55");
+        assertThat(parent.post("/me/coached/fees/search", search, 200).path("totals").size()).isZero();
         parent.post("/fees/search", search, 403);
         assertThat(parent.post("/me/fees/search", search, 200).path("assessments").path("totalElements").asText()).isEqualTo("2");
         parent.post("/me/children/" + otherChild + "/fees/search", search, 404);

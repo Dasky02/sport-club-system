@@ -56,16 +56,16 @@ function RosterContent({ id }: { id: string }) {
             <button className="button button-secondary button-small">Zobrazit</button>
           </form>}
         </header>
-        {roster.items.length ? <ul className="record-list">{roster.items.map((player) => {
-          const canOpen = user?.accountType !== "CHILD" || context?.ownPlayerId === player.playerId;
-          const member = <div>
-            <strong>{player.firstName} {player.lastName}</strong>
-            <span className="cell-meta">{membershipPeriod(player.validFrom, player.validTo)}</span>
-          </div>;
-          return <li key={player.membershipId}>{canOpen ?
-            <Link className="record-row" href={`/players/${player.playerId}`}>{member}<ClubIcon name="chevron" /></Link> :
-            <div className="record-row">{member}</div>}</li>;
-        })}</ul> : <p className="list-empty subtle">{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</p>}
+        {roster.items.length ? <table className="team-sheet">
+          <thead><tr><th>#</th><th>Hráč</th><th>Členství</th></tr></thead>
+          <tbody>{roster.items.map((player, index) => {
+            const canOpen = user?.accountType !== "CHILD" || context?.ownPlayerId === player.playerId;
+            const name = player.firstName + " " + player.lastName;
+            return <tr key={player.membershipId}><td>{page * 20 + index + 1}</td>
+              <th scope="row">{canOpen ? <Link href={`/players/${player.playerId}`}>{name}</Link> : name}</th>
+              <td>{membershipPeriod(player.validFrom, player.validTo)}</td></tr>;
+          })}</tbody>
+        </table> : <p className="list-empty subtle">{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</p>}
         <Pagination page={page} result={roster} changePage={setPage} />
       </section>
     </>}</ResourceView>

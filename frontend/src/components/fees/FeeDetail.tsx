@@ -1,5 +1,6 @@
 "use client";
 
+import Dialog from "@mui/material/Dialog";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cancelFee, getFee, type FeeDetail as Detail, type FeePayment } from "@/api/fees";
@@ -11,7 +12,7 @@ import { FormError } from "@/components/club/Fields";
 import { displayDateTime } from "@/components/events/clubTime";
 import { useAuth } from "@/context/AuthContext";
 import { useSaveNotice } from "@/components/SaveNotice";
-import { feeDate, feeMoney, feeMoneySort, feeStatus } from "./FeeOverview";
+import { feeListUrl, feeDate, feeMoney, feeMoneySort, feeStatus } from "./FeeOverview";
 import { forgetPayment, paymentKey, pendingPayment } from "./paymentRecovery";
 import { FeeForm } from "./FeeForm";
 import { CancelPaymentForm, PaymentForm } from "./PaymentForms";
@@ -36,6 +37,7 @@ function FeeContent({ detail, administrator, returnOverdue, reload }: {
   }, [recoveryKey, recovered]);
   const canEdit = administrator && fee.status !== "CANCELLED";
   const canRecord = canEdit && fee.status !== "PAID";
+  const returnUrl = feeListUrl(user, administrator, fee.id, childPlayerId);
   const adminFees = returnOverdue ? "/admin/fees?poSplatnosti=1" : "/admin/fees";
   const childFees = !administrator && childPlayerId ? `/my-children/${encodeURIComponent(childPlayerId)}/fees` : null;
   const money = (amount: string) => feeMoney(amount, fee.currency);
@@ -59,6 +61,7 @@ function FeeContent({ detail, administrator, returnOverdue, reload }: {
     setError(null);
     try {
       await cancelFee(fee.id, fee.version);
+      setCancelling(false);
       saved("Předpis byl zrušen.");
     } catch (failure) {
       setError(failure);
@@ -69,7 +72,7 @@ function FeeContent({ detail, administrator, returnOverdue, reload }: {
 
   return <>
     <div className="fee-detail-nav actions">
-      <Link className="back-link" href={administrator ? adminFees : childFees ?? (user?.role === "ADMIN" ? "/fees?moje=1" : "/fees")}>
+      <Link className="back-link" href={returnUrl ?? (administrator ? adminFees : childFees ?? "/fees?moje=1")}>
         {returnOverdue ? "← Po splatnosti" : administrator ? "← Všechny předpisy" : childFees ? "← Zpět na příspěvky dítěte" : "← Moje příspěvky"}
       </Link>
       {!administrator && user?.role === "ADMIN" && <Link className="text-button" href={`/admin/fees/${fee.id}`}>Spravovat předpis</Link>}
@@ -83,20 +86,30 @@ function FeeContent({ detail, administrator, returnOverdue, reload }: {
       {canEdit && <div className="actions">
         <button className="button button-secondary button-small" type="button" disabled={paymentUnresolved} aria-expanded={editing}
           onClick={() => setEditing((value) => !value)}><ClubIcon name="pencil" /> Upravit předpis</button>
-        {fee.status === "UNPAID" && <button className="text-button" type="button" disabled={paymentUnresolved} aria-expanded={cancelling} onClick={() => setCancelling((value) => !value)}>Zrušit předpis</button>}
+        {fee.status === "UNPAID" && <button className="button button-secondary button-small cancel-assessment" type="button"
+          disabled={paymentUnresolved} aria-haspopup="dialog" onClick={() => { setError(null); setCancelling(true); }}>Zrušit předpis</button>}
       </div>}
     </header>
-    {cancelling && !paymentUnresolved && <div className="club-section">
-      <p>Zrušený předpis zůstane v historii a dál se nebude upomínat.</p>
-      <FormError error={error} />
-      <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>Potvrdit zrušení předpisu</button>
-    </div>}
+    <Dialog open={cancelling && !paymentUnresolved} onClose={() => { if (!busy) setCancelling(false); }}
+      fullWidth maxWidth="xs" aria-labelledby="cancel-fee-title">
+      <section className="cancel-fee-dialog" aria-busy={busy}>
+        <h2 id="cancel-fee-title">Zrušit předpis?</h2>
+        <div className="cancel-fee-summary"><strong>{fee.title}</strong><span>{fee.personName} · {fee.seasonName}</span>
+          <b>{money(fee.amount)}</b></div>
+        <p>Předpis zůstane v historii jako zrušený. Částka se už nebude započítávat do zůstatku k úhradě.</p>
+        <FormError error={error} />
+        <div className="actions">
+          <button type="button" autoFocus className="button button-secondary" disabled={busy} onClick={() => setCancelling(false)}>Ponechat předpis</button>
+          <button className="button button-danger" type="button" disabled={busy} onClick={() => void cancel()}>{busy ? "Ruším…" : "Zrušit předpis"}</button>
+        </div>
+      </section>
+    </Dialog>
     {recovered && <p className="event-guidance" role="status">
       Předchozí úhrada {money(recovered.amount)} z {feeDate(recovered.paidOn)} je v historii
       {recovered.cancelledAt ? " jako stornovaná." : ". Další zápis vytvoří novou úhradu."}
     </p>}
     <div className="fee-payment-layout" data-can-record={canRecord || undefined}>
-      <section className="fee-payment-summary" aria-label="Stav předpisu">
+      <section className="fee-payment-summary" data-status={fee.status} aria-label="Stav předpisu">
         <h2 className="fee-payment-status"><ClubIcon name="wallet" /> {feeStatus[fee.status]}</h2>
         <dl>
           <div className="fee-payment-balance"><dt>Zbývá uhradit</dt><dd>{money(fee.balance)}</dd></div>

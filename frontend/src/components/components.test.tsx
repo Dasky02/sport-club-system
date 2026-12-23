@@ -126,7 +126,7 @@ describe("Czech UI integration", () => {
   it("na přehledu uloží omluvu jen pro vybrané dítě a oddělí koncept od programu", async () => {
     mock.onGet("/auth/me").reply(200, user);
     mock.onGet("/me/context").reply(200, { ...userContext, children: [{ playerId: "a" }, { playerId: "b" }] });
-    const event = { id: "training", type: "TRAINING", status: "PUBLISHED",
+    const event = { id: "training", type: "MATCH", status: "PUBLISHED",
       schedule: { title: "Trénink U15", startsAt: new Date(Date.now() + 86_400_000).toISOString() } };
     const children = ["a", "b"].map((id) => ({
       name: "Dítě " + id, playerId: id, canAnswer: true, availability: null, version: "2",
@@ -148,7 +148,7 @@ describe("Czech UI integration", () => {
     expect(JSON.parse(mock.history.put[0].data as string)).toMatchObject({ version: "2", availability: "UNAVAILABLE" });
   });
 
-  it("obnoví seznam tréninků i odpovědi a zachová vybraný trénink", async () => {
+  it("obnoví seznam tréninků i počty hráčů a zachová vybraný trénink", async () => {
     mock.onGet("/auth/me").reply(200, { ...user, role: "ADMIN" });
     render(<AuthProvider><Dashboard /></AuthProvider>);
     await screen.findByText(/nemáte žádné zveřejněné tréninky/);
@@ -165,16 +165,16 @@ describe("Czech UI integration", () => {
     const panel = within(await screen.findByRole("region", { name: "Účast na tréninku" }));
     const select = await panel.findByRole("combobox", { name: "Trénink" });
     fireEvent.change(select, { target: { value: "second" } });
-    expect((await panel.findByText("Bez odpovědi")).parentElement).toHaveTextContent("Bez odpovědi1");
+    expect(await panel.findByText(/na soupisce \(1\)/)).toBeVisible();
 
-    mock.onGet("/events/second").reply(200, { event: second, participants: [{ availability: "AVAILABLE" }] });
+    mock.onGet("/events/second").reply(200, { event: second, participants: [{}, {}] });
     fireEvent.focus(window);
-    await waitFor(() => expect(panel.getByText("Přijdou").parentElement).toHaveTextContent("Přijdou1"));
+    await waitFor(() => expect(panel.getByText(/na soupisce \(2\)/)).toBeVisible());
     expect(select).toHaveValue("second");
     mock.onGet("/events").reply(200, { totalPages: 1, items: [first] });
     fireEvent.focus(window);
     await waitFor(() => expect(select).toHaveValue("first"));
-    expect(await panel.findByText(/zatím nemá žádné účastníky/)).toBeVisible();
+    expect(await panel.findByText(/na soupisce \(0\)/)).toBeVisible();
   });
 
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {

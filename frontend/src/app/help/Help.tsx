@@ -23,6 +23,21 @@ function MarkdownArticle({ source }: { source: string }) {
   return source.split(/\n\s*\n/).map((block, index) => {
     const lines = block.trim().split("\n");
     const first = lines[0];
+    const screen = block.trim().match(/^!\[([^\]\n]+)\]\((\/(?:guides\/[a-z-]+\.png|tour\/[a-z-]+\.webp))\)$/);
+    if (screen) {
+      const [, caption, src] = screen;
+      return <figure className="help-example help-screen" key={index}>
+        <a href={src} target="_blank" rel="noopener noreferrer" title="Otevřít obrázek v plné velikosti">
+          <Image src={src} alt={caption} unoptimized width={1120} height={720} />
+        </a>
+        <figcaption>{caption}</figcaption>
+      </figure>;
+    }
+    const diagram = block.trim().match(/^!\[([^\]]+)\]\(\/preview-(lineup|calendar)\.svg\)$/);
+    if (diagram) return <figure className="help-example" key={index}>
+      <Image src={`/preview-${diagram[2]}.svg`} width={440} height={180} unoptimized alt={diagram[1]} />
+      <figcaption>{diagram[1]}</figcaption>
+    </figure>;
     const example = block.trim().match(/^!\[([^\]\n]+)\]\(\/preview-(reply|fees|attendance)\.png\)$/);
     if (example) {
       const [, caption, kind] = example;

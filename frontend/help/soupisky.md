@@ -14,6 +14,8 @@ Otevřete [Týmy](/teams) a u sezónního týmu zvolte **Zobrazit soupisku**. Na
 
 V soupisce najděte jméno hráče a zkontrolujte jeho interval členství. Kliknutím na jméno otevřete dostupný sportovní profil. Přístup k cizímu podrobnému profilu závisí na vaší vazbě k hráči. V detailu týmu jsou také dostupné souhrny za sezónu a odkazy na soutěžní ročníky.
 
+![V detailu týmu najdete jména hráčů a období jejich členství.](/guides/roster.png)
+
 ## Zobrazit soupisku ke staršímu datu
 
 Správce může ve vybraném týmu zadat **Soupiska ke dni** a prohlédnout si platná členství k danému datu. Správní úpravy provádí v [Týmech a členství](/admin/teams). Trenér používá svěřenou dnešní soupisku.

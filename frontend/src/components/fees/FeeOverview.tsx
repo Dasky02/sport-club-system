@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import type { UserResponse } from "@/api/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
-import { getFeeOverview, searchFees, updateFee, type FeeAssessment, type FeeStatus } from "@/api/fees";
+import { getFeeOverview, searchCoachedFees, searchFees, updateFee, type FeeAssessment, type FeeStatus } from "@/api/fees";
 import { ClubIcon } from "@/components/ClubIcon";
 import { AdminPageHeader } from "@/components/club/AdminPageHeader";
 import { DataTable, GridValidationError, type TableSearch, type GridValues, type TableColumn } from "@/components/club/DataTable";
@@ -34,21 +35,78 @@ export function feeMoneySort(value: string, currency: string) {
   return `${currency} ${whole.padStart(12, "0")}.${fraction.padEnd(2, "0")}`;
 }
 
-export function FeeWorkspace({ personal, overdue }: { personal: boolean; overdue: boolean }) {
+export function FeeWorkspace({ team, personal, overdue }: { team: boolean; personal?: boolean; overdue: boolean }) {
   const { user, context } = useAuth();
   const admin = user?.role === "ADMIN" && context?.capabilities.includes("MANAGE_CLUB");
-  return <FeeOverview key={admin && !personal ? "club" : "own"} administrator={admin && !personal}
-    initialOverdue={overdue} />;
+  const coach = context?.teamContexts?.some(t => t.coach);
+  const coached = coach && (admin ? team : !personal);
+  return <FeeOverview key={coached ? "team" : admin ? "club" : "own"} administrator={admin && !coached}
+    coached={coached} initialOverdue={overdue} />;
 }
 
-export function FeeOverview({ administrator = false, playerId, initialOverdue = false }: {
-  administrator?: boolean; playerId?: string; initialOverdue?: boolean;
-}) {
+export function FeeOverview(props: FeeProps) {
+  const { user, context } = useAuth();
+  const coach = user?.role !== "ADMIN" && context?.teamContexts?.some(t => t.coach);
+  const loadOwn = useCallback(async () => {
+    if (!coach) return true;
+    const own = await getFeeOverview(0, false, undefined, 1);
+    return Number(own.assessments.totalElements) > 0;
+  }, [coach]);
+  const own = useResource(loadOwn, user?.id, true);
+  useInboxRefresh(() => {
+    if (coach && own.resource.state === "ready" && !own.resource.refreshing) own.refreshInBackground();
+  });
+  if (!coach) return <FeeList {...props} showOwn />;
+  return <ResourceView {...own}>{hasOwn => {
+    const coached = props.coached || (!props.playerId && !hasOwn);
+    return <FeeList key={coached ? "team" : props.playerId ?? "own"} {...props} showOwn={hasOwn} coached={coached} />;
+  }}</ResourceView>;
+}
+
+type FeeProps = { administrator?: boolean; playerId?: string; initialOverdue?: boolean; coached?: boolean };
+
+// Keep search text out of URLs and browser storage. A new login gets a new user object.
+type FeeView = {
+  table: TableSearch & { scrollY: number; scrollLeft: number };
+  overdue: boolean;
+  remote: boolean;
+  listUrl: string;
+  detailPath: string;
+};
+const returnViews = new WeakMap<UserResponse, Map<string, FeeView>>();
+
+export function feeListUrl(user: UserResponse | null, admin: boolean, feeId: string, child: string | null | undefined) {
+  const view = user && returnViews.get(user)?.get(admin ? "club" : child ?? "own");
+  return view?.detailPath === `${admin ? "/admin" : ""}/fees/${feeId}` ? view.listUrl : undefined;
+}
+
+function FeeList({ showOwn, administrator = false, playerId, initialOverdue = false, coached = false }: FeeProps & { showOwn: boolean }) {
   const { user, context } = useAuth();
   const manager = user?.role === "ADMIN" && context?.capabilities.includes("MANAGE_CLUB");
+  const coach = context?.teamContexts?.some(t => t.coach);
   const children = context?.children ?? [];
   const router = useRouter();
-  const [overdue, setOverdue] = useState(initialOverdue);
+  const scope = administrator ? "club" : coached ? "team" : playerId ?? "own";
+  const [saved] = useState(() => user ? returnViews.get(user)?.get(scope) : undefined);
+  const [overdue, setOverdue] = useState(initialOverdue || !!saved?.overdue);
+  const request = useRef<TableSearch | null>(saved?.remote ? {
+    page: saved.table.page, size: saved.table.size, query: saved.table.query, filters: saved.table.filters,
+    sort: saved.table.sort, descending: saved.table.descending,
+  } : null);
+  const overdueFilter = useRef(overdue);
+  const view = useRef<TableSearch | null>(null);
+  const rememberView = useCallback((value: TableSearch) => { view.current = value; }, []);
+  function leaving(link: HTMLAnchorElement) {
+    if (!user || !view.current) return;
+    const views = returnViews.get(user) ?? new Map<string, FeeView>();
+    const scrollLeft = link.closest(".MuiDataGrid-virtualScroller")?.scrollLeft ?? 0;
+    views.set(scope, {
+      table: { ...view.current, scrollY: window.scrollY, scrollLeft },
+      overdue, remote: !!request.current,
+      listUrl: location.pathname + location.search, detailPath: link.pathname,
+    });
+    returnViews.set(user, views);
+  }
   function toggleOverdue() {
     if (administrator) {
       const url = new URL(window.location.href);
@@ -60,16 +118,16 @@ export function FeeOverview({ administrator = false, playerId, initialOverdue = 
   }
   const today = clubToday();
   const notify = useSaveNotice();
-  const request = useRef<TableSearch | null>(null);
-  const overdueFilter = useRef(initialOverdue);
   const load = useCallback(async () => {
     const current = request.current;
-    const result = current
+    const result = coached
+      ? await searchCoachedFees({ page: 0, size: 20, query: "", filters: {}, descending: false, ...current, overdue: overdueFilter.current })
+      : current
       ? await searchFees(administrator, playerId, { ...current, overdue: overdueFilter.current })
       : await getFeeOverview(0, administrator, playerId, 20);
     const count = Number(result.assessments.totalElements);
     return { rows: result.assessments.items, totals: result.totals, count, remote: !!current || count > 20 };
-  }, [administrator, playerId]);
+  }, [administrator, playerId, coached]);
   const overview = useResource(load, user?.id, true);
   const reload = overview.refreshInBackground;
   const search = useCallback((next: TableSearch) => {
@@ -79,20 +137,20 @@ export function FeeOverview({ administrator = false, playerId, initialOverdue = 
     reload();
   }, [overdue, reload]);
   useInboxRefresh(() => {
-    if (!administrator && overview.resource.state === "ready" && !overview.resource.refreshing) overview.reload();
+    if (!administrator && overview.resource.state === "ready" && !overview.resource.refreshing) overview.refreshInBackground();
   });
   const base = administrator ? "/admin/fees" : "/fees";
   const canEdit = (fee: FeeAssessment | null) => !!fee && fee.status !== "CANCELLED";
   const columns: TableColumn<FeeAssessment>[] = [
     { id: "title", label: "Předpis", value: (fee) => fee.title, minWidth: 158, weight: 2.1,
-      cell: (fee) => administrator ? <Link className="fee-title-cell"
+      cell: (fee) => coached ? <span title={fee.title}>{fee.title}</span> : administrator ? <Link onClick={event => leaving(event.currentTarget)} prefetch={false} title={fee.title} className="fee-title-cell"
         aria-label={`Detail předpisu ${fee.title}`} href={`${base}/${fee.id}${overdue ? "?poSplatnosti=1" : ""}`}>
         <span className="fee-detail-name">{fee.title}</span>
         <span className="fee-detail-arrow"><ClubIcon name="chevron" /></span>
-      </Link> : <Link href={`${base}/${fee.id}`}>{fee.title}</Link>,
+      </Link> : <Link onClick={event => leaving(event.currentTarget)} prefetch={false} href={`${base}/${fee.id}`}>{fee.title}</Link>,
       edit: { label: "Název předpisu", initial: (fee) => fee?.title ?? "", maxLength: 160, when: canEdit } },
     { id: "person", label: "Osoba", value: (fee) => `${fee.personName} ${fee.seasonName}`, sortValue: (fee) => fee.personName, minWidth: 127,
-      cell: (fee) => <>{fee.personName}<small className="cell-meta">{fee.seasonName}</small></> },
+      cell: (fee) => <div title={fee.personName + " · " + fee.seasonName}>{fee.personName}<small className="cell-meta">{fee.seasonName}</small></div> },
     { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: 98,
       edit: { label: "Splatnost", initial: (fee) => fee?.dueOn ?? "", type: "date", when: canEdit } },
     { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 114,
@@ -116,13 +174,14 @@ export function FeeOverview({ administrator = false, playerId, initialOverdue = 
     const { personId, seasonId, currency } = fee;
     await updateFee(fee.id, { personId, seasonId, currency, title, amount, dueOn: values.dueOn }, fee.version);
     notify("Předpis byl uložen.");
-    overview.reload();
+    overview.refreshInBackground();
   }
   return <section className="club-page fee-overview">
-    {administrator ? <AdminPageHeader title="Členské příspěvky" /> : <h1>{playerId ? "Příspěvky dítěte" : "Moje příspěvky"}</h1>}
-    {(manager || children.length > 0) && <nav className="fee-scopes" aria-label="Čí příspěvky zobrazit">
+    {administrator ? <AdminPageHeader title="Členské příspěvky" /> : <h1>{coached ? "Příspěvky mých týmů" : playerId ? "Příspěvky dítěte" : "Moje příspěvky"}</h1>}
+    {(coach || children.length > 0) && <nav className="fee-scopes" aria-label="Čí příspěvky zobrazit">
       {manager && <Link href="/fees" aria-current={administrator ? "page" : undefined}>Celý klub</Link>}
-      <Link href={manager ? "/fees?moje=1" : "/fees"} aria-current={!administrator && !playerId ? "page" : undefined}>Moje příspěvky</Link>
+      {!manager && showOwn && <Link href={coach ? "/fees?moje=1" : "/fees"} aria-current={!coached && !playerId ? "page" : undefined}>Moje příspěvky</Link>}
+      {coach && <Link href="/fees?tymy=1" aria-current={coached ? "page" : undefined}>Moje týmy</Link>}
       {children.map((child) => <Link key={child.playerId} href={`/my-children/${child.playerId}/fees`}
         aria-current={playerId === child.playerId ? "page" : undefined}>{child.displayName}</Link>)}
     </nav>}
@@ -136,7 +195,7 @@ export function FeeOverview({ administrator = false, playerId, initialOverdue = 
           <div className="fee-balance"><dt>Zbývá uhradit</dt><dd>{feeMoney(total.balance, total.currency)}</dd></div>
         </dl>)}
       </section>}
-      <DataTable key={String(overdue)} title="Předpisy" server={remote ? { count, search } : undefined}
+      <DataTable desktopRowHeight={84} pageFilter={overdue} initialView={saved?.table} onViewChange={rememberView} title="Předpisy" server={remote ? { count, search } : undefined}
         rows={overdue && !remote ? rows.filter((fee) => fee.dueOn < today &&
         (fee.status === "PARTIALLY_PAID" || fee.status === "UNPAID")) : rows} columns={columns}
         toolbar={<button type="button" className="text-button quick-filter" aria-pressed={overdue}
