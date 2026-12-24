@@ -210,7 +210,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
       jump.current = true;
       reload();
     }}>K nejnovějším zprávám ↓</button>}
-    {readOnly ? <p className={styles.readOnly}>Konverzace sezóny je pouze ke čtení.</p> : !failed &&
+    {readOnly ? <p className={styles.readOnly}>Sezóna skončila nebo je archivovaná. Zprávy můžete jen číst. <Link href="/help/zpravy">Proč?</Link></p> : !failed &&
       <form className={styles.composer} aria-busy={busy} onSubmit={(event) => void submit(event)}>
       <FormError error={error} />
       <label className="visually-hidden" htmlFor={bodyInput}>Nová zpráva</label>
@@ -269,6 +269,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
 
   return <section className={styles.people} aria-label="Účastníci konverzace" aria-busy={busy}>
     <FormError error={error} />
+    <p className="subtle">Psaní se automaticky uzavře s koncem nebo archivací sezóny. <Link href="/help/zpravy">Přístup a soukromí zpráv</Link></p>
     <ul className={styles.participants}>{participants.map((participant) => <li key={participant.userId}>
       <span className={styles.person}><ChatAvatar name={participant.displayName} />{participant.displayName}{participant.userId === user?.id && " (vy)"}</span>
       {canManageParticipants && participant.userId !== user?.id && (
@@ -286,6 +287,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
       <p>{confirmation.userId === user?.id
         ? "Po opuštění ztratíte přístup ke konverzaci i její historii."
         : `${confirmation.displayName} po odebrání ztratí přístup ke konverzaci i její historii.`}</p>
+      <p>Dříve odeslané zprávy zůstanou ostatním. Při novém přidání budou vidět jen zprávy od návratu.</p>
       <div className="actions">
         <button type="button" className="button" disabled={busy} onClick={() => void remove(confirmation.userId)}>
           {confirmation.userId === user?.id ? "Potvrdit odchod" : "Potvrdit odebrání"}

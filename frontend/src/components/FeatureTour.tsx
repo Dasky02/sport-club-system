@@ -6,29 +6,38 @@ import { ClubIcon } from "./ClubIcon";
 
 const sections = [
   { id: "calendar", icon: "calendar", name: "Kalendář akcí",
-    text: "Naplánujte tréninky i zápasy. V měsíčním kalendáři si vyberte tým a typ akce.",
+    text: "Naplánujte trénink, zápas nebo klubovou akci. V měsíčním kalendáři si vyberte tým a typ akce.",
     alt: "Prosincové tréninky a zápasy s výběrem týmu nad kalendářem." },
   { id: "teams", icon: "team", name: "Týmy a soupisky",
-    text: "Otevřete soupisku pro danou sezónu. U každého hráče najdete období členství a odkaz na jeho profil.",
-    alt: "Soupiska fotbalového týmu Orion U15 s daty začátku členství." },
+    text: "Na soupisce otevřete spoluhráče. Uvidíte jeho starty a výsledky za společný tým a můžete mu rovnou napsat.",
+    alt: "Detail spoluhráče se statistikou startů v soutěžích a možností zahájit konverzaci." },
   { id: "family", icon: "person", name: "Rodiče a děti",
     text: "Potvrďte účast za každé dítě zvlášť. Na přehledu najdete i termín pro odpověď a poslední oznámení.",
     alt: "Rodič může odpovědět za dvě děti u stejného utkání." },
   { id: "lineup", icon: "field", name: "Nominace na zápas",
     text: "Připravte sestavu a zveřejněte ji týmu. Hráči uvidí, kdo je nominovaný a kdo čeká jako náhradník.",
-    alt: "Zveřejněná nominace s jedenácti hráči a jedním náhradníkem." },
+    alt: "Hráčský pohled na odpovědi a zveřejněnou nominaci spoluhráčů." },
+  { id: "replies", icon: "team", name: "Kdo přijde",
+    text: "Před zápasem, tréninkem i klubovou akcí trenér vidí, kdo může dorazit, kdo se omluvil a kolik hráčů ještě neodpovědělo.",
+    alt: "Barevný přehled odpovědí hráčů před ligovým utkáním." },
   { id: "attendance", icon: "check", name: "Docházka",
     text: "Zapisujte docházku přímo na tréninku. Souhrn ukáže pozdní příchody, absence i chybějící záznamy.",
-    alt: "Souhrn tréninku se čtrnácti včasnými příchody a tabulkou účastníků." },
+    alt: "Souhrn skutečné docházky a odpovědí na trénink." },
   { id: "sports", icon: "settings", name: "Soutěže a ročníky",
     text: "Spravujte několik sportů v jednom klubu. Každému ročníku nastavte formát zápasů, bodování a přihlášené týmy.",
     alt: "Přehled fotbalových a basketbalových soutěží a jejich ročníků." },
+  { id: "standings", icon: "field", name: "Pořadí týmů",
+    text: "Po potvrzení výsledku se přepočítá tabulka soutěže. Porovnejte body, skóre a výhry týmů v ročníku.",
+    alt: "Soutěžní tabulka s pořadím týmů a výsledky zápasů." },
   { id: "fees", icon: "wallet", name: "Členské příspěvky",
     text: "Vystavte předpis, zaevidujte i částečnou platbu a vyfiltrujte příspěvky po splatnosti.",
     alt: "Klubové součty a přehled předpisů se zůstatky a filtrem po splatnosti." },
   { id: "chat", icon: "chat", name: "Týmové zprávy",
     text: "Domluvte s týmem čas srazu nebo dopravu na zápas. Pro menší skupinu založte vlastní konverzaci.",
     alt: "Konverzace fotbalového týmu o organizaci tréninku." },
+  { id: "notices", icon: "bell", name: "Oznámení",
+    text: "Z oznámení o nominaci nebo změně termínu přejdete rovnou na akci. Přečtená oznámení můžete ze své schránky smazat.",
+    alt: "Seznam oznámení s označením nepřečtených položek a tlačítky pro jejich správu." },
 ] as const;
 
 export function TourLink() {
@@ -67,6 +76,20 @@ export function TourLink() {
 
 export function FeatureTour() {
   const [index, select] = useState(0);
+  const menu = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  function step(direction: number) {
+    select(value => (value + direction + sections.length) % sections.length);
+  }
+
+  useEffect(() => {
+    const strip = menu.current;
+    const active = strip?.children[index] as HTMLElement | undefined;
+    if (!strip || !active) return;
+    strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [index]);
+
   const dialog = useRef<HTMLDialogElement>(null);
   const tour = useRef<HTMLElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -107,30 +130,52 @@ export function FeatureTour() {
 
   const current = sections[index];
   const src = `/tour/${current.id}.webp`;
-  return <section ref={tour} id="funkce" tabIndex={-1} className="tour" aria-labelledby="tour-title">
+  return <section ref={tour} id="funkce" tabIndex={-1} className="tour" aria-labelledby="tour-title"
+    onKeyDown={event => {
+      if (expanded || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        step(event.key === "ArrowRight" ? 1 : -1);
+      }
+    }}>
     <div className="tour-heading">
       <h2 id="tour-title">Funkce portálu</h2>
-      <button type="button" onClick={() => setPlaying(!playing)}
+      <div className="tour-controls">
+        <span>{index + 1} / {sections.length}</span>
+        <button type="button" aria-label="Předchozí ukázka" onClick={() => step(-1)}><ClubIcon name="back" /></button>
+        <button type="button" onClick={() => setPlaying(!playing)}
         aria-label={playing ? "Pozastavit střídání funkcí" : "Spustit střídání funkcí"}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
           <path d={playing ? "M3 2h3v12H3zM10 2h3v12h-3z" : "M4 2v12l10-6z"} />
         </svg>
-      </button>
+        </button>
+        <button type="button" aria-label="Další ukázka" onClick={() => step(1)}><ClubIcon name="chevron" /></button>
+      </div>
     </div>
     <div className="tour-layout">
-      <div className="tour-menu" role="group" aria-label="Vybrat funkci">
+      <div ref={menu} className="tour-menu" role="group" aria-label="Vybrat funkci">
         {sections.map(({ id, name, icon }, i) => <button key={id} type="button" aria-pressed={i === index}
-          onClick={() => select(i)}><ClubIcon name={icon} />{name}<ClubIcon name="chevron" /></button>)}
+          onClick={() => select(i)}><ClubIcon name={icon} />{name}</button>)}
       </div>
-      <select className="tour-select" value={index} aria-label="Vybrat funkci" onChange={e => select(Number(e.target.value))}>
-        {sections.map(({ id, name }, i) => <option key={id} value={i}>{name}</option>)}
-      </select>
-      <figure className="tour-screen" aria-live={rotating ? "off" : "polite"}>
+      <figure className="tour-screen" aria-live={rotating ? "off" : "polite"}
+        onTouchStart={event => {
+          const point = event.touches[0];
+          touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchEnd={event => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start) return;
+          const dx = event.changedTouches[0].clientX - start.x;
+          const dy = event.changedTouches[0].clientY - start.y;
+          if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+        }}>
         <button type="button" aria-label={`Zvětšit ukázku: ${current.name}`} onClick={enlarge}>
           {sections.map(({ id, alt }, i) => <Image key={id} src={`/tour/${id}.webp`} unoptimized
-            alt={alt} aria-hidden={i !== index} width={1280} height={824} />)}
+            alt={alt} aria-hidden={i !== index}
+            style={{ transform: `translateX(${i === index ? 0 : (i - index + sections.length) % sections.length > sections.length / 2 ? -100 : 100}%)` }} width={1280} height={824} />)}
         </button>
-        <figcaption><span key={current.id}>{current.text}</span>
+        <figcaption><span key={current.id}><strong>{current.name}</strong> · {current.text}</span>
           <button type="button" onClick={enlarge}><ClubIcon name="search" /> Zvětšit</button>
         </figcaption>
       </figure>

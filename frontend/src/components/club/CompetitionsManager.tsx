@@ -13,6 +13,7 @@ import { ApiError } from "@/api/api";
 import type { SportResponse } from "@/api/types";
 import { AccessGate } from "../AccessGate";
 import { useSaveNotice } from "../SaveNotice";
+import { RecordDrawer } from "./RecordDrawer";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable, GridValidationError, type GridValues } from "./DataTable";
 import { AdminTableScope, readSportFilter, saveSportFilter } from "./tableView";
@@ -36,10 +37,10 @@ const loadOptions = async () => {
 type Options = { sports: SportResponse[]; seasons: SeasonResponse[]; competitions: Competition[]; formats: MatchFormatResponse[] };
 const roundStatus = (item: CompetitionSeason) => item.archived ? "Archivováno" : item.lockedAt ? "Uzamčený ročník" : "Otevřený ročník";
 
-function NewSeasonForm({ options, rounds, close }: { options: Options; rounds: CompetitionSeason[]; close: () => void }) {
+function NewSeasonForm({ options, rounds, close, selected }: { selected?: Competition; options: Options; rounds: CompetitionSeason[]; close: () => void }) {
   const router = useRouter();
   const notify = useSaveNotice();
-  const [competitionId, setCompetitionId] = useState(""), [formatId, setFormatId] = useState("");
+  const [competitionId, setCompetitionId] = useState(selected?.id ?? ""), [formatId, setFormatId] = useState("");
   const [error, setError] = useState<unknown>(null), [pending, setPending] = useState(false);
   const submitting = useRef(false), errors = competitionFieldErrors(error);
   const competition = options.competitions.find((c) => c.id === competitionId);
@@ -58,11 +59,12 @@ function NewSeasonForm({ options, rounds, close }: { options: Options; rounds: C
     } catch (caught) { setError(caught); } finally { submitting.current = false; setPending(false); }
   };
   return <form className="club-form" aria-label="Nový soutěžní ročník" onSubmit={submit} aria-busy={pending}>
+    <p className="subtle">Nejprve vyberte soutěž, období a formát zápasu. Pak nastavte bodování a pořadí. Týmy přihlásíte po uložení.</p>
     <SelectField name="competitionId" label="Soutěž ročníku" help="Vyberte existující soutěž, například Krajskou ligu U15. Pro další rok jí založíte nový ročník pod stejným názvem." required value={competitionId} disabled={pending} error={errors.competitionId} onChange={(event) => { setCompetitionId(event.target.value); setFormatId(""); }}><option value="" disabled>Vyberte soutěž</option>{options.competitions.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.sportName}</option>)}</SelectField>
     <SelectField name="seasonId" label="Sezóna ročníku" help="Sezóna určuje termíny zápasů a týmy, které lze přihlásit. V jedné sezóně můžete mít jen jeden ročník téže soutěže." required value={seasonId} onChange={event => setSeasonId(event.target.value)} disabled={pending} error={errors.seasonId}><option value="" disabled>Vyberte sezónu</option>{options.seasons.filter((s) => !s.archived).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
     {existing && <p className="club-guidance">Tento ročník už existuje. <Link href={`/admin/competitions/${existing.id}`}>Otevřít pravidla a přihlášky</Link></p>}
     <SelectField name="matchFormatId" label="Formát ročníku" help="Formát určuje například počet částí a povolenou remízu. Podle něj se nabídnou výsledky, pro které musíte zadat body." required value={formatId} disabled={pending || !competition} error={errors.matchFormatId} onChange={(event) => setFormatId(event.target.value)}><option value="" disabled>Vyberte formát</option>{formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</SelectField>
-    {competition && formats.length === 0 && <p className="message">Pro tento sport nejprve vytvořte formát zápasu.</p>}
+    {competition && formats.length === 0 && <p className="message">Pro tento sport nejprve <Link href="/admin/match-formats#novy-format">vytvořte formát zápasu</Link>.</p>}
     {format && <div hidden={!!existing}>
       <CompetitionConfigurationFields key={format.id} format={format.configuration} disabled={pending || !!existing} errors={errors} />
     </div>}
@@ -77,6 +79,7 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
     return initialOptions.sports.find(item => item.id === saved)?.id ?? "";
   });
   const [data, setOptions] = useState(initialOptions);
+  const [selected, select] = useState<Competition | null>(null);
   const loadSeasons = useCallback(() => allPages((page, size) => getCompetitionSeasons(page, size, {})), []);
   const seasons = useResource(loadSeasons);
   const competitions = sport ? data.competitions.filter((competition) => competition.sportId === sport) : data.competitions;
@@ -114,11 +117,18 @@ function LoadedContent({ initialOptions }: { initialOptions: Options }) {
           options: () => [{ value: "", label: "Vyberte sport" }, ...data.sports.filter((item) => item.active)
             .map((item) => ({ value: item.id, label: item.name }))] } },
     ]}
+    actions={id === "nova-soutez" && hasSeason ? (item) =>
+      <button type="button" className="text-button" disabled={seasons.resource.state !== "ready"}
+        aria-label={`Nový ročník pro ${item.name}`} onClick={() => select(item)}>Nový ročník</button> : undefined}
     edit={{ save: saveCompetition, addLabel: "Vytvořit soutěž" }}
   />;
   return <section className="club-page">
     <AdminPageHeader title="Soutěže a ročníky"
       action={<Link className="text-button" href="/help/souteze">Návod s příkladem</Link>} />
+    <RecordDrawer title={`Nový ročník · ${selected?.name ?? ""}`} open={!!selected} onClose={() => select(null)}>
+      {selected && seasons.resource.state === "ready" &&
+        <NewSeasonForm options={data} rounds={seasons.resource.data} selected={selected} close={() => select(null)} />}
+    </RecordDrawer>
     <div className="competition-steps">
       <div><strong>1. Příprava</strong><Link href="/admin/seasons">Sezóna</Link> · <Link href="/admin/teams">Týmy</Link> · <Link href="/admin/match-formats">Formát zápasu</Link></div>
       <div><strong>2. Soutěž <HelpTip label="Proč založit soutěž jen jednou?">Soutěž sdružuje všechny její ročníky. Pokud už v seznamu je, přejděte rovnou k ročníku.</HelpTip></strong>Například Krajská liga U15</div>

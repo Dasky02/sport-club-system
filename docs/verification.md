@@ -1,5 +1,11 @@
 # Ověření projektu
 
+## 24. 12. 2026 — Profil spoluhráče, souhrny akcí a prohlídka portálu
+
+Pracovní změny nad `dae38c1`. Prošlo 50 testů EventsTests, TeamsAndMembershipsTests a ConversationTests s PostgreSQL, 159 testů Vitest, typecheck, lint, sestavení obou obrazů a 6 cílených testů Playwright nad prohlídkou na desktopu a mobilu. Zahrnují zvětšení, šipky, dotyková gesta, automatické střídání a načtení obrázků. Celý backend ani celá sada E2E neběžely.
+
+V místním demu ověřeno přihlášení šesti účtů, předvyplněná soutěž a přímé zadání bodů bez uložení ročníku, zobrazení nápovědy, výkon spoluhráče včetně šířky 390 px, trenérský přehled odpovědí a tlačítka oznámení. Nové snímky pocházejí ze samostatné kopie fiktivních dat. Beze změny schématu.
+
 ## 24. 12. 2026 — Návrat do tabulek a vysvětlivky v administraci
 
 Na pracovních změnách nad `3c0f488` prošel frontendový lint, typecheck a sestavení v Dockeru. Vitest dokončil 157 ze 158 testů úspěšně. Nový test duplicitního ročníku při načítání a následně v celkovém limitu 5 s vypršel. Po sjednocení limitů s ostatními testy formuláře prošlo všech 10 testů v competitions.test.tsx včetně zachování rozepsané kontumace. Celá sada potom znovu neběžela.

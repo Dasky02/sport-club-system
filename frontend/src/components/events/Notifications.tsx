@@ -63,9 +63,9 @@ export function Notifications() {
     <ResourceView {...inbox}>{({ items, unread }) => <>
       <div className="notice-toolbar">
         <p role="status" className="subtle">Nepřečtená oznámení: {unread}</p>
-        {unread > 0 && <button className="text-button" type="button" disabled={pending !== null}
+        {unread > 0 && <button className="button button-small" type="button" disabled={pending !== null}
           onClick={() => void read("all")}>{pending === "all" ? "Ukládám…" : "Označit vše jako přečtené"}</button>}
-        {!!items.items.length && <button className="text-button" disabled={pending !== null} onClick={() => remove()}>Smazat vše</button>}
+        {!!items.items.length && <button className="button button-secondary button-small notice-delete" disabled={pending !== null} onClick={() => remove()}>Smazat vše</button>}
       </div>
       <NoticeList remove={remove} notices={items.items} admin={user?.role === "ADMIN"} markRead={(id) => void read(id)} pending={pending} />
       {items.totalPages > 1 && <Pagination page={page} result={items} changePage={setPage} />}

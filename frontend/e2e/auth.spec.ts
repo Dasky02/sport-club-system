@@ -113,13 +113,28 @@ test("galerie respektuje omezení pohybu a dovoluje ruční výběr", async ({ p
   await expect(gallery.getByRole("button", { name: "Spustit střídání fotek" })).toBeVisible();
 });
 
+test("zvýraznění vyhledávání v nápovědě se vejde do posuvného panelu", async ({ page }) => {
+  await page.goto("/help/prihlaseni");
+  const search = page.getByRole("searchbox", { name: "Hledat v nápovědě" });
+  await search.click();
+  await expect(search).toBeFocused();
+  const fits = await search.evaluate(input => {
+    const panel = input.closest("nav")!;
+    const style = getComputedStyle(input);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const rect = input.getBoundingClientRect();
+    const left = panel.getBoundingClientRect().left + panel.clientLeft;
+    return ring > 0 && (getComputedStyle(panel).overflowX === "visible" ||
+      (rect.left - ring >= left && rect.right + ring <= left + panel.clientWidth + 0.5));
+  });
+  expect(fits).toBe(true);
+});
+
 test("funkce portálu lze přepnout a zvětšit bez přihlášení", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Prozkoumat funkce" }).click();
   const tour = page.locator("#funkce");
-  const select = tour.getByRole("combobox");
-  if (await select.isVisible()) await select.selectOption({ label: "Docházka" });
-  else await tour.getByRole("button", { name: "Docházka", exact: true }).click();
+  await tour.getByRole("button", { name: "Docházka", exact: true }).click();
   await tour.getByRole("button", { name: "Zvětšit ukázku: Docházka" }).click();
   const dialog = tour.getByRole("dialog");
   const image = dialog.getByRole("img");
@@ -127,6 +142,23 @@ test("funkce portálu lze přepnout a zvětšit bez přihlášení", async ({ pa
   await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("ukázky funkcí reagují na šipky a přejetí prstem", async ({ page }) => {
+  await page.goto("/");
+  const tour = page.locator("#funkce");
+  await tour.getByRole("button", { name: "Pozastavit střídání funkcí" }).click();
+  const next = tour.getByRole("button", { name: "Další ukázka" });
+  await next.click();
+  const active = tour.locator('figure img[aria-hidden="false"]');
+  await expect(active).toHaveAttribute("src", "/tour/teams.webp");
+  await next.press("ArrowLeft");
+  await expect(active).toHaveAttribute("src", "/tour/calendar.webp");
+  await tour.locator("figure").dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 250, clientY: 200 }] });
+  await tour.locator("figure").dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: 80, clientY: 205 }] });
+  await expect(active).toHaveAttribute("src", "/tour/teams.webp");
+  await expect.poll(() => tour.locator("figure img").evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
 });
 
 test("prohlídka plynule sjede a střídá funkce po deseti sekundách", async ({ page }) => {
@@ -143,7 +175,7 @@ test("prohlídka plynule sjede a střídá funkce po deseti sekundách", async (
   await expect(preview).toHaveAttribute("src", "/tour/calendar.webp");
   await page.clock.fastForward(10_000);
   await expect(preview).toHaveAttribute("src", "/tour/teams.webp");
-  await expect(preview).toHaveCSS("transition-duration", "0.8s");
+  await expect(preview).toHaveCSS("transition-property", "transform, opacity");
   await expect(preview).toHaveCSS("opacity", "1");
   await expect(tour.locator('figure img[src="/tour/calendar.webp"]')).toHaveCSS("opacity", "0");
   await tour.getByRole("button", { name: "Zvětšit ukázku: Týmy a soupisky" }).click();

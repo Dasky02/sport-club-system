@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
 import java.util.NoSuchElementException;
+import java.util.List;
 import java.util.UUID;
 
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
@@ -206,6 +207,14 @@ public class TeamDomainService {
         data.renameTeamSeason(id, name(r.displayName(), "displayName"));
         audit.record(actor, "TEAM_SEASON_UPDATED", "team_seasons", id);
         return data.teamSeason(id);
+    }
+
+    public List<RosterPerformance> performance(UUID actor, UUID team, UUID player) {
+        var user = access.requireCompleteForRead(actor);
+        LocalDate day = today();
+        readableTeam(user, team, day);
+        if (!data.onRoster(team, player, day)) throw new NoSuchElementException();
+        return data.performance(team, player);
     }
 
     public Page<RosterResponse> roster(UUID actor, UUID id, LocalDate on, int page, int size) {

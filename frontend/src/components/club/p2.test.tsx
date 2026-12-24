@@ -181,10 +181,15 @@ describe("P2 přístup a formuláře", () => {
     context = { ...userContext, ownPlayerId: "other", teamContexts: [{ teamSeasonId: "team", capabilities: ["READ_TEAM"] }] };
     mock.onGet("/team-seasons/team").reply(200, team);
     mock.onGet("/team-seasons/team/players").reply(200, pageOf([{ playerId: "player", membershipId: "membership", firstName: "Jan", lastName: "Testovací", validFrom: season.startsOn, validTo: null }]));
+    mock.onGet("/team-seasons/team/players/player/performance").reply(200, [
+      { competitionSeasonId: "league", competitionName: "Liga U15", wins: 3, draws: 1, losses: 2 },
+    ]);
     mock.onGet("/conversations/teams/team/candidates?playerId=player").reply(200, pageOf([{ userId: "account", displayName: "Jan Testovací" }]));
     view(<TeamRoster id="team" />);
     fireEvent.click(await screen.findByRole("button", { name: "Jan Testovací" }));
     expect(await screen.findByRole("button", { name: "Zahájit konverzaci" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Liga U15" })).toHaveAttribute("href", "/competitions/league");
+    expect(screen.getByText("Starty").parentElement).toHaveTextContent("6");
     expect(mock.history.get.some(r => r.url === "/players/player")).toBe(false);
   });
   it("trenérova soupiska neposílá historický datum filtr a zobrazuje jen minimální údaje", async () => {

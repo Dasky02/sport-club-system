@@ -101,12 +101,20 @@ function SeasonsContent() {
   return <section className="club-page seasons-page">
     <AdminPageHeader title="Sezóny" action={<Link className="text-button" href="/help/sporty-a-sezony">Jak připravit sezónu</Link>} />
     <p className="club-guidance">Sezóna určuje společné období pro týmy a soutěže. Po založení <Link href="/admin/teams#zaradit-tym">zařaďte týmy do sezóny</Link>. <HelpTip label="Kdy sezónu archivovat?">Až po uzavření všech akcí. Archivace se vztahuje na všechny sporty v sezóně a nelze ji vrátit. Přihlášky v jednom ročníku zamkne už první potvrzený výsledek.</HelpTip></p>
+    <details className="season-recipe">
+      <summary>Jak připravit sezónu od července do června?</summary>
+      <ol>
+        <li>Zvolte Nová sezóna, název 2026/2027, začátek 1. 7. 2026 a konec 1. 7. 2027. Poslední hrací den je 30. června.</li>
+        <li>V <Link href="/admin/teams">Týmech</Link> přidejte vlastní tým i soupeře do stejné sezóny. Pokračující tým můžete převést z minulého roku.</li>
+        <li>Vyberte <Link href="/admin/match-formats">formát zápasu</Link>. V <Link href="/admin/competitions">Soutěžích</Link> u příslušné ligy zvolte Nový ročník a přihlaste týmy.</li>
+      </ol>
+    </details>
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
       title="Evidované sezóny" compactQuery="(max-width: 860px), (min-width: 901px) and (max-width: 1170px)" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
       create={{ id: "nova-sezona", label: "Nová sezóna" }}
       columns={[
         { id: "name", label: "Název sezóny", value: (season) => season.name,
-          edit: { label: "Název sezóny", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
+          edit: { label: "Název sezóny", help: "Zvolte období, například 2026/2027. Jednu sezónu mohou sdílet různé sporty. Název ligy vyplníte až při zakládání soutěže.", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
         { id: "startsOn", label: "Začátek", value: (season) => season.startsOn, minWidth: 130,
           edit: { label: "Začátek sezóny", help: "První den, kdy lze pořádat akce. Jakmile sezónu použijete, termíny už nezměníte.", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
         { id: "endsOn", label: "Konec (vyloučen)", value: (season) => season.endsOn, minWidth: 150,

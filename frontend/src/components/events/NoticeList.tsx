@@ -31,11 +31,11 @@ export function NoticeList({ notices, admin, compact = false, markRead, remove, 
           </p>
           {(!compact || !href) && <p className="notice-body">{notice.body}</p>}
         </div>
-        {unread && markRead && <button className="text-button" type="button"
+        {unread && markRead && <button className="button button-secondary button-small" type="button"
           disabled={pending != null} onClick={() => markRead(notice.id)}>
           {pending === notice.id ? "Ukládám…" : "Označit jako přečtené"}
         </button>}
-        {remove && <button className="text-button" disabled={pending != null} aria-label={`Smazat oznámení ${notice.title}`}
+        {remove && <button className="button button-secondary button-small notice-delete" disabled={pending != null} aria-label={`Smazat oznámení ${notice.title}`}
           onClick={() => remove(notice.id)}>Smazat</button>}
       </li>;
     })}

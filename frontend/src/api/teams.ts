@@ -47,6 +47,11 @@ export const getRolloverOptions = (id: string, on?: string) =>
   get<RolloverOptions>(`/team-seasons/${pathId(id)}/rollover-options`, { on });
 export const rolloverTeam = (id: string, body: RolloverRequest) =>
   mutateWithCsrf<TeamSeasonResponse, RolloverRequest>("POST", `/team-seasons/${pathId(id)}/rollover`, body);
+export type RosterPerformance = {
+  competitionSeasonId: string | null; competitionName: string | null; wins: number; draws: number; losses: number;
+};
+export const getRosterPerformance = (team: string, player: string) =>
+  get<RosterPerformance[]>(`/team-seasons/${pathId(team)}/players/${pathId(player)}/performance`);
 export const getRoster = (id: string, page = 0, size = 20, on?: string) => get<PageResponse<RosterRow>>(`/team-seasons/${pathId(id)}/players`, { page, size, on });
 export const getPersons = (page = 0, size = 20) => get<PageResponse<PersonResponse>>("/persons", { page, size });
 export const getPerson = (id: string) => get<PersonResponse>(`/persons/${pathId(id)}`);

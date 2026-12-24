@@ -1490,6 +1490,15 @@ class EventsTests {
                                 "0"));
         assertThat(parent.get(playerStats, 200).path("played").asText()).isEqualTo("1");
         child.get("/players/" + absent + "/statistics", 404);
+        String roster = "/team-seasons/" + home + "/players/";
+        String performance = roster + player + "/performance";
+        var starts = child.get(performance, 200);
+        assertThat(starts.size()).isOne();
+        assertThat(starts.get(0).path("wins").asInt()).isOne();
+        assertThat(starts.toString()).doesNotContain("personId", "birthDate", "email", "phone", "note");
+        assertThat(child.get(roster + absent + "/performance", 200).size()).isZero();
+        child.get(roster + UUID.randomUUID() + "/performance", 404);
+        outsider.get(performance, 404);
         outsider.get(playerStats, 404);
         assertThat(
                         coach.get("/team-seasons/" + home + "/statistics", 200)

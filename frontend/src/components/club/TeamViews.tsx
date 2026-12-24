@@ -6,7 +6,7 @@ import { getTeamCandidates, createConversation } from "@/api/conversations";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import type { RosterRow } from "@/api/teams";
 import { Fragment, useCallback, useState, type FormEvent } from "react";
-import { allPages, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
+import { allPages, getRosterPerformance, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
 import { ClubIcon } from "../ClubIcon";
@@ -42,6 +42,8 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
   const router = useRouter();
   const load = useCallback(() => getTeamCandidates(teamId, 0, player.playerId), [teamId, player.playerId]);
   const candidates = useResource(load);
+  const performance = useResource(useCallback(() => getRosterPerformance(teamId, player.playerId),
+    [teamId, player.playerId]));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function start(userId: string) {
@@ -55,7 +57,8 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
       setPending(false);
     }
   }
-  return <div className="teammate-contact">
+  return <section className="teammate-profile" aria-label="Sportovní profil spoluhráče">
+    <div className="teammate-contact">
     <span className="player-profile-initials" aria-hidden="true">{player.firstName[0]}{player.lastName[0]}</span>
     <strong>{player.firstName} {player.lastName}</strong>
     <ResourceView {...candidates}>{({ items }) => items.length === 1
@@ -64,7 +67,16 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
         </button>
       : <span>S tímto hráčem nelze zahájit konverzaci.</span>}</ResourceView>
     {error && <p role="alert">{error}</p>}
-  </div>;
+    </div>
+    <ResourceView {...performance}>{rows => rows.length ? <>
+      <p className="subtle">Výsledky týmu v zápasech, do kterých hráč nastoupil v této sezóně.</p>
+      <ul className="teammate-results">{rows.map(row => <li key={row.competitionSeasonId ?? "friendly"}>
+        {row.competitionSeasonId ? <Link href={`/competitions/${row.competitionSeasonId}`}>{row.competitionName}</Link> : <strong>Přátelské zápasy</strong>}
+        <dl>{[["Starty", row.wins + row.draws + row.losses], ["Výhry", row.wins], ["Remízy", row.draws], ["Prohry", row.losses]].map(([label, total]) =>
+          <div key={label}><dt>{label}</dt><dd>{total}</dd></div>)}</dl>
+      </li>)}</ul>
+    </> : <p className="subtle">Za tento tým zatím nemá žádný start v zápase s potvrzeným výsledkem.</p>}</ResourceView>
+  </section>;
 }
 
 function RosterContent({ id }: { id: string }) {

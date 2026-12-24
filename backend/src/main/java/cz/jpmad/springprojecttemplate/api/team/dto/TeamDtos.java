@@ -104,6 +104,9 @@ public final class TeamDtos {
             LocalDate endsOn,
             boolean archived) {}
 
+    public record RosterPerformance(
+            UUID competitionSeasonId, String competitionName, long wins, long draws, long losses) {}
+
     public record RosterResponse(
             UUID playerId,
             String firstName,

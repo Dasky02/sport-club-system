@@ -61,6 +61,14 @@ describe("P4 soutěže a ročníky", () => {
     expect(mock.history.get.map((r) => r.url)).not.toContain("/competitions");
     expect(mock.history.get.map((r) => r.url)).not.toContain("/competition-seasons");
   });
+  it("otevře nový ročník z řádku soutěže s předvyplněnou soutěží", async () => {
+    const actor = userEvent.setup();
+    index();
+    const button = await screen.findByRole("button", { name: "Nový ročník pro Liga" }, { timeout: 5000 });
+    await waitFor(() => expect(button).toBeEnabled());
+    await actor.click(button);
+    expect(await screen.findByLabelText("Soutěž ročníku")).toHaveValue("competition");
+  }, 15_000);
   it("odkáže na existující ročník místo opakovaného založení", async () => {
     mock.onGet("/competition-seasons").reply(200, pageOf([season]));
     mock.onGet("/seasons").reply(200, pageOf([{ id: "season", name: "2026" }, { id: "next", name: "2027" }]));
@@ -86,9 +94,8 @@ describe("P4 soutěže a ročníky", () => {
     await actor.selectOptions(within(form).getByLabelText("Soutěž ročníku"), "competition");
     await actor.selectOptions(within(form).getByLabelText("Sezóna ročníku"), "season");
     await actor.selectOptions(within(form).getByLabelText("Formát ročníku"), "format");
-    for (let i = 0; i < 3; i++) {
-      await setPoints(actor, i + 1, [3, 1, 0][i]);
-    }
+    fireEvent.change(within(form).getByLabelText(/Body · Výhra · Základní doba · 1/), { target: { value: "3" } });
+    await setPoints(actor, 2, 1);
     await actor.click(within(form).getByRole("button", { name: "Vytvořit soutěžní ročník" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/competitions/cs"));
     expect(mock.history.post).toHaveLength(1); expect(mock.history.post[0].headers?.["X-CSRF-TOKEN"]).toBe("csrf");
@@ -174,7 +181,7 @@ describe("P4 soutěže a ročníky", () => {
     await setPoints(actor, 1, 9);
     expect(screen.getByRole("button", { name: "Přihlásit tým" })).toBeDisabled();
     await actor.click(within(form).getByRole("button", { name: "Uložit pravidla ročníku" }));
-    await within(form).findByRole("alert"); expect(within(form).getByText("9 b.")).toBeVisible();
+    await within(form).findByRole("alert"); expect(within(form).getByLabelText(/Body · Výhra · Základní doba · 1/)).toHaveValue(9);
     expect(matchFormat).toHaveValue("other-format");
     expect(JSON.parse(mock.history.put[0].data as string)).toMatchObject({ version: season.version, matchFormatId: "other-format", configuration: { pointRules: [{ ...configuration.pointRules[0], points: 9 }, ...configuration.pointRules.slice(1)] } });
     expect(mock.history.put).toHaveLength(1); expect(mock.history.get.filter((r) => r.url === "/competition-seasons/cs")).toHaveLength(1);

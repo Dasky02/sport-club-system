@@ -31,6 +31,14 @@ V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Uveďte název a termí
 2. Pro stejný sport připravte [formát zápasu](/help/formaty-zapasu) a soutěž. Soutěž může pokračovat několik let. Pro každou sezónu založte její vlastní [ročník](/help/souteze).
 3. V ročníku přihlaste týmy. Při [plánování zápasu](/help/planovani-akci) vyberte ročník a obě přihlášené strany.
 
+## Co znamenají tři různé seznamy týmů?
+
+- **Základní týmy** obsahují například Orion U15. Tady určíte sport a zda jde o vlastní tým nebo soupeře.
+- **Týmy v sezónách** propojí Orion U15 s obdobím 2026/2027. Sem patří hráči a trenéři pro tento rok.
+- **Přihlášené týmy** přiřadí sezónní tým do konkrétního ročníku. Stejný sezónní tým můžete přihlásit do ligy i do poháru. Soupisku kvůli tomu nezakládejte znovu.
+
+Pokud pořádáte pouze tréninky a přátelská utkání, soutěžní ročník nepotřebujete. Pro přátelský zápas vyberte přímo formát zápasu.
+
 ## Uzavřít starou sezónu
 
 ![Archivaci najdete vpravo vedle tlačítka Upravit.](/guides/season.png)

@@ -83,6 +83,9 @@ it.each([
   expect(sheet).not.toHaveTextContent("Hráč C");
   expect(sheet).not.toHaveTextContent("Nominace");
   if (!started) {
+    const replies = within(screen.getByLabelText("Odpovědi před akcí"));
+    expect(replies.getByText("Mohou").parentElement).toHaveTextContent("Mohou1");
+    expect(replies.getByText("Bez odpovědi").parentElement).toHaveTextContent("Bez odpovědi1");
     expect(screen.getByText(/Počítá se se všemi hráči na soupisce/)).toHaveTextContent("(2)");
     return;
   }

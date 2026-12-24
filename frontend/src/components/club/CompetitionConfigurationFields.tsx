@@ -125,7 +125,7 @@ function PointFields({ rule }: { rule: PointRule }) {
         {Object.entries(endings).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </SelectField>
     </div>
-    <NumberField name="points" label="Přidělené body" value={rule.points} />
+    <NumberField name="points" label="Přidělené body" value={Number.isNaN(rule.points) ? undefined : rule.points} />
     <fieldset className="rule-group"><legend>Rozsah skóre</legend>
       <p className="subtle">Prázdné pole znamená, že daná hranice skóre neplatí.</p>
       <div className="form-grid">
@@ -196,13 +196,22 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
         <button type="button" className="button button-secondary button-small" disabled={points.length >= 100}
           onClick={() => setEditor({ kind: "point" })}>Přidat bodovací pravidlo</button>
       </header>
+      <p className="subtle scoring-hint">Počet bodů přepište přímo v řádku. Přes Upravit nastavíte výjimky podle skóre.</p>
       {errors["configuration.pointRules"] && <p className="list-empty field-error">{errors["configuration.pointRules"]}</p>}
       <ul className="record-list">{points.map(({ key, rule }, index) => <li className="record-row" key={key}>
         <input type="hidden" name="pointKey" value={key} />
-        {Object.entries(rule).map(([name, value]) => <input key={name} type="hidden" name={`point.${key}.${name}`} value={value ?? ""} />)}
+        {Object.entries(rule).filter(([name]) => name !== "points").map(([name, value]) => <input key={name} type="hidden" name={`point.${key}.${name}`} value={value ?? ""} />)}
         <PointDescription rule={rule} />
         <div className="data-actions">
-          <strong className="rule-points">{rule.points} b.</strong>
+          <label className="inline-points">Body
+            <input type="number" min={0} step={1} max={2147483647} required name={`point.${key}.points`}
+              aria-label={`Body · ${outcomes[rule.outcome]} · ${endings[rule.ending]} · ${index + 1}`}
+              value={Number.isNaN(rule.points) ? "" : rule.points}
+              onChange={event => {
+                const value = event.currentTarget.valueAsNumber;
+                setPoints(rows => rows.map(row => row.key === key ? { key, rule: { ...row.rule, points: value } } : row));
+              }} />
+          </label>
           <button type="button" className="text-button" aria-label={`Upravit bodovací pravidlo ${index + 1}`}
             onClick={() => setEditor({ kind: "point", key })}>Upravit</button>
           <button type="button" className="text-button" aria-label={`Odebrat bodovací pravidlo ${index + 1}`}

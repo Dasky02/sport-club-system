@@ -11,8 +11,10 @@ section: Zápasy, soutěže a statistiky
 Představte si, že pořádáte **Krajskou ligu U15**. Název a sport zůstanou stejné i příští rok. Proto soutěž založíte jen jednou. **Ročník** spojuje tuto soutěž s konkrétní sezónou, pravidly a seznamem týmů.
 
 - **Poprvé** začněte [přípravou sezóny](/help/sporty-a-sezony). Pak založte soutěž v horní tabulce.
-- **Další rok** už soutěž v horní tabulce máte. V dolní tabulce zvolte **Založit ročník** a vyberte novou sezónu.
+- **Další rok** už soutěž v horní tabulce máte. V řádku soutěže zvolte **Nový ročník**. Soutěž už bude vybraná, doplňte novou sezónu.
 - **Pokračuji v rozpracované sezóně** otevřete u správného roku **Pravidla a přihlášky**. Pokud vyberete stejnou soutěž a sezónu při zakládání, formulář nabídne odkaz na existující ročník.
+
+![V horní tabulce najdete u soutěže Nový ročník. V dolní tabulce otevřete pravidla již založených ročníků.](/tour/sports.webp)
 
 ## Založit soutěž a ročník
 
@@ -32,7 +34,7 @@ Potřebujete-li při práci založit nebo přejmenovat soutěž, rozbalte **Spra
 
 ## Pokrýt všechny povolené výsledky
 
-V **Bodování** nastavte body za povolené kombinace výsledku a ukončení. Příklad pro fotbal je výhra 3, remíza 1 a prohra 0 bodů. Další rozsah přidejte pomocí **Přidat bodovací pravidlo**. Prázdná hranice znamená neomezený rozsah. Zadané hranice se započítávají, proto se rozsahy nesmějí překrývat ani vynechat dosažitelný výsledek.
+V **Bodování** přepište čísla přímo v polích **Body**. Přes **Upravit** měňte druh výsledku, způsob ukončení nebo hranice skóre. Nastavte body za povolené kombinace výsledku a ukončení. Příklad pro fotbal je výhra 3, remíza 1 a prohra 0 bodů. Další rozsah přidejte pomocí **Přidat bodovací pravidlo**. Prázdná hranice znamená neomezený rozsah. Zadané hranice se započítávají, proto se rozsahy nesmějí překrývat ani vynechat dosažitelný výsledek.
 
 Vyplňte **Kontumace domácích** i **Kontumace hostů**. U každé nastavte skóre i body obou stran. Provinivší se tým musí podle zadaného skóre prohrát.
 
@@ -42,13 +44,21 @@ V **Kritériích pořadí** vyberte jedinečné metriky a směry řazení, přes
 
 ## Přihlásit týmy nebo upravit pravidla
 
-V detailu ročníku použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku. **Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení prvního výsledku už nelze změnit pravidla, přidat tým ani tým odhlásit. Další zápasy ve stejném ročníku můžete plánovat až do archivace sezóny.
+V detailu ročníku klikněte na **Přihlášené týmy**. Číslo v závorce ukazuje počet přihlášek. Použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku. **Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení prvního výsledku už nelze změnit pravidla, přidat tým ani tým odhlásit. Další zápasy ve stejném ročníku můžete plánovat až do archivace sezóny.
 
 ## Proč tým chybí nebo nejde odhlásit?
 
 - **Tým není v nabídce** zkontrolujte v [Týmech a členství](/admin/teams) jeho sport i zařazení do správné sezóny. Samotné založení týmu nestačí.
 - **Tým už má zápas** nejprve zkontrolujte rozpis. Odebrání přihlášky by nechalo zápas bez platného účastníka.
 - **Právě upravujete pravidla** nejprve je uložte nebo úpravu zrušte. Přihlášky a pravidla se ukládají do stejného ročníku.
+
+## Jak ověřím, že je vše připravené?
+
+1. V **Přihlášených týmech** ověřte oba soupeře. Týmy, které už jsou přihlášené, se v nabídce pro přidání znovu neukazují.
+2. V kalendáři založte zápas a vyberte soutěžní ročník. Formát se převezme z ročníku. Pokud ročník nevyberete, půjde o přátelský zápas bez bodů do ligové tabulky.
+3. Po utkání zkontrolujte skutečné starty hráčů, zapište výsledek a potvrďte ho. V detailu ročníku otevřete **Soutěžní pořadí**.
+
+![Pořadí vychází z potvrzených výsledků. Pod tabulkou najdete zápasy ročníku.](/tour/standings.webp)
 
 ## Kdy se přihlášky zamknou
 

@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -140,6 +141,12 @@ public class TeamDomainController {
             @PathVariable UUID id,
             @Valid @RequestBody TeamSeasonPatch r) {
         return service.updateTeamSeason(u.getId(), id, r);
+    }
+
+    @GetMapping("/team-seasons/{id}/players/{player}/performance")
+    public List<RosterPerformance> performance(
+            @AuthenticationPrincipal User u, @PathVariable UUID id, @PathVariable UUID player) {
+        return service.performance(u.getId(), id, player);
     }
 
     @GetMapping("/team-seasons/{id}/players")

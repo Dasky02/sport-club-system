@@ -4,7 +4,11 @@
 
 ## Orientace v portálu
 
-Na soupisce otevřete jméno spoluhráče. Pokud má v týmu dostupný účet, můžete zvolit **Zahájit konverzaci**. Vlastní příspěvky zobrazují splatnost, zůstatek a stav bez filtrů. Podrobnosti úhrad otevřete přes název předpisu.
+Na úvodní stránce lze procházet ukázky šipkami, klávesnicí i tahem prstu do stran. Trenér v detailu každého typu akce vidí barevný přehled odpovědí svých hráčů, po začátku i evidovanou docházku.
+
+Konverzace se uzamknou po konci nebo archivaci sezóny. Odebrání člověka ukončí jeho přístup a ponechá zprávy ostatním. Podrobnosti o historii a uložení dat jsou v [nápovědě ke zprávám](../frontend/help/zpravy.md).
+
+Na soupisce otevřete jméno spoluhráče. Uvidíte počet jeho startů a výsledky společného týmu po soutěžích. Pokud má v týmu dostupný účet, můžete zvolit **Zahájit konverzaci**. Vlastní příspěvky zobrazují splatnost, zůstatek a stav bez filtrů. Podrobnosti úhrad otevřete přes název předpisu.
 
 Po přihlášení otevřete **Přehled**. S dokončeným profilem se odtud dostanete přímo k nejbližší akci. Pokud můžete za sebe nebo za dítě odpovědět, zvolte u jména **Odpovědět** a poté **Uložit odpověď**. Koncepty najdete zvlášť mezi rozpracovanými akcemi. Další termíny, oznámení a přehled odpovědí na trénink najdete na stejné stránce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
@@ -43,6 +47,10 @@ Zvolte **Nový formát** a vyberte existující aktivní sport, název formátu,
 Kliknutím na název formátu otevřete konfiguraci. Použitý formát lze pouze přejmenovat. Změna pravidel nesmí zneplatnit připojený ročník. Archivovaný nebo použitý ročník takovou změnu blokuje. Při konfliktu se rozepsaná data zachovají a **Zahodit úpravy a načíst aktuální stav** je výslovně nahradí serverovým stavem. První uložený návrh výsledku v detailu zápasu formát uzamkne.
 
 ## Soutěže, ročníky a přihlášky — P4
+
+V Sezónách rozbalte příklad nastavení termínů. V horní tabulce soutěží zvolte **Nový ročník** přímo u názvu soutěže. Zkontrolujte sezónu a formát, v řádcích vyplňte body a po uložení přejděte na **Přihlášené týmy**. Nabídka přidání vynechá už přihlášené týmy.
+
+Podrobný příklad najdete v [nápovědě k soutěžím](../frontend/help/souteze.md).
 
 Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/competitions`). Ostatní účty k této správě přístup nemají.
 

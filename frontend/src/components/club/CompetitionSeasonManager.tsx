@@ -63,6 +63,11 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
   return <div className="club-stack">
     <AdminPageHeader title={season.competitionName} subtitle={`${season.seasonName} · ${season.sportName} · ${season.matchFormatName}`}
       action={<Link className="button button-secondary" href={`/competitions/${season.id}`}>Soutěžní pořadí</Link>} />
+    <div className="round-links">
+      <a href="#prihlasky">Přihlášené týmy{entries.resource.state === "ready" ? ` (${entries.resource.data.length})` : ""}</a>
+      {!locked && <Link href="/admin/teams#zaradit-tym">Zařadit další tým do sezóny</Link>}
+      <HelpTip label="Proč tým nemohu odebrat?">Přihláška propojuje tým se soutěží. Naplánovaný zápas ji potřebuje pro obě strany. Po prvním potvrzeném výsledku už nejde měnit žádnou přihlášku.</HelpTip>
+    </div>
     <p className="season-lock-note">{!locked
       ? "Před potvrzením prvního výsledku zkontrolujte pravidla i přihlášené týmy. Potvrzení obojí trvale uzamkne."
       : season.archived
@@ -88,12 +93,15 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
         <FormError error={error} fieldErrors={errors} /><div className="actions"><button className="button" disabled={pending || locked}>{pending ? "Ukládám…" : "Uložit pravidla ročníku"}</button><button type="button" className="text-button" disabled={pending} onClick={() => { setEditing(false); setError(null); }}>Zrušit úpravy</button></div><ReloadConflict error={error} reload={reload} />
       </form> : <CompetitionRulesOverview configuration={configuration} />}
     </section>
-    <div>
+    <div id="prihlasky">
       {!editing && <><FormError error={error} fieldErrors={errors} /><ReloadConflict error={error} reload={reload} /></>}
       {!locked && candidates.resource.state === "error" && <ResourceView {...candidates}>{() => null}</ResourceView>}
       <ResourceView {...entries}>{(rows) => {
-        const teams = candidates.resource.state === "ready" ? candidates.resource.data : [];
+        const registered = new Set(rows.map(entry => entry.teamSeasonId));
+        const teams = candidates.resource.state === "ready" ? candidates.resource.data.filter(team => !registered.has(team.id)) : [];
         return <DataTable title="Přihlášky týmů" rows={rows.map((entry) => ({ ...entry, id: entry.teamSeasonId }))}
+          toolbar={!locked && candidates.resource.state === "ready" && !teams.length && rows.length > 0
+            ? <span className="subtle">Všechny dostupné týmy jsou přihlášené.</span> : undefined}
           empty="Zatím nejsou přihlášené týmy."
           create={locked ? undefined : { id: "prihlasit-tym", label: "Přihlásit tým", disabled: pending || editing || !teams.length }}
           columns={[

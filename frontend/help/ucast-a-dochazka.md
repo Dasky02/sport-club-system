@@ -8,6 +8,10 @@ section: Sport a účast
 
 ## Připravit a zveřejnit nominaci na zápas
 
+U tréninku, zápasu i klubové akce vidí trenér barevný přehled odpovědí svých hráčů. **Zatím nevědí** znamená, že hráč už odpověděl. **Bez odpovědi** znamená, že zatím žádnou volbu neuložil. Vyřazení hráči se nepočítají.
+
+![V grafu je vidět počet hráčů, kteří mohou dorazit, omluvili se, ještě nevědí nebo neodpověděli.](/tour/replies.webp)
+
 Na trénink se automaticky počítá se všemi hráči. Hráč nebo rodič může předem potvrdit účast nebo se omluvit. Nominace se používají jen u zápasu.
 
 ![Odpověď hráče a rozhodnutí trenéra jsou dva různé údaje.](/preview-lineup.svg)
@@ -35,7 +39,7 @@ Po uzávěrce dostupnosti v detailu zápasu zvolte **Vytisknout soupisku / PDF**
 
 Po začátku změňte stav přímo v řádku hráče. U zápasu vyberte **Start v zápase**. Volba **Na lavičce** znamená přítomnost bez nastoupení. Pro poznámku nebo opravu s důvodem otevřete jméno hráče.
 
-![V detailu tréninku zkontrolujte nad tabulkou počet hráčů bez záznamu.](/preview-attendance.png)
+![Po začátku akce porovnáte zapsanou docházku s dřívějšími odpověďmi.](/tour/attendance.webp)
 
 Po začátku akce otevřete **Docházka** u hráče a vyberte **Přítomen**, **Nepřítomen**, **Omluven** nebo **Pozdní příchod**. U zápasu zaznamenejte také **Nastoupil(a)**. Můžete přidat poznámku. Zvolte **Uložit docházku**. Změna se projeví v řádku a u tréninku i v jeho souhrnu.
 

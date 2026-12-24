@@ -25,7 +25,7 @@ import { attendanceLabels, availabilityLabels, nominationLabels, statusLabels, t
 import { attendanceIssueText, MatchResults } from "./MatchResults";
 import { NominationEditor } from "./NominationEditor";
 import { EventSheet } from "./EventSheet";
-import { TrainingAttendance } from "./TrainingAttendance";
+import { AvailabilityChart, TrainingAttendance } from "./TrainingAttendance";
 import { useInboxRefresh } from "../useInboxRefresh";
 
 type Run = (operation: () => Promise<unknown>, message: string) => Promise<void>;
@@ -472,13 +472,17 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
       participationVersion={participationVersion} onChange={reload} participants={participants} teamCoach={teamCoach}
       onAttendanceIssues={setAttendanceIssues} />}
-    {event.type === "TRAINING" && (published || event.status === "COMPLETED") && managedParticipants.some((p) => !p.withdrawn) &&
-      <section className="detail-card" aria-labelledby="training-attendance-title">
-        <h2 id="training-attendance-title">{started ? "Docházka na trénink" : "Účast na tréninku"}</h2>
+    {(published || event.status === "COMPLETED") && managedParticipants.some(p => !p.withdrawn) &&
+      <section className="detail-card" aria-labelledby="team-attendance-title">
+        <h2 id="team-attendance-title">{event.type === "TRAINING" ? (started ? "Docházka na trénink" : "Účast na tréninku")
+          : event.type === "MATCH" ? "Účast na zápase" : "Účast na klubové akci"}</h2>
         {!event.canManage && <p className="subtle">Souhrn zahrnuje jen hráče vašich týmů.</p>}
-        {started ? <TrainingAttendance participants={managedParticipants} /> :
-          <p>Počítá se se všemi hráči na soupisce ({managedParticipants.filter(p => !p.withdrawn).length}).
-            Omluveno předem: {managedParticipants.filter(p => !p.withdrawn && p.availability === "UNAVAILABLE").length}. Docházku zapíšete po začátku tréninku.</p>}
+        {started && <><TrainingAttendance participants={managedParticipants} /><h3>Odpovědi před akcí</h3></>}
+        <AvailabilityChart participants={managedParticipants} />
+        {!started && <p className="subtle">{event.type === "TRAINING"
+          ? `Počítá se se všemi hráči na soupisce (${managedParticipants.filter(p => !p.withdrawn).length}). `
+          : event.type === "MATCH" ? "Odpověď hráče nenahrazuje nominaci. " : ""}
+          Skutečnou docházku zapíšete po začátku akce.</p>}
       </section>}
     {!draft && <div className="event-participants" id="ucastnici" tabIndex={-1}>
       {event.type === "MATCH" && event.canManage && published && !started && <div className="actions">
