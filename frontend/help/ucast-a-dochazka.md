@@ -6,19 +6,25 @@ section: Sport a účast
 
 # Dostupnost, nominace a docházka
 
-## Připravit a zveřejnit nominaci na zápas
+## Kdo už odpověděl?
 
 U tréninku, zápasu i klubové akce vidí trenér barevný přehled odpovědí svých hráčů. **Zatím nevědí** znamená, že hráč už odpověděl. **Bez odpovědi** znamená, že zatím žádnou volbu neuložil. Vyřazení hráči se nepočítají.
 
 ![V grafu je vidět počet hráčů, kteří mohou dorazit, omluvili se, ještě nevědí nebo neodpověděli.](/tour/replies.webp)
 
+## Kdy je potřeba nominace?
+
 Na trénink se automaticky počítá se všemi hráči. Hráč nebo rodič může předem potvrdit účast nebo se omluvit. Nominace se používají jen u zápasu.
 
 ![Odpověď hráče a rozhodnutí trenéra jsou dva různé údaje.](/preview-lineup.svg)
 
+## Vytisknout soupisku zápasu
+
 Po uzávěrce dostupnosti v detailu zápasu zvolte **Vytisknout soupisku / PDF**. Soupiska rozlišuje i nezveřejněné návrhy. Před sdílením je zkontrolujte.
 
 ![Po uzávěrce najdete tisk soupisky vpravo nahoře u názvu zápasu.](/guides/print-match.png)
+
+## Připravit a zveřejnit nominaci na zápas
 
 1. V tabulce **Účastníci** změňte hodnotu přímo ve sloupci **Nominace**. Návrh se uloží ihned.
 2. Pod výběrem zkontrolujte rozdíl oproti zveřejněnému stavu. Kliknutím na jméno otevřete všechny možnosti hráče.

@@ -18,7 +18,7 @@ try:
 except ZoneInfoNotFoundError:
     ZONE = datetime.now().astimezone().tzinfo
 DAY = datetime.now(ZONE).date()
-REASON = "Ukázka správy klubu"
+REASON = "Aktualizace klubové evidence"
 credentials = {}
 
 
@@ -57,7 +57,7 @@ class Client:
 
 
 def account(name):
-    credentials[name] = {"username": "demo-" + name, "password": secrets.token_hex(18)}
+    credentials[name] = {"username": "podlesi-" + name, "password": secrets.token_hex(18)}
     return credentials[name]
 
 
@@ -91,7 +91,12 @@ def create_people():
         "Petra Tomanová", "Martin Bílý", "Klára Urbanová", "Ivo Černý", "Marta Strnadová")]
     parents = [user(f"rodic-{i+1}", key) for i, key in enumerate(guardians)]
     players = []
-    first_names = ["Ema", "Adam", "Pavel", "Klára", "Monika", "Patrik", "Ivana", "Tomáš", "Milan", "Petra"]
+    first_names = """Ema Adam Pavel Klára Monika Patrik Ivana Tomáš Milan Petra
+                   Anna Jakub Matěj Lucie Karolína Filip Veronika David Šimon Tereza
+                   Sofie Lukáš Daniel Adéla Hana Martin Kateřina Ondřej Vojtěch Eliška
+                   Natálie Michal Dominik Lenka Kristýna Radek Barbora Jiří Marek Simona
+                   Marie Jan Richard Alena Zuzana Robert Diana Aleš Petr Denisa
+                   Jana Václav Josef Markéta Andrea Radim Eva Matyáš Karel Jitka""".split()
     surnames = """Malá Beneš Zeman Králová Novotná Marek Pokorná Jelínek Kovář Dvořáková
                 Lišková Horák Vlk Veselá Tichá Toman Bílá Urban Černý Strnadová
                 Hlaváčová Kolář Beran Machová Sedláčková Kučera Dostálová Bláha Vaněk Holá
@@ -101,7 +106,7 @@ def create_people():
     for i in range(60):
         child = i < 30
         player = api("/players", {"person": {
-            **contacts(), "firstName": first_names[i % 10], "lastName": surnames[i],
+            **contacts(), "firstName": first_names[i], "lastName": surnames[i],
             "birthDate": f"{DAY.year - (14 if child else 25)}-04-12"}})
         if i < 22:
             indexes = [i if i < 20 else i - 20] + ([i - 2] if i in (4, 5) else [])
@@ -128,7 +133,7 @@ def sport(index):
                   periodLabel="Čtvrtina" if basket else "Poločas", regulationPeriodCount=4 if basket else 2,
                   allowOvertime=basket, allowShootout=False, shootoutWinnerBonus=0,
                   friendlyForfeitLoserScore=0, friendlyForfeitWinnerScore=20 if basket else 3)
-    fmt = api("/match-formats", {"sportId": key, "name": name + " liga", "configuration": config})
+    fmt = api("/match-formats", {"sportId": key, "name": "Čtyři čtvrtiny" if basket else "Dva poločasy", "configuration": config})
     if not basket:
         api("/match-formats", {"sportId": key, "name": "Krátký turnaj", "configuration": {
             **config, "regulationPeriodCount": 1, "periodLabel": "Část"}})
@@ -157,11 +162,14 @@ def rules(basket):
 
 def teams(index):
     key, name, fmt, stats = sports[index // 2]
-    category = "dospělí" if index % 2 else "U15"
+    category = "mužů" if index % 2 else "U15"
     title = name + " " + category
     competition = api("/competitions", {"sportId": key, "name": title + " · krajská liga"})
-    clubs = [api("/teams", {"sportId": key, "name": label + " " + title, "isClubTeam": i == 0})
-             for i, label in enumerate(["Orion", "Lípa", "Javor", "Sokol"])]
+    names = (["FK Podlesí", "Slovan Dubina", "TJ Sokol Lhota", "SK Vinohrady"] if index < 2 else
+             ["BK Podlesí", "Sokoli Zámostí", "BC Východ", "Basket Lipová"])
+    division = "Muži" if index % 2 else "U15"
+    clubs = [api("/teams", {"sportId": key, "name": f"{label} {division}", "isClubTeam": i == 0})
+             for i, label in enumerate(names)]
     base = 30 if index % 2 else 0
     roster = players[base:base+18] if index < 2 else players[base:base+2] + players[base+18:base+30]
     for year, season in enumerate(seasons):
@@ -183,10 +191,11 @@ def teams(index):
 def publish(year, index, kind, day, draft=False, overnight=False):
     title, ids, league, stats, roster = rounds[year][index % 4]
     match = kind == "MATCH"
-    label = {"TRAINING": "Týmový trénink", "OTHER": "Klubové soustředění", "MATCH": "Ligové utkání"}[kind]
+    training = ["Přihrávky v pohybu", "Kondiční příprava", "Obrana ve dvojici", "Rychlý protiútok", "Herní příprava"]
+    label = {"TRAINING": training[index % len(training)], "OTHER": "Klubové soustředění", "MATCH": "Ligové utkání"}[kind]
     start = at(day, 13 + index % 6)
     body = {"seasonId": seasons[year]["id"], "type": kind, "teamSeasonIds": [ids[0]],
-            "schedule": {"title": f"{label} · {title}", "location": "Hala Orion" if index % 4 > 1 else "Hřiště Orion",
+            "schedule": {"title": f"{label} · {title}", "location": "Hala Na Výsluní" if index % 4 > 1 else "Stadion Podlesí",
                          "startsAt": start.isoformat(), "endsAt": (start + timedelta(hours=25 if overnight else 2)).isoformat()}}
     if match:
         if year and index == 16:
@@ -249,12 +258,17 @@ def chat(year, index, count):
     conversation = coach("/conversations", {"teamSeasonId": ids[0], "title": title + (" · Doprava" if index >= 4 else " · Rozpis"),
                                              "participantIds": members[:1 if index >= 4 else 3]})["conversation"]
     path = "/conversations/" + conversation["id"]
-    messages = ["Sraz u hlavního vchodu deset minut před začátkem.", "Nezapomeňte na pití a oba dresy.",
-                "Příští týden trénujeme ve stejný čas.", "Dopravu prosím potvrďte do středy."]
+    messages = [
+        "V sobotu začínáme o půl hodiny dřív.", "Sejdeme se u hlavního vchodu.",
+        "Vezměte si prosím oba dresy.", "Kdo potřebuje odvoz, napište mi dnes večer.",
+        "Na cestu zpět máme ještě dvě místa.", "Rozpis na příští týden najdete v kalendáři.",
+        "Ve středu se zaměříme na přihrávky.", "Ve čtvrtek je volno.",
+        "Na pátek si přibalte švihadlo.", "Díky všem za potvrzení účasti.",
+    ]
     for number in range(count):
         if index == 6 and number == 4:
             coach(path + "/participants", {"userId": members[1]})
-        coach(path + "/messages", {"id": str(uuid.uuid4()), "body": f"{number+1}. {messages[number % 4]}"})
+        coach(path + "/messages", {"id": str(uuid.uuid4()), "body": messages[number % len(messages)]})
 
 
 def schedule(year):

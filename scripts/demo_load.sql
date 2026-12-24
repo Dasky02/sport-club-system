@@ -19,7 +19,7 @@ SELECT gen_random_uuid(), p.person_id, s.id, 'Tréninky ' || i, 500, 'CZK', curr
 FROM (SELECT person_id FROM player_profiles ORDER BY id LIMIT 984) p
 CROSS JOIN generate_series(1,5) i
 JOIN seasons s ON s.name='Klubová sezóna'
-JOIN users u ON u.username='demo-spravce';
+JOIN users u ON u.username IN ('podlesi-spravce','demo-spravce');
 
 WITH thread AS (
     SELECT conversation_id,author_id,max(sent_at) AS latest FROM messages

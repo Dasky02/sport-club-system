@@ -10,11 +10,11 @@ const sections = [
     text: "Naplánujte trénink, zápas nebo klubovou akci. V měsíčním kalendáři si vyberte tým a typ akce.",
     alt: "Prosincové tréninky a zápasy s výběrem týmu nad kalendářem." },
   { id: "teams", icon: "team", name: "Týmy a soupisky",
-    text: "Na soupisce otevřete spoluhráče. Uvidíte jeho starty a výsledky za společný tým a můžete mu rovnou napsat.",
+    text: "Na soupisce otevřete spoluhráče. Uvidíte jeho členství, statistiky a výsledky za společný tým a můžete mu rovnou napsat.",
     alt: "Detail spoluhráče se statistikou startů v soutěžích a možností zahájit konverzaci." },
   { id: "family", icon: "person", name: "Rodiče a děti",
     text: "Potvrďte účast za každé dítě zvlášť. Na přehledu najdete i termín pro odpověď a poslední oznámení.",
-    alt: "Rodič může odpovědět za dvě děti u stejného utkání." },
+    alt: "Přehled rodiče s možností odpovědět za dítě na nejbližší trénink." },
   { id: "lineup", icon: "field", name: "Nominace na zápas",
     text: "Připravte sestavu a zveřejněte ji týmu. Hráči uvidí, kdo je nominovaný a kdo čeká jako náhradník.",
     alt: "Hráčský pohled na odpovědi a zveřejněnou nominaci spoluhráčů." },
@@ -27,18 +27,27 @@ const sections = [
   { id: "sports", icon: "settings", name: "Soutěže a ročníky",
     text: "Spravujte několik sportů v jednom klubu. Každému ročníku nastavte formát zápasů, bodování a přihlášené týmy.",
     alt: "Přehled fotbalových a basketbalových soutěží a jejich ročníků." },
+  { id: "rules", icon: "check", name: "Pravidla ročníku",
+    text: "Zkontrolujte bodování, pořadí při shodě i kontumace. Při zakládání dalšího ročníku můžete pravidla převzít a upravit.",
+    alt: "Bodování za výhru, remízu a prohru vedle kritérií pořadí a kontumací." },
   { id: "standings", icon: "field", name: "Pořadí týmů",
     text: "Po potvrzení výsledku se přepočítá tabulka soutěže. Porovnejte body, skóre a výhry týmů v ročníku.",
     alt: "Soutěžní tabulka s pořadím týmů a výsledky zápasů." },
   { id: "fees", icon: "wallet", name: "Členské příspěvky",
     text: "Vystavte předpis, zaevidujte i částečnou platbu a vyfiltrujte příspěvky po splatnosti.",
     alt: "Klubové součty a přehled předpisů se zůstatky a filtrem po splatnosti." },
+  { id: "payment", icon: "wallet", name: "Historie úhrad",
+    text: "Kdy dorazila platba a kolik zbývá doplatit? V detailu příspěvku najdete přijaté částky i termín splatnosti.",
+    alt: "Z příspěvku 1 000 Kč je zaplacena polovina. Pod zůstatkem je historie plateb." },
   { id: "chat", icon: "chat", name: "Týmové zprávy",
     text: "Domluvte s týmem čas srazu nebo dopravu na zápas. Pro menší skupinu založte vlastní konverzaci.",
-    alt: "Konverzace fotbalového týmu o organizaci tréninku." },
+    alt: "Domluva fotbalového týmu o dopravě na zápas a barvě dresů." },
   { id: "notices", icon: "bell", name: "Oznámení",
-    text: "Z oznámení o nominaci nebo změně termínu přejdete rovnou na akci. Přečtená oznámení můžete ze své schránky smazat.",
-    alt: "Seznam oznámení s označením nepřečtených položek a tlačítky pro jejich správu." },
+    text: "Z oznámení o nominaci nebo změně termínu přejdete rovnou na akci. Smazání můžete deset sekund vrátit přímo v řádku.",
+    alt: "Seznam oznámení s označením nepřečtených položek a tlačítkem Vrátit zpět." },
+  { id: "bulletin", icon: "bell", name: "Zpráva před přihlášením",
+    text: "Dejte vědět o změně tréninku ještě před přihlášením. Správce si před zveřejněním prohlédne náhled.",
+    alt: "Správce připravuje veřejné oznámení o přesunu tréninku do haly." },
 ] as const;
 
 export function TourLink() {
@@ -97,6 +106,30 @@ export function FeatureTour() {
   const [visible, setVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const rotating = playing && visible && !expanded;
+  const screen = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const figure = screen.current;
+    if (!figure) return;
+    let distance = 0, last = 0, moved = false;
+    function scroll(event: WheelEvent) {
+      if (event.ctrlKey || event.metaKey) return;
+      const horizontal = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+      if (!horizontal || (!event.shiftKey && Math.abs(horizontal) <= Math.abs(event.deltaY))) return;
+      event.preventDefault();
+      if (event.timeStamp - last > 180) { distance = 0; moved = false; }
+      last = event.timeStamp;
+      if (moved) return;
+      distance += horizontal * (event.deltaMode === 1 ? 16 : 1);
+      if (Math.abs(distance) < 40) return;
+      moved = true;
+      setPlaying(false);
+      const direction = Math.sign(distance);
+      select(value => (value + direction + sections.length) % sections.length);
+    }
+    figure.addEventListener("wheel", scroll, { passive: false });
+    return () => figure.removeEventListener("wheel", scroll);
+  }, []);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,12 +186,13 @@ export function FeatureTour() {
         <button type="button" aria-label="Další ukázka" onClick={() => step(1)}><ClubIcon name="chevron" /></button>
       </div>
     </div>
+    <p className="tour-instructions">Listujte šipkami, tahem prstu nebo vodorovným posunem na touchpadu.</p>
     <div className="tour-layout">
       <div ref={menu} className="tour-menu" role="group" aria-label="Vybrat funkci">
         {sections.map(({ id, name, icon }, i) => <button key={id} type="button" aria-pressed={i === index}
           onClick={() => select(i)}><ClubIcon name={icon} />{name}</button>)}
       </div>
-      <figure className="tour-screen" aria-live={rotating ? "off" : "polite"}
+      <figure ref={screen} className="tour-screen" aria-live={rotating ? "off" : "polite"}
         onTouchStart={event => {
           const point = event.touches[0];
           touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
@@ -169,7 +203,7 @@ export function FeatureTour() {
           if (!start) return;
           const dx = event.changedTouches[0].clientX - start.x;
           const dy = event.changedTouches[0].clientY - start.y;
-          if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+          if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) { setPlaying(false); step(dx < 0 ? 1 : -1); }
         }}>
         <button type="button" aria-label={`Zvětšit ukázku: ${current.name}`} onClick={enlarge}>
           {sections.map(({ id, alt }, i) => <Image key={id} src={`/tour/${id}.webp`} unoptimized

@@ -14,15 +14,30 @@ Představte si, že pořádáte **Krajskou ligu U15**. Název a sport zůstanou 
 - **Další rok** už soutěž v horní tabulce máte. V řádku soutěže zvolte **Nový ročník**. Soutěž už bude vybraná, doplňte novou sezónu.
 - **Pokračuji v rozpracované sezóně** otevřete u správného roku **Pravidla a přihlášky**. Pokud vyberete stejnou soutěž a sezónu při zakládání, formulář nabídne odkaz na existující ročník.
 
-![V horní tabulce najdete u soutěže Nový ročník. V dolní tabulce otevřete pravidla již založených ročníků.](/tour/sports.webp)
+![V horní tabulce najdete u soutěže Nový ročník. Níže na stránce najdete přehled již založených ročníků.](/tour/sports.webp)
 
-## Založit soutěž a ročník
+## Co musím mít připravené?
 
-1. Připravte aktivní sport, [formát zápasu](/help/formaty-zapasu) a [otevřenou sezónu](/help/sporty-a-sezony).
-2. V [Soutěžích a ročnících](/admin/competitions) zvolte **Založit soutěž**, vyberte sport a zadejte název. Název lze upravit. Sport soutěže zůstane pevný.
-3. Zvolte **Založit ročník**, vyberte soutěž, sezónu a formát stejného sportu. Jedna soutěž má v sezóně nejvýše jeden ročník. Před uložením doplňte bodování, kontumace a pořadí.
+1. Zkontrolujte [termíny sezóny](/help/sporty-a-sezony#krok-zadat-terminy). Sezónu stačí založit jednou pro všechny sporty se stejnými termíny.
+2. Vyberte [formát zápasu](/help/formaty-zapasu). Určuje, zda se hraje na části, zda může zápas skončit remízou a které způsoby ukončení musíte obodovat.
+3. [Zařaďte tým i soupeře do sezóny](/help/sprava-tymu). Bez přihlášení obou stran do ročníku ještě nepůjde naplánovat ligový zápas.
 
-Potřebujete-li při práci založit nebo přejmenovat soutěž, rozbalte **Spravovat soutěže bez zavření ročníku**. Změna aktualizuje nabídku soutěží a ponechá rozepsaná pravidla.
+## Založit soutěž
+
+V [Soutěžích a ročnících](/admin/competitions) klikněte na **Založit soutěž**. Zadejte stálý název, například **Krajská liga U15**, a vyberte sport. Klikněte na **Vytvořit soutěž**. Název lze opravit, sport zůstává pevný.
+
+## Vytvořit první ročník
+
+V řádku soutěže zvolte **Nový ročník**. Vyberte sezónu a formát zápasu. Pokud je stejný ročník už založený, zvolte **Otevřít pravidla a přihlášky**.
+
+Při vytváření ročníku z dolní tabulky začněte tlačítkem **Založit ročník**. Pokud soutěž chybí, rozbalte **Spravovat soutěže bez zavření ročníku**.
+
+## Převzít pravidla z minulého roku
+
+1. U stávající soutěže zvolte **Nový ročník** a vyberte novou sezónu.
+2. Před výběrem formátu použijte **Převzít pravidla z ročníku**. Nabídka se zobrazí, pokud má soutěž jiný ročník s dostupným formátem.
+3. Zkontrolujte bodování, kontumace a pořadí. Úpravy se týkají jen nového ročníku. Klikněte na **Vytvořit soutěžní ročník**.
+4. [Přihlaste týmy](/help/souteze#krok-prihlasit-tymy). Přihlášky, výsledky ani soupisky se spolu s pravidly nepřenášejí.
 
 ## Příklad nastavení Krajské ligy U15
 
@@ -30,21 +45,39 @@ Potřebujete-li při práci založit nebo přejmenovat soutěž, rozbalte **Spra
 2. U bodování upravte výhru na **3**, remízu na **1** a prohru na **0** bodů. Protože výhra o gól má stejnou hodnotu jako výhra o pět, ponechte rozsahy skóre prázdné.
 3. Pro pořadí nastavte nejprve body sestupně a potom rozdíl skóre sestupně. Při shodě 12 bodů tak bude tým s rozdílem +5 před týmem s rozdílem +2.
 4. Pokud pravidla ligy stanoví kontumaci 3 ∶ 0, při provinění domácích vyplňte skóre 0 ∶ 3 a body 0 a 3. Při provinění hostů hodnoty obraťte.
-5. Uložte ročník, přihlaste týmy a [naplánujte první zápas](/help/planovani-akci). Před potvrzením výsledku ještě jednou ověřte, že nikdo nechybí.
+5. Uložte ročník, přihlaste týmy a [naplánujte první zápas](/help/planovani-akci#krok-naplanovat-zapas). Před potvrzením výsledku ještě jednou ověřte, že nikdo nechybí.
+
+![V detailu ročníku porovnáte bodování, kritéria pořadí i kontumace.](/tour/rules.webp)
 
 ## Pokrýt všechny povolené výsledky
 
-V **Bodování** přepište čísla přímo v polích **Body**. Přes **Upravit** měňte druh výsledku, způsob ukončení nebo hranice skóre. Nastavte body za povolené kombinace výsledku a ukončení. Příklad pro fotbal je výhra 3, remíza 1 a prohra 0 bodů. Další rozsah přidejte pomocí **Přidat bodovací pravidlo**. Prázdná hranice znamená neomezený rozsah. Zadané hranice se započítávají, proto se rozsahy nesmějí překrývat ani vynechat dosažitelný výsledek.
+V **Bodování** přepište čísla přímo v polích **Body**. Přes **Upravit** měňte druh výsledku, způsob ukončení nebo hranice skóre. Nastavte body za povolené kombinace výsledku a ukončení. Příklad pro fotbal je výhra 3, remíza 1 a prohra 0 bodů.
+
+## Kdy vyplnit rozsah skóre?
+
+Pokud každá výhra přináší stejné body, všechna čtyři pole ponechte prázdná. Další rozsah přidejte pomocí **Přidat bodovací pravidlo**. Prázdná hranice znamená neomezený rozsah. Zadané hranice se započítávají, proto se rozsahy nesmějí překrývat ani vynechat dosažitelný výsledek.
+
+## Jak zapsat kontumaci?
 
 Vyplňte **Kontumace domácích** i **Kontumace hostů**. U každé nastavte skóre i body obou stran. Provinivší se tým musí podle zadaného skóre prohrát.
 
 ## Nastavit pořadí při shodě
 
-V **Kritériích pořadí** vyberte jedinečné metriky a směry řazení, přesuňte je do požadovaného pořadí. Vzájemné metriky držte pohromadě. Skóre částí vyžaduje jejich povinnou evidenci ve formátu. Zvolte, jak zacházet s neúplnými vzájemnými zápasy a zda vzájemný výpočet opakovat v menší shodné skupině. Zvolte **Vytvořit soutěžní ročník**.
+V **Kritériích pořadí** vyberte jedinečné metriky a směry řazení, přesuňte je do požadovaného pořadí. Vzájemné metriky držte pohromadě. Skóre částí vyžaduje jejich povinnou evidenci ve formátu. Pokud mají při shodě rozhodovat vzájemné zápasy, přidejte například **Vzájemné body**.
 
-## Přihlásit týmy nebo upravit pravidla
+## Každý s každým, nebo doma a venku?
 
-V detailu ročníku klikněte na **Přihlášené týmy**. Číslo v závorce ukazuje počet přihlášek. Použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku. **Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení prvního výsledku už nelze změnit pravidla, přidat tým ani tým odhlásit. Další zápasy ve stejném ročníku můžete plánovat až do archivace sezóny.
+Při jednom utkání na dvojici nastavte **1**. Při odvetě na hřišti soupeře nastavte **2**. Volba **Vyžadovat úplnou sadu** přeskočí vzájemné kritérium, dokud každá dvojice ve shodě nemá potřebný počet zápasů. Volba **Použít pouze odehrané** hodnotí i neúplné výsledky.
+
+Pokud vzájemná kritéria nepoužíváte, ponechte výchozí hodnoty. Uložte přes **Vytvořit soutěžní ročník**.
+
+## Přihlásit týmy
+
+V detailu ročníku klikněte na **Přihlášené týmy**. Číslo v závorce ukazuje počet přihlášek. Použijte **Přihlásit tým** a vyberte sezónní klubový tým nebo externího soupeře stejného sportu a sezóny. Přihlášky lze upravovat u otevřeného nepoužitého ročníku.
+
+## Opravit pravidla
+
+**Upravit pravidla** umožní upravit bodování a případně vybrat jiný kompatibilní formát. Naplánovaný soutěžní zápas může změně bránit. Po potvrzení prvního výsledku už nelze změnit pravidla, přidat tým ani tým odhlásit. Další zápasy ve stejném ročníku můžete plánovat až do archivace sezóny.
 
 ## Proč tým chybí nebo nejde odhlásit?
 

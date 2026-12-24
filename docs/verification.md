@@ -652,3 +652,9 @@ Prošlo 23 testů backendu včetně přímých HTTP a SQL kontrol, po opakován�
 ## 24. 12. 2026 – propojení profilu, obrázky nápovědy a stavy příspěvků
 
 Prošlo 35 cílených testů frontendu, lint a sestavení. Po nasazení do lokálního dema Chromium na 360 a 1498 px naměřilo mezeru 13,6 px mezi popisem a tlačítkem žádosti. Zvětšení obrázku ponechalo jednu kartu, fungovalo zavření klávesou Escape i tlačítkem a návrat fokusu. Na 1498 px se u kopií prvků seznamu a detailu shodovaly vypočtené barvy všech čtyř stavů bez změny plateb.
+
+## 25. 12. 2026 – ročníky, rozcestníky nápovědy a veřejné snímky
+
+Prošlo 49 cílených testů frontendu, lint, typová kontrola a sestavení. Po nasazení frontendu do lokálního dema Chromium na šířkách 360 a 1440 px ověřilo načtení 14 snímků, vodorovný posun, zvětšení, odkazy do podkapitol a načtení pravidel bez uložení. První kontrola předpokládala tři body za výhru i u ročníku s nulovými body. Opakování porovnalo hodnoty a formát u všech tří zdrojů s jejich API.
+
+Snímky pocházejí z portálu s fiktivními daty upravenými pouze pro prohlížeč. Kontrola zahrnovala text před pořízením snímků a vizuální přehled všech obrázků. Zkontrolováno sedm odkazů na konkrétní části nápovědy a 60 různých křestních jmen a příjmení v generátoru. Nový kompletní export databáze ani celá sada E2E se nespouštěly.

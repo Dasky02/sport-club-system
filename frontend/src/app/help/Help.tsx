@@ -39,7 +39,27 @@ function HelpImage({ src, caption, screen = false, children }: {
 }
 
 function MarkdownArticle({ source }: { source: string }) {
-  return source.split(/\n\s*\n/).map((block, index) => {
+  const blocks = source.split(/\n\s*\n/);
+  const headings = new Map<number, { id: string; label: string }>();
+  const used = new Set<string>();
+  blocks.forEach((block, index) => {
+    const label = block.trim().match(/^## (.+)$/)?.[1];
+    if (!label) return;
+    const slug = label.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = "krok-" + (used.has(slug) ? slug + "-" + index : slug);
+    used.add(slug);
+    headings.set(index, { id, label });
+  });
+  useEffect(() => {
+    if (location.hash.startsWith("#krok-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [source]);
+  return <>
+    {headings.size > 1 && <nav aria-label="Na této stránce" className="help-jumps">
+      <strong>Na této stránce</strong>
+      <ol>{[...headings.values()].map(({ id, label }) => <li key={id}><a href={"#" + id}>{label}</a></li>)}</ol>
+    </nav>}
+    {blocks.map((block, index) => {
     const lines = block.trim().split("\n");
     const first = lines[0];
     const screen = block.trim().match(/^!\[([^\]\n]+)\]\((\/(?:guides\/[a-z-]+\.png|tour\/[a-z-]+\.webp))\)$/);
@@ -61,7 +81,7 @@ function MarkdownArticle({ source }: { source: string }) {
           sizes="(max-width: 600px) 90vw, 398px" alt={caption} />
       </HelpImage>;
     }
-    if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index}>{inline(first.slice(3))}</h2>;
+    if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index} id={headings.get(index)?.id} tabIndex={-1}>{inline(first.slice(3))}</h2>;
     if (lines.length === 1 && first.startsWith("### ")) return <h3 key={index}>{inline(first.slice(4))}</h3>;
     const marker = /^\d+\.\s+/.test(first) ? /^\d+\.\s+/ : /^-\s+/;
     if (lines.every((line) => marker.test(line))) {
@@ -69,7 +89,9 @@ function MarkdownArticle({ source }: { source: string }) {
       return <List key={index}>{lines.map((line, item) => <li key={item}>{inline(line.replace(marker, ""))}</li>)}</List>;
     }
     return <p key={index}>{inline(lines.join(" "))}</p>;
-  });
+  })}
+    {headings.size > 1 && <a className="back-link" href="#help-topic-title">↑ Zpět na obsah kapitoly</a>}
+  </>;
 }
 
 async function loadChapters(): Promise<Chapter[]> {

@@ -16,6 +16,12 @@ import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable, GridValidationError, type GridValues } from "./DataTable";
 
 const loadSeasons = () => allPages(getSeasons);
+function lastPlayingDay(endsOn: string) {
+  const end = new Date(endsOn + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() - 1);
+  return end.toLocaleDateString("cs-CZ", { timeZone: "UTC" });
+}
+
 const seasonStatus = (archived: boolean) => archived ? "Archivovaná" : "Otevřená";
 
 function ArchiveConfirmation({ seasonId, onSaved, onCancel }: { seasonId: string; onSaved: () => void; onCancel: () => void }) {
@@ -100,7 +106,7 @@ function SeasonsContent() {
 
   return <section className="club-page seasons-page">
     <AdminPageHeader title="Sezóny" action={<Link className="text-button" href="/help/sporty-a-sezony">Jak připravit sezónu</Link>} />
-    <p className="club-guidance">Sezóna určuje společné období pro týmy a soutěže. Po založení <Link href="/admin/teams#zaradit-tym">zařaďte týmy do sezóny</Link>. <HelpTip label="Kdy sezónu archivovat?">Až po uzavření všech akcí. Archivace se vztahuje na všechny sporty v sezóně a nelze ji vrátit. Přihlášky v jednom ročníku zamkne už první potvrzený výsledek.</HelpTip></p>
+    <p className="club-guidance">Sezónu založte jednou pro celé období. <HelpTip label="Potřebuji pro každou soutěž vlastní sezónu?">Fotbalová liga i basketbalový pohár mohou sdílet stejná data. Každá soutěž dostane vlastní ročník, pravidla a přihlášky.</HelpTip> Po založení <Link href="/admin/teams#zaradit-tym">zařaďte týmy do sezóny</Link>. <HelpTip label="Kdy sezónu archivovat?">Až po uzavření všech akcí. Archivace se vztahuje na všechny sporty v sezóně a nelze ji vrátit. Přihlášky v jednom ročníku zamkne už první potvrzený výsledek.</HelpTip></p>
     <details className="season-recipe">
       <summary>Jak připravit sezónu od července do června?</summary>
       <ol>
@@ -117,9 +123,9 @@ function SeasonsContent() {
           edit: { label: "Název sezóny", help: "Zvolte období, například 2026/2027. Jednu sezónu mohou sdílet různé sporty. Název ligy vyplníte až při zakládání soutěže.", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
         { id: "startsOn", label: "Začátek", value: (season) => season.startsOn, minWidth: 130,
           edit: { label: "Začátek sezóny", help: "První den, kdy lze pořádat akce. Jakmile sezónu použijete, termíny už nezměníte.", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
-        { id: "endsOn", label: "Konec (vyloučen)", value: (season) => season.endsOn, minWidth: 150,
+        { id: "endsOn", label: "Poslední hrací den", value: (season) => lastPlayingDay(season.endsOn), sortValue: (season) => season.endsOn, minWidth: 155,
           edit: { label: "Konec sezóny", type: "date", initial: (season) => season?.endsOn ?? "", when: (season) => !season?.archived,
-            hint: "Zadejte první den po skončení sezóny.", help: "Hrajete do 30. června včetně? Zadejte 1. července. Tím může rovnou začít další sezóna." } },
+            hint: "Pro poslední hrací den 30. 6. zadejte 1. 7. Do přehledu se vypíše 30. 6.", help: "Hrajete do 30. června včetně? Zadejte 1. července. Tím může rovnou začít další sezóna." } },
         { id: "status", label: "Stav", value: (season) => seasonStatus(season.archived), minWidth: 110,
           cell: (season) => <span className={season.archived ? "pill pill-inactive" : "pill"}>{seasonStatus(season.archived)}</span> },
       ]}

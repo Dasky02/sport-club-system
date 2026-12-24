@@ -1173,3 +1173,13 @@ a.record-row:focus-visible { outline-offset: -2px; }
 @container (max-width: 28rem) {
   .bulletin-actions .button { width: 100%; }
 }
+
+.help-jumps { padding: 1rem 1.25rem; background: #eff6f1; border-radius: .8rem; margin-block: 1rem 1.8rem; }
+.help-jumps ol { margin: .65rem 0 0; columns: 2 15rem; column-gap: 2rem; }
+.help-jumps li { break-inside: avoid; font-size: .9rem; }
+.help-jumps a { color: #15533d; text-underline-offset: .17em; }
+.help-chapter :is(h1,h2) { scroll-margin-block-start: 5rem; }
+.round-copy { padding: .8rem 1rem; background: #eef6ee; border-radius: .75rem; margin-bottom: 1rem; }
+.round-copy .field { margin: 0; }
+.tour-instructions { margin: -.7rem 0 .85rem; color: var(--muted); font-size: .9rem; }
+.tour-menu { overscroll-behavior-inline: contain; }

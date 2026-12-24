@@ -48,7 +48,7 @@ Kliknutím na název formátu otevřete konfiguraci. Použitý formát lze pouze
 
 ## Soutěže, ročníky a přihlášky — P4
 
-V Sezónách rozbalte příklad nastavení termínů. V horní tabulce soutěží zvolte **Nový ročník** přímo u názvu soutěže. Zkontrolujte sezónu a formát, v řádcích vyplňte body a po uložení přejděte na **Přihlášené týmy**. Nabídka přidání vynechá už přihlášené týmy.
+V Sezónách rozbalte příklad nastavení termínů. Přehled uvádí poslední hrací den. Ve formuláři zadejte jako konec až následující den. V horní tabulce soutěží zvolte **Nový ročník** přímo u názvu soutěže. Po výběru sezóny můžete použít **Převzít pravidla z ročníku**. Zkopíruje se formát a pravidla bez týmů a výsledků. Zkontrolujte formát, v řádcích vyplňte body a po uložení přejděte na **Přihlášené týmy**. Nabídka přidání vynechá už přihlášené týmy.
 
 Podrobný příklad najdete v [nápovědě k soutěžím](../frontend/help/souteze.md).
 

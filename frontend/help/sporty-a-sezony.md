@@ -17,11 +17,23 @@ Sezóna je společný časový úsek klubu. Pokud fotbal i basketbal začínají
 
 Ve [Sportech](/admin/sports) zvolte **Přidat sport**. Zadejte stabilní **Kód sportu** a srozumitelný **Název sportu**. Kód začíná písmenem a může obsahovat velká písmena, číslice a podtržítko. Tlačítkem **Upravit** později změníte název a stav. Pro nové týmy, formáty a definice vybírejte aktivní sport.
 
-## Založit nebo opravit sezónu
+## Založit sezónu
 
-V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Uveďte název a termíny. Začátek se započítává a konec už do sezóny nespadá. Pro ročník od 1. července do 30. června zadejte jako konec 1. července následujícího roku. Změny data mohou být zablokované, pokud se sezóna už používá.
+V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Zadejte název období, například **2026/2027**. Pokud už takové období existuje, otevřete [Týmy a členství](/admin/teams) a použijte ho i pro další tým.
 
-**Příklad 2026/2027** Zadejte začátek **1. 7. 2026** a konec **1. 7. 2027**. Poslední celý hrací den je 30. 6. 2027. Než přiřadíte první tým, ověřte obě data. Pozdější posun hranic by mohl přesunout členství nebo zápasy mimo sezónu.
+## Zadat termíny
+
+Začátek se započítává a konec už do sezóny nespadá. Pro ročník od 1. července do 30. června zadejte jako konec 1. července následujícího roku. Změny data mohou být zablokované, pokud se sezóna už používá.
+
+**Příklad 2026/2027** Zadejte začátek **1. 7. 2026** a konec **1. 7. 2027**. Poslední celý hrací den je 30. 6. 2027. Klikněte na **Vytvořit sezónu**. V přehledu pak ve sloupci **Poslední hrací den** uvidíte 30. 6. 2027.
+
+## Opravit chybný termín
+
+Než přiřadíte první tým, ověřte obě data. Případnou chybu opravte přes **Upravit**. Pozdější posun hranic by mohl přesunout členství nebo zápasy mimo sezónu.
+
+## Potřebuji soutěž?
+
+Pro tréninky a přátelská utkání stačí tým v sezóně. U přátelského zápasu zvolte formát přímo v kalendáři. Pro ligové body a tabulku [založte soutěž](/help/souteze#krok-zalozit-soutez) nebo [převezměte pravidla minulého roku](/help/souteze#krok-prevzit-pravidla-z-minuleho-roku).
 
 ## Od sezóny k prvnímu zápasu
 
@@ -33,11 +45,9 @@ V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Uveďte název a termí
 
 ## Co znamenají tři různé seznamy týmů?
 
-- **Základní týmy** obsahují například Orion U15. Tady určíte sport a zda jde o vlastní tým nebo soupeře.
-- **Týmy v sezónách** propojí Orion U15 s obdobím 2026/2027. Sem patří hráči a trenéři pro tento rok.
+- **Základní týmy** obsahují například FK Podlesí U15. Tady určíte sport a zda jde o vlastní tým nebo soupeře.
+- **Týmy v sezónách** propojí FK Podlesí U15 s obdobím 2026/2027. Sem patří hráči a trenéři pro tento rok.
 - **Přihlášené týmy** přiřadí sezónní tým do konkrétního ročníku. Stejný sezónní tým můžete přihlásit do ligy i do poháru. Soupisku kvůli tomu nezakládejte znovu.
-
-Pokud pořádáte pouze tréninky a přátelská utkání, soutěžní ročník nepotřebujete. Pro přátelský zápas vyberte přímo formát zápasu.
 
 ## Uzavřít starou sezónu
 

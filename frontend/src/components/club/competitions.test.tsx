@@ -69,6 +69,25 @@ describe("P4 soutěže a ročníky", () => {
     await actor.click(button);
     expect(await screen.findByLabelText("Soutěž ročníku")).toHaveValue("competition");
   }, 15_000);
+  it("převezme upravitelná pravidla bez přihlášek a bez zápisu do starého ročníku", async () => {
+    const actor = userEvent.setup();
+    index();
+    await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
+    const form = await screen.findByRole("form", { name: "Nový soutěžní ročník" });
+    const ui = within(form);
+    await actor.selectOptions(ui.getByLabelText("Soutěž ročníku"), "competition");
+    await actor.selectOptions(ui.getByLabelText("Sezóna ročníku"), "season");
+    await actor.selectOptions(ui.getByLabelText("Převzít pravidla z ročníku"), "cs");
+    const points = await ui.findByLabelText(/Body · Výhra · Základní doba · 1/);
+    expect(points).toHaveValue(3);
+    expect(configurationFromForm(new FormData(form as HTMLFormElement))).toEqual(configuration);
+    fireEvent.change(points, { target: { value: "2" } });
+    expect(points).toHaveValue(2);
+    expect(mock.history.post).toHaveLength(0);
+    expect(mock.history.put).toHaveLength(0);
+    expect(mock.history.get.some(r => r.url?.endsWith("/entries"))).toBe(false);
+  }, 20000);
+
   it("odkáže na existující ročník místo opakovaného založení", async () => {
     mock.onGet("/competition-seasons").reply(200, pageOf([season]));
     mock.onGet("/seasons").reply(200, pageOf([{ id: "season", name: "2026" }, { id: "next", name: "2027" }]));
