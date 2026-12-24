@@ -53,7 +53,17 @@ public class ConversationRepository {
     private static final String CONVERSATION_SELECT =
             TEAM_SELECT
                     + """
-                            , c.id,c.title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only,
+                             , c.id,
+                            CASE WHEN c.roster_title THEN (
+                                SELECT CASE count(*)
+                                    WHEN 0 THEN 'Konverzace bez dalších účastníků'
+                                    WHEN 1 THEN max(person.first_name || ' ' || person.last_name)
+                                    ELSE 'Skupinová konverzace' END
+                                FROM conversation_participants other
+                                JOIN users u ON u.id=other.user_id JOIN persons person ON person.id=u.person_id
+                                WHERE other.conversation_id=c.id AND other.user_id<>:actor AND other.left_at IS NULL
+                                  AND p8_team_access(u.id,c.team_season_id,:today,other.context_checked_on)
+                            ) ELSE c.title END AS title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only,
                             """ + UNREAD_COUNT + " AS unread_count ";
     private static final String CANDIDATES =
             """
@@ -90,14 +100,22 @@ public class ConversationRepository {
     private static final RowMapper<Participant> PARTICIPANT =
             (r, i) ->
                     new Participant(id(r, "id"), r.getString("display_name"), time(r, "joined_at"));
-    private static final RowMapper<Message> MESSAGE =
+    private final MessageCipher cipher = new MessageCipher();
+
+    @jakarta.annotation.PostConstruct
+    void verifyMessageKey() {
+        jdbc.getJdbcTemplate().query("SELECT id,body FROM messages LIMIT 1", (org.springframework.jdbc.core.RowCallbackHandler)
+                row -> cipher.decrypt(row.getObject(1, UUID.class), row.getString(2)));
+    }
+
+    private final RowMapper<Message> MESSAGE =
             (r, i) ->
                     new Message(
                             id(r, "id"),
                             id(r, "author_id"),
                             r.getString("author_name"),
                             time(r, "sent_at"),
-                            r.getString("body"),
+                            cipher.decrypt(id(r, "id"), r.getString("body")),
                             r.getBoolean("unread"));
 
     public Page<Team> teams(UUID actor, LocalDate today, int page, int size) {
@@ -212,11 +230,12 @@ public class ConversationRepository {
     public void create(UUID id, Create request, UUID actor, OffsetDateTime now, LocalDate today) {
         jdbc.update(
                 """
-                INSERT INTO conversations(id,title,team_season_id,created_by,created_at)
-                VALUES (:conversation,:title,:team,:actor,:now)
+                INSERT INTO conversations(id,title,team_season_id,created_by,created_at,roster_title)
+                VALUES (:conversation,:title,:team,:actor,:now,:rosterTitle)
                 """,
                 conversation(id)
                         .addValue("title", request.title().strip())
+                        .addValue("rosterTitle", Boolean.TRUE.equals(request.rosterTitle()))
                         .addValue("team", request.teamSeasonId())
                         .addValue("actor", actor)
                         .addValue("now", now));
@@ -322,7 +341,7 @@ public class ConversationRepository {
                 """,
                 conversation(conversation)
                         .addValue("actor", actor)
-                        .addValue("body", body)
+                        .addValue("body", cipher.encrypt(message, body))
                         .addValue("id", message)
                         .addValue("now", now),
                 MESSAGE).stream().findFirst();

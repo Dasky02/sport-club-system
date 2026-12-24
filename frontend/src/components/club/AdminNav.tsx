@@ -11,6 +11,7 @@ export const adminSections: { href: string; name: string; capability: Capability
   { href: "/admin/teams", name: "Týmy a členství", capability: "MANAGE_TEAMS", description: "Týmy, soupisky a přiřazení trenérů" },
   { href: "/admin/players", name: "Hráči a osoby", capability: "MANAGE_PLAYERS", description: "Hráčské profily, osoby a rodičovské vazby" },
   { href: "/admin/accounts", name: "Přístupové účty", capability: "MANAGE_ACCOUNTS", description: "Oprávnění, propojení osob a aktivace dětských účtů" },
+  { href: "/admin/login-notice", name: "Oznámení při přihlášení", capability: "MANAGE_CLUB", description: "Veřejná zpráva na přihlašovací stránce" },
   { href: "/admin/match-formats", name: "Formáty zápasu", capability: "MANAGE_CLUB", description: "Hrací části, vyhodnocení a přátelské kontumace" },
   { href: "/admin/competitions", name: "Soutěže a ročníky", capability: "MANAGE_CLUB", description: "Pravidla bodování a přihlášky týmů" },
   { href: "/admin/statistic-definitions", name: "Definice statistik", capability: "MANAGE_CLUB", description: "Typy hodnot, agregace a historické verze" },
@@ -19,7 +20,7 @@ export const adminSections: { href: string; name: string; capability: Capability
 
 export const adminGroups = [
   { title: "Klub a sezóna", paths: ["/admin/sports", "/admin/seasons", "/admin/teams"] },
-  { title: "Lidé a přístupy", paths: ["/admin/players", "/admin/accounts"] },
+  { title: "Lidé a přístupy", paths: ["/admin/players", "/admin/accounts", "/admin/login-notice"] },
   { title: "Soutěže", paths: ["/admin/competitions", "/admin/match-formats", "/admin/statistic-definitions"] },
   { title: "Finance", paths: ["/admin/fees"] },
 ];

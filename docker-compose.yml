@@ -18,6 +18,8 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    volumes:
+      - message-keys:/home/app/.sport-club
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -63,3 +65,4 @@ services:
     restart: unless-stopped
 volumes:
   postgres-data:
+  message-keys:

@@ -200,7 +200,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   await mutate("/auth/logout", {}, 200);
   await mutate("/auth/login", childLogin, 200);
   await page.goto(`/fees/${feeId}`);
-  await expect(page.getByRole("heading", { name: "Tato stránka je dostupná pouze běžnému účtu." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Na tuto stránku nemáte přístup." })).toBeVisible();
   const childMenu = page.getByRole("button", { name: "Menu", exact: true });
   if (await childMenu.isVisible()) await childMenu.click();
   await expect(page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Kalendář" })).toBeVisible();

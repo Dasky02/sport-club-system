@@ -236,6 +236,8 @@ class EventsTests {
         outsider.post("/notifications/" + notice + "/delete", Map.of(), 404);
         child.post("/notifications/" + notice + "/delete", Map.of(), 204);
         child.get("/notifications/" + notice, 404);
+        child.post("/notifications/delete-all?through=2000-01-01T00:00:00Z", Map.of(), 204);
+        assertThat(child.get("/notifications", 200).path("items").size()).isPositive();
         child.post("/notifications/delete-all", Map.of(), 204);
         assertThat(child.get("/notifications", 200).path("items").size()).isZero();
         parent.get("/notifications/" + notice, 200);
@@ -1499,6 +1501,13 @@ class EventsTests {
         assertThat(child.get(roster + absent + "/performance", 200).size()).isZero();
         child.get(roster + UUID.randomUUID() + "/performance", 404);
         outsider.get(performance, 404);
+        String periods = roster + player + "/profile";
+        var scoped = child.get(periods, 200);
+        assertThat(scoped.path("periods").get(0).has("validFrom")).isTrue();
+        assertThat(scoped.path("values").toString()).contains("Vstřelené góly", "12.500001");
+        assertThat(scoped.toString()).doesNotContain("personId", "birthDate", "email", "phone", "note");
+        outsider.get(periods, 404);
+        child.get(roster + UUID.randomUUID() + "/profile", 404);
         outsider.get(playerStats, 404);
         assertThat(
                         coach.get("/team-seasons/" + home + "/statistics", 200)

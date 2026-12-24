@@ -626,3 +626,29 @@ E2E_SETUP_PROJECT=mobile npm run test:e2e -- auth.spec.ts guardians.spec.ts --pr
 ## 10. 12. 2026 — Odvození týmů a formátu zápasu
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb a přeskočení. Dva nové HTTP případy ověřují zkrácený i původní požadavek, nepřihlášeného soupeře, rozporné údaje, povinný formát přátelského zápasu a omezení trenéra při odvození klubových stran.
+
+## 24. 12. 2026 – úpravy po c8e2ef0
+
+- Izolovaný PostgreSQL přes Testcontainers. Po opravě telefonního údaje ve fixture prošlo 32 testů ConversationTests, ConversationUpgradeTests, TeamsAndMembershipsTests a IdentityAndClubSetupTests. EventsTests prošly ve 29 případech. Po doplnění limitu smazání a statistik následovaly cílené běhy (2 a 4 testy včetně opakovaných případů).
+- Frontend po opravě 403 a očekávání normalizovaného čísla prošel 160 testy. Po posledních úpravách prošlo 18 testů p2 a 4 testy schránky, typecheck a lint. Prošly také kontrola veřejného obsahu, Compose config, kompilace demo.py a git diff --check.
+- Chromium pořídilo snímky z vývojového UI proti izolovanému demu. Pro snímky se změnila jména v odpovědích a údaj o období pocházel ze soupisky staršího API. Nové API ověřily integrační testy. Celé E2E, produkční sestavení a nasazení neproběhly.
+
+## 24. 12. 2026 – názvy rozhovorů a náhled oznámení
+
+Po V22 prošlo 12 testů ConversationTests a ConversationUpgradeTests, 38 testů p1 a p2, typecheck, lint a sestavení obou obrazů. Po nasazení V23 na lokální demo byly obě služby zdravé. Chromium ověřilo přihlášení a editor s lokálně podloženým textem na šířkách 320 a 1280 px včetně porovnání a zahození změn. U staršího rozhovoru ze soupisky ověřilo jméno druhého účastníka a iniciály. Testovací oznámení se veřejně nepublikovalo.
+
+## 24. 12. 2026 – samostatný editor oznámení
+
+Prošlo 20 testů p1, lint a sestavení frontendu. Po nasazení do lokálního dema Chromium ověřilo odkaz z přehledu, rozestupy panelů, porovnání a zahození návrhu na šířkách 320, 768 a 1498 px. Ukázkový text byl podložen pouze v prohlížeči.
+
+## 24. 12. 2026 – odvolání mazání a chybové stránky
+
+Prošlo 25 cílených testů frontendu a následně všech 5 testů oznámení, lint, typová kontrola a sestavení frontendu. Chromium po nasazení na lokální demo ověřilo na šířkách 360 a 1280 px dva nezávislé odpočty, zmenšování výplně tlačítka, přečtení třetí položky a načtení ilustrace na stránce 403. Požadavky schránky byly v prohlížeči podložené testovacími daty.
+
+## 24. 12. 2026 – telefon a dokončení profilu
+
+Prošlo 23 testů backendu včetně přímých HTTP a SQL kontrol, po opakování kvůli časovému limitu testu správy sportů všech 56 testů p1–p3, lint a sestavení obou obrazů včetně typové kontroly. Na lokálním demu po V24 bylo omezení persons_phone_format plně validované a zůstalo 87 telefonů. Chromium ověřilo šířky 360, 960 a 1498 px, zarovnání polí, otevření nápovědy, odmítnutí krátkého čísla před odesláním a shodný výstup tří zápisů. POST profilu zachytil test bez uložení.
+
+## 24. 12. 2026 – propojení profilu, obrázky nápovědy a stavy příspěvků
+
+Prošlo 35 cílených testů frontendu, lint a sestavení. Po nasazení do lokálního dema Chromium na 360 a 1498 px naměřilo mezeru 13,6 px mezi popisem a tlačítkem žádosti. Zvětšení obrázku ponechalo jednu kartu, fungovalo zavření klávesou Escape i tlačítkem a návrat fokusu. Na 1498 px se u kopií prvků seznamu a detailu shodovaly vypočtené barvy všech čtyř stavů bez změny plateb.

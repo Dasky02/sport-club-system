@@ -504,7 +504,7 @@ class TeamsAndMembershipsTests {
         var personDetail = a.get("/persons/" + offlinePerson);
         ok(personDetail, 200);
         assertThat(json(personDetail).path("email").asText()).isEqualTo("private@example.test");
-        assertThat(playerDirectory.body()).doesNotContain("private@example.test", "private-phone");
+        assertThat(playerDirectory.body()).doesNotContain("private@example.test", "+420777122536");
         error(account().get("/persons/" + offlinePerson), 403, "FORBIDDEN");
         error(
                 a.post("/players", Map.of("personId", UUID.randomUUID().toString())),
@@ -751,7 +751,7 @@ class TeamsAndMembershipsTests {
                                 "email",
                                 "private@example.test",
                                 "phone",
-                                "private-phone")));
+                                "+420777122536")));
     }
 
     private Map<String, Object> interval(String from, String to) {

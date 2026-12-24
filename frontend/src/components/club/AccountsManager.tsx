@@ -1,5 +1,7 @@
 "use client";
 
+import { phoneError } from "../phone";
+
 import Dialog from "@mui/material/Dialog";
 import { useState, type FormEvent } from "react";
 import { activateChildAccount, createAccount, declineAccountPersonLink, getAccounts, linkAccountPerson, resetAccountPassword, setAccountEnabled, setAccountRole, setAccountType, type AdminAccount } from "@/api/accounts";
@@ -21,7 +23,10 @@ function NewPerson({ saved, close }: { saved: (person: PersonResponse) => void; 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = event.currentTarget; const body = personFromForm(new FormData(form));
     setPending(true); setError(null); setErrors({});
-    try { const person = await createPerson(body); form.reset(); saved(person); }
+    try {
+      const invalidPhone = phoneError(body.phone);
+      if (invalidPhone) { setErrors({ phone: invalidPhone }); return; }
+      const person = await createPerson(body); form.reset(); saved(person); }
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["firstName", "lastName", "birthDate", "email", "phone"])); }
     finally { setPending(false); }
   };

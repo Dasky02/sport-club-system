@@ -3,6 +3,7 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import { FormField } from "../FormField";
+import { normalizePhone } from "../phone";
 import { HelpTip } from "../HelpTip";
 import { ErrorNotice } from "../SaveNotice";
 import type { PersonRequest } from "@/api/types";
@@ -39,7 +40,7 @@ export function personFromForm(data: FormData): PersonRequest {
 export function personRequest(read: (field: keyof PersonRequest) => string): PersonRequest {
   return {
     firstName: read("firstName").trim(), lastName: read("lastName").trim(), birthDate: read("birthDate") || null,
-    email: read("email").trim() || null, phone: read("phone").trim() || null,
+    email: read("email").trim() || null, phone: normalizePhone(read("phone")),
   };
 }
 

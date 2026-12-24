@@ -81,18 +81,27 @@ def user(name, person_id, kind="STANDARD"):
 
 
 def create_people():
-    coaches = [user(f"trener-{i+1}", person(name, "Trenérský"))
+    coaches = [user(f"trener-{i+1}", person(name, ["Konečný", "Veselá", "Koutný", "Pospíšilová", "Špaček", "Burešová"][i]))
                for i, name in enumerate(["Jan", "Tereza", "Michal", "Eva", "Marek", "Jana"])]
     api(f"/admin/users/{coaches[1]}/role", {"role": "ADMIN", "reason": REASON}, "PATCH")
-    guardians = [person("Robin", f"Rodina {i+1}") for i in range(20)]
+    guardians = [person(*pair.split()) for pair in (
+        "Petr Malý", "Hana Benešová", "Jiří Zeman", "Alena Králová", "Robert Novotný",
+        "Simona Marková", "Vojtěch Pokorný", "Jitka Jelínková", "Jan Kovář", "Eva Dvořáková",
+        "Ondřej Liška", "Dana Horáková", "Michal Vlk", "Anna Veselá", "David Tichý",
+        "Petra Tomanová", "Martin Bílý", "Klára Urbanová", "Ivo Černý", "Marta Strnadová")]
     parents = [user(f"rodic-{i+1}", key) for i, key in enumerate(guardians)]
     players = []
     first_names = ["Ema", "Adam", "Pavel", "Klára", "Monika", "Patrik", "Ivana", "Tomáš", "Milan", "Petra"]
-    surnames = ["Horských", "Lesních", "Lučních", "Polních", "Říčních", "Jarních"]
+    surnames = """Malá Beneš Zeman Králová Novotná Marek Pokorná Jelínek Kovář Dvořáková
+                Lišková Horák Vlk Veselá Tichá Toman Bílá Urban Černý Strnadová
+                Hlaváčová Kolář Beran Machová Sedláčková Kučera Dostálová Bláha Vaněk Holá
+                Vlčková Kříž Šimek Žáková Šťastná Soukup Říhová Kadlec Procházka Kopecká
+                Růžičková Hájek Švec Vacková Poláková Hrubý Beránková Vávra Krejčí Havlová
+                Němcová Hruška Sýkora Slavíková Nováková Štěpánek Bartošová Rada Havel Čechová""".split()
     for i in range(60):
         child = i < 30
         player = api("/players", {"person": {
-            **contacts(), "firstName": first_names[i % 10], "lastName": surnames[i // 10],
+            **contacts(), "firstName": first_names[i % 10], "lastName": surnames[i],
             "birthDate": f"{DAY.year - (14 if child else 25)}-04-12"}})
         if i < 22:
             indexes = [i if i < 20 else i - 20] + ([i - 2] if i in (4, 5) else [])
@@ -338,7 +347,7 @@ advance(DAY - timedelta(days=190))
 api = Client()
 api("/auth/register", account("spravce"))
 api("/auth/login", credentials["spravce"])
-api("/me/person", {**contacts(), "firstName": "Jana", "lastName": "Ukázková"})
+api("/me/person", {**contacts(), "firstName": "Jana", "lastName": "Fialová"})
 api("/club/setup", {"token": os.environ["DEMO_SETUP"]})
 print("People", flush=True)
 coaches, parents, players = create_people()

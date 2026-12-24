@@ -143,6 +143,12 @@ public class TeamDomainController {
         return service.updateTeamSeason(u.getId(), id, r);
     }
 
+    @GetMapping("/team-seasons/{id}/players/{player}/profile")
+    public RosterProfile rosterProfile(
+            @AuthenticationPrincipal User u, @PathVariable UUID id, @PathVariable UUID player) {
+        return service.rosterProfile(u.getId(), id, player);
+    }
+
     @GetMapping("/team-seasons/{id}/players/{player}/performance")
     public List<RosterPerformance> performance(
             @AuthenticationPrincipal User u, @PathVariable UUID id, @PathVariable UUID player) {

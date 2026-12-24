@@ -188,13 +188,14 @@ public class EventController {
     @PostMapping("/notifications/{id}/delete")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteNotification(@AuthenticationPrincipal User user, @PathVariable UUID id) {
-        inbox.delete(user.getId(), id);
+        inbox.delete(user.getId(), id, null);
     }
 
     @PostMapping("/notifications/delete-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteNotifications(@AuthenticationPrincipal User user) {
-        inbox.delete(user.getId(), null);
+    public void deleteNotifications(@AuthenticationPrincipal User user,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime through) {
+        inbox.delete(user.getId(), null, through);
     }
 
     @PostMapping("/notifications/read-all")

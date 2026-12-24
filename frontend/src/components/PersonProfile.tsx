@@ -6,6 +6,7 @@ import { getClubSetupStatus, createMyPerson, getMyPerson, getPersonLinkStatus, r
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
 import type { PersonResponse } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
+import { normalizePhone, phoneError } from "./phone";
 import { AccessGate } from "./AccessGate";
 import { FormField } from "./FormField";
 import { ResourceError } from "./ResourceError";
@@ -41,6 +42,13 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
     const birthDate = String(form.get("birthDate") ?? "") || null;
+    const phone = normalizePhone(String(form.get("phone") ?? ""));
+    const invalidPhone = phoneError(phone);
+    if (invalidPhone) {
+      setError(new Error("Invalid phone"));
+      setFieldErrors({ phone: invalidPhone });
+      return;
+    }
     if (!firstName || !lastName) {
       setError(new Error("Required fields"));
       setFieldErrors({ ...(!firstName ? { firstName: "Vyplňte jméno." } : {}), ...(!lastName ? { lastName: "Vyplňte příjmení." } : {}) });
@@ -58,7 +66,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
       await createMyPerson({
         firstName, lastName, birthDate,
         email: String(form.get("email") ?? "").trim() || null,
-        phone: String(form.get("phone") ?? "").trim() || null,
+        phone,
       });
       await refreshUser();
     } catch (caught: unknown) {
@@ -72,7 +80,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
   return <section className="club-page">
     <div className="section-heading"><h1>Vaše osobní údaje</h1><p className="lead">Doplňte skutečné údaje, se kterými bude účet propojený. Tento krok nevytváří hráčský profil, členství ani rodičovskou vazbu.</p></div>
     <div className="club-two-columns">
-      {link.requestState !== "REQUESTED" && !link.linked && <form className="detail-card club-form" onSubmit={submit} aria-busy={pending}>
+      {link.requestState !== "REQUESTED" && !link.linked && <form className="detail-card club-form profile-onboarding" onSubmit={submit} aria-busy={pending}>
         <h2>Dokončit profil</h2>
         <div className="form-grid">
           <FormField name="firstName" label="Jméno" autoComplete="given-name" maxLength={100} required disabled={pending} error={fieldErrors.firstName} />
@@ -87,7 +95,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
         <button className="button" type="submit" disabled={pending}>{pending ? "Ukládám…" : "Uložit osobní údaje"}</button>
         {error !== null && <button className="text-button" type="button" onClick={() => void refreshUser()}>Ověřit aktuální profil</button>}
       </form>}
-      <section className="detail-card club-stack">
+      <section className="detail-card club-stack profile-link-request">
         <h2>Propojení s evidovaným členem</h2>
         {link.linked ? <p>Účet je propojený. Přihlaste se znovu, aby se načetl váš profil.</p> : <>
           {link.requestState === "REQUESTED" ? <p role="status">Žádost čeká na ověření správcem klubu.</p> : <>

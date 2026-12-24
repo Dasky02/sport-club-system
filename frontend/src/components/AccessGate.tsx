@@ -1,5 +1,6 @@
 "use client";
 
+import { SportError } from "./SportError";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -34,9 +35,9 @@ export function AccessGate({ children, completeProfile = false, standardAccount 
   if (completeProfile && user.profileState !== "COMPLETE") {
     return <section className="state-card"><h1>Nejprve doplňte osobní údaje.</h1><p>Dokud účet není propojený s osobou, je dostupné pouze dokončení vlastního profilu.</p><Link className="button" href="/profile">Doplnit osobní údaje</Link></section>;
   }
-  if (standardAccount && user.accountType !== "STANDARD") return <section className="state-card"><h1>Tato stránka je dostupná pouze běžnému účtu.</h1><Link className="button button-secondary" href="/dashboard">Zpět na můj účet</Link></section>;
+  if (standardAccount && user.accountType !== "STANDARD") return <SportError code={403} />;
   if (capability && (user.accountType !== "STANDARD" || user.role !== "ADMIN" || !context?.capabilities.includes(capability))) {
-    return <section className="state-card"><h1>Tato stránka vyžaduje oprávnění správce.</h1><p>Aktuální účet nemá oprávnění k této správní činnosti.</p><Link className="button button-secondary" href="/dashboard">Zpět na můj účet</Link></section>;
+    return <SportError code={403} />;
   }
   return children;
 }

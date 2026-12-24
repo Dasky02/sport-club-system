@@ -112,8 +112,8 @@ export const changeParticipation = (id: string, playerId: string, action: "withd
   mutateWithCsrf<EventDetails, { version: string; reason: string }>("POST", `/events/${id}/participants/${playerId}/${action}`, { version, reason });
 export const addEventParticipant = (id: string, body: { version: string; playerId: string; teamSeasonId: string }) =>
   mutateWithCsrf<EventDetails, typeof body>("POST", `/events/${id}/participants`, body);
-export async function deleteNotices(id?: string) {
-  await mutateWithCsrf<void>("POST", id ? `/notifications/${id}/delete` : "/notifications/delete-all");
+export async function deleteNotices(id: string | undefined, through: string) {
+  await mutateWithCsrf<void>("POST", id ? `/notifications/${id}/delete` : "/notifications/delete-all?through=" + encodeURIComponent(through));
 }
 export async function getNotifications(page: number, size?: number) {
   return (await apiClient.get<PageResponse<Notice>>("/notifications", { params: { page, size } })).data;

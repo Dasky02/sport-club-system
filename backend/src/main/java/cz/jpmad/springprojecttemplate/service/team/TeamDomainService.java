@@ -28,6 +28,7 @@ public class TeamDomainService {
     private final ClubAccessService access;
     private final TeamDomainRepository data;
     private final AuditRepository audit;
+    private final StatisticRepository statistics;
     private final Clock clock;
 
     private LocalDate today() {
@@ -209,12 +210,25 @@ public class TeamDomainService {
         return data.teamSeason(id);
     }
 
-    public List<RosterPerformance> performance(UUID actor, UUID team, UUID player) {
-        var user = access.requireCompleteForRead(actor);
+    public RosterProfile rosterProfile(UUID actor, UUID team, UUID player) {
         LocalDate day = today();
-        readableTeam(user, team, day);
-        if (!data.onRoster(team, player, day)) throw new NoSuchElementException();
+        var current = requireRosterPlayer(actor, team, player, day);
+        var scope = new StatisticRepository.Scope(player, team, null, null);
+        var values = statistics.aggregate(scope, List.of(current.sportId())).stream()
+                .filter(row -> !"0".equals(row.sampleCount())).toList();
+        return new RosterProfile(data.periods(team, player, day), values);
+    }
+
+    public List<RosterPerformance> performance(UUID actor, UUID team, UUID player) {
+        requireRosterPlayer(actor, team, player, today());
         return data.performance(team, player);
+    }
+
+    private TeamSeasonResponse requireRosterPlayer(UUID actor, UUID team, UUID player, LocalDate day) {
+        var user = access.requireCompleteForRead(actor);
+        var current = readableTeam(user, team, day);
+        if (!data.onRoster(team, player, day)) throw new NoSuchElementException();
+        return current;
     }
 
     public Page<RosterResponse> roster(UUID actor, UUID id, LocalDate on, int page, int size) {
@@ -261,7 +275,7 @@ public class TeamDomainService {
                 name(r.lastName(), "lastName"),
                 r.birthDate(),
                 optional(r.email()),
-                optional(r.phone()));
+                cz.jpmad.springprojecttemplate.service.person.Phone.normalize(r.phone()));
         return id;
     }
 
@@ -282,7 +296,7 @@ public class TeamDomainService {
                 name(r.lastName(), "lastName"),
                 r.birthDate(),
                 optional(r.email()),
-                optional(r.phone()));
+                cz.jpmad.springprojecttemplate.service.person.Phone.normalize(r.phone()));
         audit.record(actor, "PERSON_UPDATED", "persons", id);
         return data.person(id);
     }

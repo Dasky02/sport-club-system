@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageDialog } from "./ImageDialog";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ClubIcon } from "./ClubIcon";
@@ -180,11 +181,6 @@ export function FeatureTour() {
         </figcaption>
       </figure>
     </div>
-    <dialog ref={dialog} onClose={() => setExpanded(false)} className="tour-dialog" aria-label={current.name}
-      onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
-      <header><strong>{current.name}</strong><button type="button" aria-label="Zavřít ukázku"
-        onClick={() => dialog.current?.close()}><ClubIcon name="close" /></button></header>
-      <div><Image src={src} alt={current.alt} unoptimized width={1280} height={824} /></div>
-    </dialog>
+    <ImageDialog dialog={dialog} title={current.name} src={src} alt={current.alt} onClose={() => setExpanded(false)} />
   </section>;
 }

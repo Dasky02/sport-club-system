@@ -38,7 +38,7 @@ function view(node: React.ReactNode) { return render(<AuthProvider><SaveNoticePr
 describe("P2 přístup a formuláře", () => {
   it("USER neotevře administraci hráčů a neodešle chráněné dotazy", async () => {
     identity = completeUser; context = userContext; view(<PlayersManager />);
-    await screen.findByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." });
+    await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." });
     expect(mock.history.get.map(r => r.url)).not.toContain("/persons");
     expect(mock.history.get.map(r => r.url)).not.toContain("/players");
   });
@@ -112,7 +112,7 @@ describe("P2 přístup a formuláře", () => {
     expect(await screen.findByText("Osobní údaje byly uloženy.", { selector: '[role="status"] *' })).toBeVisible();
     expect(mock.history.put).toHaveLength(1);
     expect(JSON.parse(mock.history.put[0].data as string)).toEqual({
-      firstName: "Jan", lastName: "Hráč", birthDate: "2012-01-01", email: "novy@example.test", phone: "+420 000 000 001",
+      firstName: "Jan", lastName: "Hráč", birthDate: "2012-01-01", email: "novy@example.test", phone: "+420000000001",
     });
     const updatedGrid = await screen.findByRole("grid", { name: "Evidovaní hráči" });
     expect(await within(updatedGrid).findByRole("gridcell", { name: "novy@example.test" })).toBeVisible();
@@ -181,6 +181,10 @@ describe("P2 přístup a formuláře", () => {
     context = { ...userContext, ownPlayerId: "other", teamContexts: [{ teamSeasonId: "team", capabilities: ["READ_TEAM"] }] };
     mock.onGet("/team-seasons/team").reply(200, team);
     mock.onGet("/team-seasons/team/players").reply(200, pageOf([{ playerId: "player", membershipId: "membership", firstName: "Jan", lastName: "Testovací", validFrom: season.startsOn, validTo: null }]));
+    mock.onGet("/team-seasons/team/players/player/profile").reply(200, {
+      periods: [{ validFrom: season.startsOn, validTo: null }],
+      values: [{ definitionId: "goals", name: "Góly", value: "4" }],
+    });
     mock.onGet("/team-seasons/team/players/player/performance").reply(200, [
       { competitionSeasonId: "league", competitionName: "Liga U15", wins: 3, draws: 1, losses: 2 },
     ]);
@@ -189,6 +193,7 @@ describe("P2 přístup a formuláře", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Jan Testovací" }));
     expect(await screen.findByRole("button", { name: "Zahájit konverzaci" })).toBeVisible();
     expect(await screen.findByRole("link", { name: "Liga U15" })).toHaveAttribute("href", "/competitions/league");
+    expect(await screen.findByText("Góly")).toBeVisible();
     expect(screen.getByText("Starty").parentElement).toHaveTextContent("6");
     expect(mock.history.get.some(r => r.url === "/players/player")).toBe(false);
   });

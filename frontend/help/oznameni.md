@@ -18,4 +18,6 @@ Použijte **Označit jako přečtené** u konkrétní položky. **Označit vše 
 
 Když pracujete v záložce, schránka a čítače se průběžně obnovují. Po nečinnosti je aktualizace pozastavená do další interakce nebo návratu do záložky.
 
-Tlačítko **Smazat** odstraní jedno oznámení. **Smazat vše** vyprázdní po potvrzení celou vaši schránku včetně dalších stránek.
+## Vrátit smazání
+
+Po kliknutí na **Smazat** se tlačítko na deset sekund změní na **Vrátit zpět**. Ubývající výplň ukazuje zbývající čas. Každé oznámení můžete vrátit zvlášť a s ostatními dál pracovat. Pokud mezitím stránku opustíte, mazání se zruší. **Smazat vše** odstraní dosavadní oznámení včetně dalších stránek. Novější oznámení doručená během odpočtu zůstanou. [Týmové zprávy](/help/zpravy) tím nesmažete.

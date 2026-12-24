@@ -6,7 +6,7 @@ import { getTeamCandidates, createConversation } from "@/api/conversations";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import type { RosterRow } from "@/api/teams";
 import { Fragment, useCallback, useState, type FormEvent } from "react";
-import { allPages, getRosterPerformance, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
+import { allPages, getRosterProfile, getRosterPerformance, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
 import { ClubIcon } from "../ClubIcon";
@@ -42,6 +42,8 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
   const router = useRouter();
   const load = useCallback(() => getTeamCandidates(teamId, 0, player.playerId), [teamId, player.playerId]);
   const candidates = useResource(load);
+  const profile = useResource(useCallback(() => getRosterProfile(teamId, player.playerId),
+    [teamId, player.playerId]));
   const performance = useResource(useCallback(() => getRosterPerformance(teamId, player.playerId),
     [teamId, player.playerId]));
   const [pending, setPending] = useState(false);
@@ -50,7 +52,7 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
     setPending(true);
     try {
       const result = await createConversation({ teamSeasonId: teamId, participantIds: [userId],
-        title: `Rozhovor s hráčem · ${player.firstName} ${player.lastName}`.slice(0, 100) });
+        title: "Soukromá konverzace", rosterTitle: true });
       router.push(`/messages/${result.conversation.id}`);
     } catch (reason) {
       setError(mapErrorToMessage(reason));
@@ -68,6 +70,14 @@ function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
       : <span>S tímto hráčem nelze zahájit konverzaci.</span>}</ResourceView>
     {error && <p role="alert">{error}</p>}
     </div>
+    <ResourceView {...profile}>{({ periods, values }) => <div>
+      <strong>Členství v tomto týmu a sezóně</strong>
+      {periods.map(row => <p key={row.validFrom}>{membershipPeriod(row.validFrom, row.validTo)}</p>)}
+      {!!values.length && <><strong>Statistiky hráče</strong>
+        <dl className="roster-statistics">{values.map(row => <div key={row.definitionId}>
+          <dt>{row.name}</dt><dd>{row.value ?? "—"} {row.unit}</dd>
+        </div>)}</dl></>}
+    </div>}</ResourceView>
     <ResourceView {...performance}>{rows => rows.length ? <>
       <p className="subtle">Výsledky týmu v zápasech, do kterých hráč nastoupil v této sezóně.</p>
       <ul className="teammate-results">{rows.map(row => <li key={row.competitionSeasonId ?? "friendly"}>

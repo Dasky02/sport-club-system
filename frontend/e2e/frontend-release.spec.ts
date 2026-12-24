@@ -100,7 +100,7 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
   await completeProfile("Jiný", "Člen");
   await expect(page.getByText(label, { exact: false })).toHaveCount(0);
   await page.goto("/admin/accounts");
-  await expect(page.getByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Na tuto stránku nemáte přístup." })).toBeVisible();
   expect((await page.request.get(`${api}/admin/users`)).status()).toBe(403);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Jiný Člen" })).toBeVisible();

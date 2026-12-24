@@ -267,3 +267,7 @@ Kapitoly v `frontend/help` se načítají za běhu. Samostatný odstavec Markdow
 Na tréninku se zapisuje docházka všech hráčů. U zápasu lze po uzávěrce vytisknout soupisku včetně náhradníků. Trenér najde sezónní přehled příspěvků v části **Moje týmy**. Oznámení lze jednotlivě i hromadně odstranit ze své schránky.
 
 U tréninku, zápasu i klubové akce nad přehledem spoluhráčů zvolte **Přijdu**, **Omlouvám se** nebo **Zatím nevím** a uložte odpověď. Skutečnou docházku zapisuje trenér nebo správce po začátku akce. Po uzávěrce najde trenér v záhlaví zápasu **Vytisknout soupisku / PDF**. V záhlaví tréninku je **Vytisknout docházku / PDF** s místem na ruční zápis. Trenérovi se v příspěvcích otevřou **Moje týmy**. Vlastní přehled se nabízí jen při existenci osobního předpisu.
+
+## Veřejná sdělení a soukromé zprávy
+
+Správce zveřejní nebo stáhne text na přihlašovací stránce v Administraci pod Oznámení při přihlášení. Veřejný text neobsahuje osobní údaje. Smazání osobního oznámení lze deset sekund zrušit. Zprávy se ukládají šifrovaně na serveru. Provozovatel musí samostatně zálohovat [klíč zpráv](database.md#v21-a-v22).

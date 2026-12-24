@@ -56,6 +56,24 @@ class IdentityAndClubSetupTests {
     }
 
     @Test
+    void phoneIsValidatedByHttpAndDatabase() throws Exception {
+        var browser = account(false);
+        for (String invalid : java.util.List.of("777122536", "+420 123", "+420 777 abc 123", "+012345678")) {
+            assertError(browser.post("/me/person", Map.of("firstName", "Jan", "lastName", "Test", "phone", invalid)),
+                    400, "VALIDATION_ERROR");
+        }
+        var result = browser.post("/me/person",
+                Map.of("firstName", "Jan", "lastName", "Test", "phone", "+420 777 12 25 36"));
+        assertThat(json(result).path("phone").asText()).isEqualTo("+420777122536");
+        for (String invalid : java.util.List.of("777122536", "+42012345678", "+420 777 12 25 36", "+012345678")) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    jdbc.update("UPDATE persons SET phone=? WHERE id=?::uuid", invalid, json(result).path("id").asText()))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                    .hasMessageContaining("persons_phone_format");
+        }
+    }
+
+    @Test
     void pendingOnboardingAndContextExposeOnlyOwnIdentity() throws Exception {
         var browser = account(false);
         var me = json(browser.get("/auth/me"));
@@ -94,6 +112,7 @@ class IdentityAndClubSetupTests {
                                 Long.class))
                 .isEqualTo(2);
         assertError(browser.get("/sports"), 403, "FORBIDDEN");
+        assertError(browser.post("/admin/login-notice", Map.of("text", "test")), 403, "FORBIDDEN");
     }
 
     @Test
@@ -242,6 +261,9 @@ class IdentityAndClubSetupTests {
     @Test
     void sportsWorkForTwoConfiguredSportsAndKeepInactiveHistory() throws Exception {
         var browser = admin();
+        assertThat(json(browser.post("/admin/login-notice", Map.of("text", " Odstávka "))).path("text").asText())
+                .isEqualTo("Odstávka");
+        assertThat(json(browser.get("/info/login-notice")).path("text").asText()).isEqualTo("Odstávka");
         var football = browser.post("/sports", Map.of("code", "FOOTBALL", "name", "Fotbal"));
         assertThat(football.statusCode()).as(football.body()).isEqualTo(201);
         var basketball = browser.post("/sports", Map.of("code", "BASKETBALL", "name", "Basketbal"));

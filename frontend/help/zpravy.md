@@ -10,6 +10,10 @@ section: Zprávy a příspěvky
 
 V [Zprávách](/messages) hledejte podle názvu konverzace, týmu nebo sezóny. Zprávy ostatních se označí jako přečtené, jakmile se zobrazí ve viditelné části otevřené konverzace. Volba **Načíst starší zprávy** zachová místo, kde čtete. V záhlaví lze použít **Obnovit zprávy**.
 
+## Jak najdu rozhovor ze soupisky?
+
+Po výběru **Zahájit konverzaci** na [soupisce](/teams) se v seznamu zpráv i záhlaví zobrazí jméno spoluhráče. Druhý účastník uvidí vaše jméno. Po přidání dalších lidí hledejte **Skupinová konverzace** podle týmu a sezóny.
+
 ## Poslat zprávu
 
 Napište text do pole pro novou zprávu a použijte tlačítko pro odeslání nebo **Enter**. **Shift+Enter** vloží nový řádek. Pokud vypadne spojení, zkuste ve stejném otevřeném formuláři odeslat tentýž text. Opakování stejného zápisu vytvoří jen jednu zprávu.
@@ -44,7 +48,17 @@ Na soupisce vidíte jméno, období členství a sportovní přehled za společn
 
 ## Jak jsou data uložená?
 
-Zprávy a osobní údaje jsou v klubové databázi. Hesla se ukládají jako jednosměrné otisky BCrypt. Texty zpráv může server číst, protože portál nepoužívá koncové šifrování. Člověk s přímým přístupem k databázi nebo její čitelné záloze může obsah získat. Archivace ani opuštění konverzace zprávy nemažou.
+Server před uložením zašifruje text každé zprávy. Klíč uchovává odděleně od databáze. Názvy konverzací, účastníci, časy a záznamy o přečtení zůstávají v databázi čitelné. Do názvu proto nedávejte soukromé informace.
+
+## Může provozovatel číst obsah?
+
+Portál nepoužívá koncové šifrování. Server obsah dešifruje, aby ho mohl zobrazit oprávněnému účastníkovi. Kdo má zároveň databázi i klíč, dokáže text přečíst. Starší zálohy před zavedením šifrování mohou obsahovat čitelné zprávy.
+
+## Co zůstane po odchodu?
+
+Archivace ani opuštění konverzace zprávy nemažou. Ostatní oprávnění účastníci je dál vidí ve své historii. Příjemce může obsah také zkopírovat.
+
+## Co do zpráv nepatří?
 
 Ochrana přenosu a záloh záleží také na provozovateli. Pro běžný provoz používejte adresu s HTTPS. Do konverzací nevkládejte hesla, přístupové kódy ani citlivé zdravotní údaje. S dotazem na dobu uchování a přístup k zálohám se obraťte na provozovatele klubu.
 

@@ -370,6 +370,15 @@ public class TeamDomainRepository {
                 Boolean.class));
     }
 
+    public List<RosterPeriod> periods(UUID team, UUID player, LocalDate day) {
+        return jdbc.query("""
+                SELECT valid_from,valid_to FROM player_team_memberships
+                WHERE team_season_id=:team AND player_id=:player AND valid_from<=:day
+                ORDER BY valid_from DESC
+                """, params().addValue("team", team).addValue("player", player).addValue("day", day),
+                (r, n) -> new RosterPeriod(date(r, "valid_from"), date(r, "valid_to")));
+    }
+
     public List<RosterPerformance> performance(UUID team, UUID player) {
         return jdbc.query(
                 """

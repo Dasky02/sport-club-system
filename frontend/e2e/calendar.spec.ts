@@ -142,6 +142,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   await page.getByRole("button", { name: "Označit jako přečtené" }).click();
   await expect(badge).toHaveCount(0);
   await page.getByRole("button", { name: "Smazat vše" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Smazat vše" }).click();
-  await expect(page.getByText("Zatím nemáte žádná oznámení.")).toBeVisible();
+  await page.getByRole("button", { name: "Vrátit zpět vše" }).click();
+  await page.getByRole("button", { name: "Smazat vše" }).click();
+  await expect(page.getByText("Zatím nemáte žádná oznámení.")).toBeVisible({ timeout: 15000 });
 });

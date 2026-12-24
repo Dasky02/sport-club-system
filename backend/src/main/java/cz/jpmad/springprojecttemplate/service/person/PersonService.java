@@ -60,7 +60,7 @@ public class PersonService {
         person.setLastName(request.lastName().strip());
         person.setBirthDate(request.birthDate());
         person.setEmail(optional(request.email()));
-        person.setPhone(optional(request.phone()));
+        person.setPhone(cz.jpmad.springprojecttemplate.service.person.Phone.normalize(request.phone()));
         persons.saveAndFlush(person);
         user.setPersonId(person.getId());
         user.setPersonLinkRequestState(null);

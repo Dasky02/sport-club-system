@@ -18,7 +18,7 @@ export type ConversationDetail = {
   canManageParticipants: boolean;
 };
 export type ConversationMessage = { id: string; authorId: string; authorName: string; sentAt: string; body: string; unread: boolean };
-export type CreateConversation = { teamSeasonId: string; title: string; participantIds: string[] };
+export type CreateConversation = { teamSeasonId: string; title: string; rosterTitle?: boolean; participantIds: string[] };
 
 const root = "/conversations";
 const path = (id: string) => `${root}/${encodeURIComponent(id)}`;

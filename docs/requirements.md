@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V20 realizuje 40 tabulek včetně historie účasti a přečtení zpráv. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V24 realizuje 40 tabulek včetně historie účasti a přečtení zpráv. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -92,3 +92,5 @@ Relativní doporučený harmonogram ODT (2 týdny návrh, 5 implementace, 2 test
 ### Doplnění P7–P9 pro provoz (T08, T10, U12)
 
 Příspěvky podporují serverové filtrování při zachování rozsahu správce, člena a rodiče. Zprávy používají hranice historie podle členství a viditelnosti zprávy. Distribuce obsahuje obnovitelné vydání a kontrolu dvojice obrazů pro společný origin. Beze změny tabulek a oprávnění. Stav ověření uvádí [protokol](verification.md). O přijetí klubem rozhodne [pilot](demo.md#pilot).
+
+R02, R08, R10, R11, T14 – soupiska zobrazuje období ve společném sezónním týmu, schránka umožňuje odvolat mazání, správce publikuje veřejné sdělení při přihlášení. Text zpráv je v databázi šifrován serverem. Kontaktní telefon používá mezinárodní zápis.

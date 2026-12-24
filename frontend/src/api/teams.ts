@@ -50,6 +50,8 @@ export const rolloverTeam = (id: string, body: RolloverRequest) =>
 export type RosterPerformance = {
   competitionSeasonId: string | null; competitionName: string | null; wins: number; draws: number; losses: number;
 };
+export const getRosterProfile = (team: string, player: string) =>
+  get<{ periods: IntervalRequest[]; values: import("./statistics").Statistics["values"] }>(`/team-seasons/${pathId(team)}/players/${pathId(player)}/profile`);
 export const getRosterPerformance = (team: string, player: string) =>
   get<RosterPerformance[]>(`/team-seasons/${pathId(team)}/players/${pathId(player)}/performance`);
 export const getRoster = (id: string, page = 0, size = 20, on?: string) => get<PageResponse<RosterRow>>(`/team-seasons/${pathId(id)}/players`, { page, size, on });

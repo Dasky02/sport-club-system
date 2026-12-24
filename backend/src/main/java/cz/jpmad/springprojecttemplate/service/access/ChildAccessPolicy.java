@@ -69,7 +69,7 @@ public final class ChildAccessPolicy {
             return true;
         }
         return path.matches("/team-seasons/" + UUID + "(/players|/competitions|/statistics)?")
-                || path.matches("/team-seasons/" + UUID + "/players/" + UUID + "/performance")
+                || path.matches("/team-seasons/" + UUID + "/players/" + UUID + "/(performance|profile)")
                 || path.matches("/players/" + UUID + "(/memberships|/statistics)?")
                 || path.matches("/events/" + UUID)
                 || path.matches("/notifications/" + UUID)

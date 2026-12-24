@@ -1,8 +1,10 @@
 "use client";
 
+import { ImageDialog } from "@/components/ImageDialog";
+import { ClubIcon } from "@/components/ClubIcon";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getAccountContext, getClubSetupStatus } from "@/api/club";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
@@ -19,6 +21,23 @@ function inline(text: string) {
   });
 }
 
+function HelpImage({ src, caption, screen = false, children }: {
+  src: string; caption: string; screen?: boolean; children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return <>
+    <figure className={screen ? "help-example help-screen" : "help-example"}>
+      <button className="help-zoom" type="button" aria-label={`Zvětšit ukázku: ${caption}`}
+        onClick={() => dialog.current?.showModal()}>
+        {children}
+        <span><ClubIcon name="search" /> Zvětšit</span>
+      </button>
+      <figcaption>{caption}</figcaption>
+    </figure>
+    <ImageDialog dialog={dialog} title="Ukázka z nápovědy" src={src} alt={caption} />
+  </>;
+}
+
 function MarkdownArticle({ source }: { source: string }) {
   return source.split(/\n\s*\n/).map((block, index) => {
     const lines = block.trim().split("\n");
@@ -26,26 +45,21 @@ function MarkdownArticle({ source }: { source: string }) {
     const screen = block.trim().match(/^!\[([^\]\n]+)\]\((\/(?:guides\/[a-z-]+\.png|tour\/[a-z-]+\.webp))\)$/);
     if (screen) {
       const [, caption, src] = screen;
-      return <figure className="help-example help-screen" key={index}>
-        <a href={src} target="_blank" rel="noopener noreferrer" title="Otevřít obrázek v plné velikosti">
-          <Image src={src} alt={caption} unoptimized width={1120} height={720} />
-        </a>
-        <figcaption>{caption}</figcaption>
-      </figure>;
+      return <HelpImage src={src} caption={caption} screen key={index}>
+        <Image src={src} alt={caption} unoptimized width={1120} height={720} />
+      </HelpImage>;
     }
     const diagram = block.trim().match(/^!\[([^\]]+)\]\(\/preview-(lineup|calendar|season|locks)\.svg\)$/);
-    if (diagram) return <figure className="help-example" key={index}>
+    if (diagram) return <HelpImage src={`/preview-${diagram[2]}.svg`} caption={diagram[1]} key={index}>
       <Image src={`/preview-${diagram[2]}.svg`} width={440} height={180} unoptimized alt={diagram[1]} />
-      <figcaption>{diagram[1]}</figcaption>
-    </figure>;
+    </HelpImage>;
     const example = block.trim().match(/^!\[([^\]\n]+)\]\(\/preview-(reply|fees|attendance)\.png\)$/);
     if (example) {
       const [, caption, kind] = example;
-      return <figure className="help-example" key={index}>
+      return <HelpImage src={`/preview-${kind}.png`} caption={caption} key={index}>
         <Image src={`/preview-${kind}.png`} width={796} height={kind === "reply" ? 390 : kind === "fees" ? 348 : 482}
           sizes="(max-width: 600px) 90vw, 398px" alt={caption} />
-        <figcaption>{caption}</figcaption>
-      </figure>;
+      </HelpImage>;
     }
     if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index}>{inline(first.slice(3))}</h2>;
     if (lines.length === 1 && first.startsWith("### ")) return <h3 key={index}>{inline(first.slice(4))}</h3>;

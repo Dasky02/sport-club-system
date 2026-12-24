@@ -1,5 +1,7 @@
 "use client";
 
+import { phoneError } from "../phone";
+
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { allPages, createPlayer, getPerson, getPersons, getPlayers, getTeamSeasons, updatePerson, type PlayerRequest, type PlayerResponse } from "@/api/teams";
@@ -37,6 +39,8 @@ function personColumns(): TableColumn<PersonRow>[] {
 
 function personErrors(person: PersonRequest, requiresBirthDate: boolean): Record<string, string> {
   const errors: Record<string, string> = {};
+  const invalidPhone = phoneError(person.phone);
+  if (invalidPhone) errors.phone = invalidPhone;
   if (!person.firstName) errors.firstName = "Vyplňte jméno.";
   if (!person.lastName) errors.lastName = "Vyplňte příjmení.";
   if (requiresBirthDate && !person.birthDate) errors.birthDate = "Hráč musí mít datum narození.";

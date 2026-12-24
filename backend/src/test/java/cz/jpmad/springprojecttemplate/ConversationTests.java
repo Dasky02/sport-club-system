@@ -129,6 +129,21 @@ class ConversationTests {
     }
 
     @Test
+    void rosterTitleShowsTheOtherMemberInListAndDetail() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today.minusDays(7), null);
+        var created = coach.post("/conversations", Map.of("teamSeasonId", team, "participantIds",
+                List.of(player.id), "title", "Soukromá konverzace", "rosterTitle", true), 201).path("conversation");
+        assertThat(created.path("title").asText()).isEqualTo("Testovací Hráč");
+        String path = "/conversations/" + created.path("id").asText();
+        assertThat(player.get(path, 200).path("conversation").path("title").asText()).isEqualTo("Testovací Trenér");
+        assertThat(player.get("/conversations", 200).path("items").get(0).path("title").asText())
+                .isEqualTo("Testovací Trenér");
+        String custom = create(coach, List.of(player.id));
+        assertThat(player.get(custom, 200).path("conversation").path("title").asText()).isEqualTo("Týmová domluva");
+    }
+
+    @Test
     void unreadMessagesArePerRecipientAndLimitedToDisplayedIdsAndCurrentParticipation() throws Exception {
         Browser player = account(person("Hráč"), "USER", "STANDARD");
         player(player.person, today.minusDays(7), null);
@@ -137,6 +152,8 @@ class ConversationTests {
         String path = create(coach, List.of(player.id));
         String count = "/conversations/unread-count";
         var first = coach.post(path + "/messages", Map.of("body", "První"), 201).path("id").asText();
+        assertThat(jdbc.queryForObject("SELECT body FROM messages WHERE id=?::uuid", String.class, first))
+                .startsWith("g1:").doesNotContain("První");
         var read = Map.of("messageIds", List.of(first));
         player.post(path + "/messages", Map.of("body", "Vlastní"), 201);
         var last = coach.post(path + "/messages", Map.of("body", "Další"), 201).path("id").asText();
