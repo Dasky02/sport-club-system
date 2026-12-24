@@ -44,6 +44,20 @@ type Version = { assessmentVersion: string };
 const feePath = (id: string) => `/fees/${encodeURIComponent(id)}`;
 const paymentPath = (id: string) => `/payments/${encodeURIComponent(id)}`;
 
+export type FeeSearch = {
+  page: number; size: number; query: string; filters: Record<string, string>;
+  sort?: string; descending: boolean; overdue: boolean;
+};
+
+export function searchCoachedFees(search: FeeSearch) {
+  return mutateWithCsrf<FeeOverview, FeeSearch>("POST", "/me/coached/fees/search", search);
+}
+
+export function searchFees(administrator: boolean, playerId: string | undefined, search: FeeSearch) {
+  const path = administrator ? "/fees" : playerId ? `/me/children/${encodeURIComponent(playerId)}/fees` : "/me/fees";
+  return mutateWithCsrf<FeeOverview, FeeSearch>("POST", path + "/search", search);
+}
+
 export async function getFeeOverview(page: number, administrator: boolean, playerId?: string, size?: number) {
   const path = administrator ? "/fees" : playerId ? `/me/children/${encodeURIComponent(playerId)}/fees` : "/me/fees";
   return (await apiClient.get<FeeOverview>(path, { params: { page, size } })).data;

@@ -321,6 +321,16 @@ class FeeTests {
         create(parent.person, "2.20", "EUR", "2026-12-05");
         String fee = create(childPerson, "8.55", "CZK", "2026-12-05");
         String foreign = create(foreignPerson, "42", "CZK", "2026-12-05");
+        var search = Map.of("page", 0, "size", 1);
+        var coached = coach.post("/me/coached/fees/search", search, 200);
+        assertThat(coached.path("assessments").path("totalElements").asInt()).isOne();
+        assertThat(coached.path("totals").get(0).path("balance").asText()).isEqualTo("8.55");
+        assertThat(parent.post("/me/coached/fees/search", search, 200).path("totals").size()).isZero();
+        parent.post("/fees/search", search, 403);
+        assertThat(parent.post("/me/fees/search", search, 200).path("assessments").path("totalElements").asText()).isEqualTo("2");
+        parent.post("/me/children/" + otherChild + "/fees/search", search, 404);
+        assertThat(parent.post("/me/children/" + childPlayer + "/fees/search", search, 200)
+                .path("assessments").path("items").get(0).path("amount").asText()).isEqualTo("8.55");
         UUID payment = UUID.randomUUID();
         admin.post(fee + "/payments", payment(payment, "1.15", "0"), 201);
         var overview = parent.get("/me/fees?size=1", 200);
@@ -359,6 +369,12 @@ class FeeTests {
         admin.post(partlyPaid + "/payments", payment(UUID.randomUUID(), "1.15", "0"), 201);
         admin.post(cancelled + "/cancel", Map.of("assessmentVersion", "0"), 200);
 
+        var filtered = admin.post("/fees/search", Map.of(
+                "page", 0, "size", 1, "query", "clen", "sort", "balance",
+                "filters", Map.of("status", "PARTIALLY_PAID")), 200);
+        assertThat(filtered.path("assessments").path("totalElements").asText()).isEqualTo("1");
+        assertThat(filtered.path("assessments").path("items").get(0).path("balance").asText()).isEqualTo("8.95");
+        assertThat(filtered.path("totals").size()).isEqualTo(2);
         var first = admin.get("/fees?size=1", 200);
         var second = admin.get("/fees?page=1&size=1", 200);
         var third = admin.get("/fees?page=2&size=1", 200);

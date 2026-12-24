@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import { useAuth } from "@/context/AuthContext";
@@ -7,6 +8,7 @@ import { ErrorNotice } from "./SaveNotice";
 import { ClubIcon } from "./ClubIcon";
 
 export function LogoutButton() {
+  const router = useRouter();
   const { logout, refreshUser } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -16,6 +18,7 @@ export function LogoutButton() {
     setError(null);
     try {
       await logout();
+      router.replace("/login");
     } catch (failure) {
       setError(failure);
     } finally {

@@ -2,7 +2,7 @@
 
 Zdroj: uživatelem dodané `zadani_sportovni_klub_v2.odt` („Zadání semestrální práce: Informační systém pro správu sportovního klubu“) a doplňující pokyny pro tento ročníkový projekt. ODT byl při návrhu přečten z jeho `content.xml`, nikoli odhadnut z názvu. Doplnění uživatele zpřesňuje databázi, bezpečnost a etapové předání; nezužuje finální funkční rozsah ODT.
 
-**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V20 realizuje 40 tabulek včetně historie účasti a přečtení zpráv. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
+**Aktuální rozsah je E0 + P1–P8.** Flyway V1–V24 realizuje 40 tabulek včetně historie účasti a přečtení zpráv. Kompletní akceptace a předání patří do P9. Provedené kontroly uvádí [ověření](verification.md).
 
 ## P4 — soutěžní konfigurace
 
@@ -22,7 +22,7 @@ Profil hráče používá tabulky MUI X pro historii členství a výsledky stat
 
 Přehled zobrazuje posledních pět oznámení z vlastní schránky (R08, R10). Oznámení lze hromadně označit jako přečtená. Zprávy si evidují přečtení zvlášť pro každého účastníka (R11). Navigace zobrazuje oba počty samostatně a nabízí odhlášení. Nápověda vybírá kapitoly podle uživatele a jeho vazeb (R02, T14). Provozovatel může měnit texty za běhu. Odpověď 401 z chráněného zdroje, odhlášení i změna účtu v další záložce obnovují hranici přihlášeného obsahu (T09, T10).
 
-Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské příspěvky se průběžně obnovují při práci v aplikaci (R03, R07, R10). Přehled obnovuje seznam tréninků i odpovědi hráčů u vybraného tréninku (R03, R04). Detail akce po zápisu aktualizuje účastníka i souhrn docházky. Při společném tréninku více týmů se trenérovi průběžně obnovuje docházka svěřených hráčů. Při souběžné změně zobrazuje uložený stav vedle rozepsaných údajů (R06). Data dál poskytuje stávající REST API v rozsahu oprávnění přihlášeného účtu.
+Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské příspěvky se průběžně obnovují při práci v aplikaci (R03, R07, R10). Přehled obnovuje seznam tréninků i počet hráčů u vybraného tréninku (R03, R04). Detail akce po zápisu aktualizuje účastníka i souhrn docházky. Při společném tréninku více týmů se trenérovi průběžně obnovuje docházka svěřených hráčů. Při souběžné změně zobrazuje uložený stav vedle rozepsaných údajů (R06). Data dál poskytuje stávající REST API v rozsahu oprávnění přihlášeného účtu.
 
 ## Funkční požadavky ODT
 
@@ -31,7 +31,7 @@ Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské p�
 | R01 | Správa hráčů, trenérů, týmů a základních údajů | Profily oddělené od účtů, sport, týmy, sezónní intervalová členství; CRUD UI/API a negativní týmové testy | E1 | P1–P3 implementují osoby, offline hráče, sezóny, týmy, trenéry, členství a ověřené účty |
 | R02 | Administrátor, trenér, hráč a rodič/zákonný zástupce s odpovídajícími oprávněními | Systémové USER/ADMIN + odvozené trenér/hráč/rodič kontexty; typ STANDARD/CHILD; dítě pod ověřeným rodičem bez přístupu k financím; solo trenér se správou vlastního týmu; [negativní scénáře](authorization.md) | E1–E6 | P1–P4 aktuální účet, sessions a role, týmové/rodičovské hranice a ADMIN konfigurace soutěží; další doménová práva v P5–P9 |
 | R03 | Tréninky, zápasy a další klubové akce | Obecný Event TRAINING/MATCH/OTHER; kalendář, místo/čas, změna/zrušení, stejně pro oba sporty | E2 | P5 kalendář se třemi typy, publikace, úprava, zrušení a dokončení. |
-| R04 | Potvrzování účasti a omluvy hráčem/rodičem | Samostatná Availability s autorem; vlastní hráč nebo schválené dítě; uzávěrka a validace | E2 | P5 vlastní dostupnost a dostupnost dítěte s poznámkou do uzávěrky. |
+| R04 | Potvrzování účasti a omluvy hráčem/rodičem | Samostatná Availability s autorem; vlastní hráč nebo schválené dítě; uzávěrka a validace | E2 | P5 vlastní dostupnost a dostupnost dítěte s poznámkou do uzávěrky tréninku, zápasu nebo klubové akce. Skutečná docházka je oddělená od odpovědí. |
 | R05 | Trenér z dostupnosti připraví nominaci | Samostatná Nomination; publikace, náhradníci, audit, notifikace; dostupnost nenominuje automaticky | E2 | P5 návrh, zveřejněná nominace a změna s oznámením. |
 | R06 | Evidence skutečné docházky | Samostatná Attendance pro obecnou událost; skutečnost až po začátku, oddělená od dostupnosti/nominace | E2 | P5 samostatná docházka a u zápasu nastoupení. |
 | R07 | Členské příspěvky, splatnosti a stav úhrady; skutečné platby zadává admin | Předpis na osobu, částečné úhrady, evidovaná storna; odvozené nesplaceno/částečně/zaplaceno; příklad 1000→400→600→storno v [roadmapě](roadmap.md) | E4 | P7 správa předpisů a úhrad, vlastní a rodičovské čtení, stavy a součty podle měny |
@@ -42,7 +42,7 @@ Otevřený kalendář, seznam a přehled oznámení a vlastní i rodičovské p�
 | R12 | Správa soutěží a sezón | Sportovní Competition, CompetitionSeason, účastníci a archivace sezóny | E1+E3 | P2 sezóny a archivace; P4 soutěže, ročníky, přihlášky a jejich správní UI |
 | R13 | Zápasy, soupeři, výsledky a individuální statistiky po zápasu | Match, externí Team, neměnné revize skóre/částí/účastníků, admin typed definice a hodnoty skutečných účastníků | E3 | P2 externí soupeři, P4 formáty a pravidla, P5 termín a strany zápasu. P6 potvrzuje, opravuje a anuluje výsledky a ukládá individuální hodnoty podle konfigurace sportu. |
 | R14 | Tabulky a pořadí ze zaznamenaných výsledků | Jen aktivní potvrzené výsledky; admin bodování/tie breakers, minitabulka, přepočet a verze cache | E3 | P4 soutěžní konfigurace. P6 počítá tabulku z oficiálních výsledků včetně minitabulky a auditované shody. Přepočet probíhá při čtení. |
-| R15 | Týmové a individuální statistiky | Týmové součty z výsledků, individuální definice/typed hodnoty, agregace SUM/AVG/COUNT atd. podle typu; filtry tým/hráč/sezóna | E3 | P6 zobrazuje týmové a individuální souhrny a umožňuje zvolit sezónu na profilu hráče. |
+| R15 | Týmové a individuální statistiky | Týmové součty z výsledků, individuální definice/typed hodnoty, agregace SUM/AVG/COUNT atd. podle typu; filtry tým/hráč/sezóna | E3 | P6 zobrazuje týmové a individuální souhrny a umožňuje zvolit sezónu na profilu hráče. Na soupisce jsou u spoluhráčů dostupné počty startů a výsledky za společný sezónní tým po soutěžích. |
 | R16 | Historie sezón, výsledků a statistik | Archivované sezóny, členství a revize; změna profilu/statistiky nepřepisuje význam minulých hodnot; upgrade/restore test | E1–E6 | P2 historie členství a sezón, P4 ochrana konfigurace, P6 neměnné revize výsledků, snímků i statistik. Provozní obnova zálohy patří do P9. |
 
 ## Technické a výstupní požadavky ODT
@@ -88,3 +88,9 @@ ODT hodnotí úplnost funkcí, kvalitu kódu a dobrou praxi, přívětivé UI, s
 Závěrečná akceptace E6 musí projít všechny čtyři klubové kontexty, omezené dětské přihlášení pod rodičem i režim jediného trenéra a celé dvě sportovní konfigurace od správy členů po archivovanou sezónu, včetně finance+notifikací+samostatné komunikace. Všechny neprovedené kontroly, známé chyby a nedokončené funkce jsou viditelné ve výsledku předání; není dovoleno je schovat pod „další rozšíření“, když jsou součástí ODT.
 
 Relativní doporučený harmonogram ODT (2 týdny návrh, 5 implementace, 2 testování/nasazení) je zachovaný v [roadmapě](roadmap.md). Konkrétní počáteční datum a kapacita týmu zatím nejsou sjednané.
+
+### Doplnění P7–P9 pro provoz (T08, T10, U12)
+
+Příspěvky podporují serverové filtrování při zachování rozsahu správce, člena a rodiče. Zprávy používají hranice historie podle členství a viditelnosti zprávy. Distribuce obsahuje obnovitelné vydání a kontrolu dvojice obrazů pro společný origin. Beze změny tabulek a oprávnění. Stav ověření uvádí [protokol](verification.md). O přijetí klubem rozhodne [pilot](demo.md#pilot).
+
+R02, R08, R10, R11, T14 – soupiska zobrazuje období ve společném sezónním týmu, schránka umožňuje odvolat mazání, správce publikuje veřejné sdělení při přihlášení. Text zpráv je v databázi šifrován serverem. Kontaktní telefon používá mezinárodní zápis.

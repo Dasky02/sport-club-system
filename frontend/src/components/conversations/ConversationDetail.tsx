@@ -30,19 +30,31 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
   const [error, setError] = useState<unknown>(null);
   const pending = useRef<{ id: string; body: string } | null>(null);
   const newer = useRef(true);
+  const [readingHistory, setReadingHistory] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
-  const pages = useRef(1);
+  const history = useRef<{ items: ConversationMessage[]; hasOlder: boolean } | null>(null);
+  const acknowledged = useRef(new Set<string>());
   const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
+  const jump = useRef(false);
   const sending = useRef(false);
   const load = useCallback(async () => {
-    const first = await getMessages(id, 0);
-    const loadedPages = Math.min(pages.current, first.totalPages);
-    const messages = new Map<string, ConversationMessage>(first.items.map((item) => [item.id, item]));
-    for (let page = 1; page < loadedPages; page++) {
-      for (const item of (await getMessages(id, page)).items) messages.set(item.id, item);
+    const previous = history.current;
+    if (!previous?.items.length) {
+      const first = await getMessages(id);
+      return { items: first.items.reverse(), hasOlder: first.totalPages > 1 };
     }
-    return { items: [...messages.values()].reverse(), hasOlder: first.totalPages > loadedPages, loadedPages };
+    if (anchor.current) {
+      const older = await getMessages(id, { before: previous.items[0].id });
+      return { items: [...older.items.reverse(), ...previous.items], hasOlder: older.totalPages > 1 };
+    }
+    const items = [...previous.items];
+    for (;;) {
+      const next = await getMessages(id, { after: items[items.length - 1].id });
+      items.push(...next.items);
+      if (next.totalPages <= 1 || !next.items.length) break;
+    }
+    return { items, hasOlder: previous.hasOlder };
   }, [id]);
   const { resource, reload } = useResource(load, user?.id, true);
   const refreshing = resource.state === "ready" && !!resource.refreshing;
@@ -54,31 +66,49 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     if (!readOnly && !refreshing && newer.current && !sending.current) reload();
   });
 
-  // Acknowledge only the messages rendered in this tab, never a newer unseen arrival.
+  // Mark only incoming messages that actually intersect the visible timeline.
   useEffect(() => {
-    if (resource.state !== "ready" || refreshing || resource.refreshError) return;
-    const ids = resource.data.items.filter((item) => item.unread && item.authorId !== user?.id).map((item) => item.id);
-    if (!ids.length) return;
+    const root = scroller.current;
+    if (!root || resource.state !== "ready" || refreshing || resource.refreshError) return;
+    const unread = new Set(resource.data.items
+      .filter((item) => item.unread && item.authorId !== user?.id && !acknowledged.current.has(item.id))
+      .map((item) => item.id));
+    if (!unread.size) return;
+    const visible = new Set<string>();
     let active = true;
     async function acknowledge() {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", acknowledge);
-      try {
-        for (let i = 0; active && i < ids.length; i += 100) {
-          await readMessages(id, ids.slice(i, i + 100));
-        }
-        if (active) {
+      if (document.hidden || !active) return;
+      const ids = [...visible].filter((key) => !acknowledged.current.has(key));
+      for (let i = 0; active && i < ids.length; i += 100) {
+        const batch = ids.slice(i, i + 100);
+        batch.forEach((key) => acknowledged.current.add(key));
+        try {
+          await readMessages(id, batch);
           refreshBadge("messages");
-          reloadList();
+          if (active) reloadList();
+        } catch (failure) {
+          batch.forEach((key) => acknowledged.current.delete(key));
+          if (active) setError(failure);
+          return;
         }
-      } catch (failure) {
-        if (active) setError(failure);
       }
     }
-    if (document.hidden) document.addEventListener("visibilitychange", acknowledge);
-    else void acknowledge();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const key = entry.target.getAttribute("data-message");
+        if (!key) continue;
+        if (entry.isIntersecting) visible.add(key);
+        else visible.delete(key);
+      }
+      void acknowledge();
+    }, { root });
+    root.querySelectorAll<HTMLElement>("[data-message]").forEach((node) => {
+      if (unread.has(node.dataset.message ?? "")) observer.observe(node);
+    });
+    document.addEventListener("visibilitychange", acknowledge);
     return () => {
       active = false;
+      observer.disconnect();
       document.removeEventListener("visibilitychange", acknowledge);
     };
   }, [id, resource, refreshing, reloadList, user?.id]);
@@ -89,13 +119,19 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     if (refreshing) return;
     const previous = anchor.current;
     anchor.current = null;
-    if (resource.state !== "ready" || !region) return;
-    pages.current = Math.max(1, resource.data.loadedPages);
+    if (resource.state !== "ready" || !region) {
+      history.current = null;
+      return;
+    }
+    history.current = resource.data;
     if (resource.refreshError) return;
     if (previous && region.contains(previous.element)) {
       region.scrollTop += previous.element.getBoundingClientRect().top - previous.top;
     } else if (newer.current) {
-      region.scrollTop = region.scrollHeight;
+      if (jump.current) {
+        jump.current = false;
+        region.scrollTo({ top: region.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      } else region.scrollTop = region.scrollHeight;
     }
   }, [resource, refreshing]);
 
@@ -105,7 +141,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     // Keep the text in place even when a day heading or the older button disappears.
     const element = region.querySelector<HTMLElement>("ol li p[data-message]");
     if (element) anchor.current = { element, top: element.getBoundingClientRect().top };
-    pages.current += 1;
+    newer.current = false;
     reload();
   }
 
@@ -145,6 +181,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     <section className={styles.timeline} aria-label="Historie zpráv" tabIndex={0} ref={scroller} onScroll={(event) => {
       const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
       newer.current = scrollHeight - scrollTop - clientHeight < 70;
+      setReadingHistory(!newer.current);
     }}>
       <ResourceView resource={resource} reload={reload}>{({ items, hasOlder }) => <>
         {hasOlder && <button className={`button button-secondary button-small ${styles.older}`} type="button" disabled={refreshing}
@@ -160,7 +197,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
               {!own && <span className={styles.messageAvatar}>{newGroup && <ChatAvatar name={message.authorName} />}</span>}
               <div className={styles.messageContent}>
                 {newGroup && <strong className={styles.author}>{own ? "Vy" : message.authorName}</strong>}
-                <p data-message className={styles.message}>{message.body}</p>
+                <p data-message={message.id} className={styles.message}>{message.body}</p>
                 <time dateTime={message.sentAt} title={displayDateTime(message.sentAt)}>{displayTime(message.sentAt)}</time>
               </div>
             </div>
@@ -168,7 +205,12 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
         })}</ol> : <EmptyState>V této konverzaci zatím nejsou zprávy.</EmptyState>}
       </>}</ResourceView>
     </section>
-    {readOnly ? <p className={styles.readOnly}>Konverzace sezóny je pouze ke čtení.</p> : !failed &&
+    {readingHistory && <button className={styles.jump} type="button" onClick={() => {
+      newer.current = true;
+      jump.current = true;
+      reload();
+    }}>K nejnovějším zprávám ↓</button>}
+    {readOnly ? <p className={styles.readOnly}>Sezóna skončila nebo je archivovaná. Zprávy můžete jen číst. <Link href="/help/zpravy">Proč?</Link></p> : !failed &&
       <form className={styles.composer} aria-busy={busy} onSubmit={(event) => void submit(event)}>
       <FormError error={error} />
       <label className="visually-hidden" htmlFor={bodyInput}>Nová zpráva</label>
@@ -227,6 +269,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
 
   return <section className={styles.people} aria-label="Účastníci konverzace" aria-busy={busy}>
     <FormError error={error} />
+    <p className="subtle">Psaní se automaticky uzavře s koncem nebo archivací sezóny. <Link href="/help/zpravy">Přístup a soukromí zpráv</Link></p>
     <ul className={styles.participants}>{participants.map((participant) => <li key={participant.userId}>
       <span className={styles.person}><ChatAvatar name={participant.displayName} />{participant.displayName}{participant.userId === user?.id && " (vy)"}</span>
       {canManageParticipants && participant.userId !== user?.id && (
@@ -244,6 +287,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
       <p>{confirmation.userId === user?.id
         ? "Po opuštění ztratíte přístup ke konverzaci i její historii."
         : `${confirmation.displayName} po odebrání ztratí přístup ke konverzaci i její historii.`}</p>
+      <p>Dříve odeslané zprávy zůstanou ostatním. Při novém přidání budou vidět jen zprávy od návratu.</p>
       <div className="actions">
         <button type="button" className="button" disabled={busy} onClick={() => void remove(confirmation.userId)}>
           {confirmation.userId === user?.id ? "Potvrdit odchod" : "Potvrdit odebrání"}
@@ -281,7 +325,7 @@ export function ConversationDetail({ id }: { id: string }) {
       <button type="button" className={styles.iconButton} aria-label="Účastníci konverzace" title="Účastníci konverzace"
         aria-haspopup="dialog" onClick={() => setPeopleOpen(true)}><ClubIcon name="team" /></button>
     </header>
-    <MessageHistory id={id} readOnly={detail.conversation.readOnly} refreshDetail={result.reload} refresh={refresh} />
+    <MessageHistory key={user?.id + ":" + id} id={id} readOnly={detail.conversation.readOnly} refreshDetail={result.reload} refresh={refresh} />
     <RecordDrawer title="Účastníci konverzace" open={peopleOpen} onClose={() => setPeopleOpen(false)}>
       {peopleOpen && <Participants detail={detail} changed={result.reload} />}
     </RecordDrawer>

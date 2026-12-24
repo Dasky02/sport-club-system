@@ -8,7 +8,7 @@ section: Účet a orientace
 
 ## Najít nejbližší akci a nové oznámení
 
-V [Přehledu](/dashboard) otevřete **Nejbližší akce** a vyberte termín. Dole najdete poslední oznámení. Zelená tečka označuje nepřečtenou položku. Volba **Všechna** otevře [schránku oznámení](/notifications). Trenér zde také může sledovat odpovědi na plánovaný trénink.
+V [Přehledu](/dashboard) otevřete **Nejbližší akce** a vyberte termín. Dole najdete poslední oznámení. Zelená tečka označuje nepřečtenou položku. Volba **Všechna** otevře [schránku oznámení](/notifications). Trenér zde také může zkontrolovat počet hráčů na plánovaném tréninku.
 
 ## Zobrazit nebo opravit vlastní údaje
 

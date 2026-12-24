@@ -77,7 +77,7 @@ public class EventRepository {
                                     r.getString("location"),
                                     time(r, "availability_deadline")),
                             r.getString("version"),
-                            time(r, "nomination_published_at"),
+                            "MATCH".equals(r.getString("type")) ? time(r, "nomination_published_at") : null,
                             r.getBoolean("can_manage"));
     private static final RowMapper<Team> TEAM =
             (r, i) ->
@@ -574,17 +574,49 @@ public class EventRepository {
                 == 1;
     }
 
+    // A player's team sheet is separate from editable records and family permissions.
+    public List<LineupEntry> publishedLineup(User user, LocalDate today, UUID event) {
+        return jdbc.query(
+                """
+                SELECT concat(p.first_name,' ',p.last_name) AS name,
+                       CASE WHEN e.type='MATCH' THEN ep.published_nomination END AS published_nomination,
+                       ep.availability
+                FROM event_participants ep
+                JOIN player_profiles other ON other.id=ep.player_id
+                JOIN persons p ON p.id=other.person_id
+                JOIN events e ON e.id=ep.event_id
+                WHERE ep.event_id=:event AND e.status IN ('PUBLISHED','COMPLETED')
+                AND ep.withdrawn_at IS NULL AND EXISTS (
+                    SELECT 1 FROM event_participants own
+                    JOIN player_profiles pp ON pp.id=own.player_id
+                    JOIN player_team_memberships m ON m.player_id=own.player_id AND m.team_season_id=own.team_season_id
+                    WHERE own.event_id=ep.event_id AND own.team_season_id=ep.team_season_id
+                    AND own.withdrawn_at IS NULL AND pp.person_id=:person
+                    AND m.valid_from<=:today AND (m.valid_to IS NULL OR m.valid_to>:today)
+                ) ORDER BY name,ep.player_id
+                """,
+                scope(user, today).addValue("event", event),
+                (r, i) -> new LineupEntry(r.getString("name"), value(r, "published_nomination", Nomination.class), value(r, "availability", Availability.class)));
+    }
+
     public List<Participant> participants(User user, LocalDate today, UUID event, UUID player) {
         var p = scope(user, today).addValue("event", event).addValue("player", player);
         return jdbc.query(
                 """
-                SELECT visible.* FROM (
-                  SELECT ep.*,concat(p.first_name,' ',p.last_name) AS name,%s AS can_answer,
+                SELECT visible.*, own_player AS can_answer FROM (
+                  SELECT ep.player_id, ep.team_season_id, ep.version, ep.withdrawn_at,
+                    ep.attendance, ep.attendance_comment, ep.played,
+                    ep.availability,
+                    ep.availability_comment,
+                    CASE WHEN ev.type='MATCH' THEN ep.nomination END AS nomination,
+                    CASE WHEN ev.type='MATCH' THEN ep.published_nomination END AS published_nomination,
+                    concat(p.first_name,' ',p.last_name) AS name, %s AS own_player,
                     (:admin OR (%s)) AS can_manage
                   FROM event_participants ep JOIN player_profiles pp ON pp.id=ep.player_id JOIN persons p ON p.id=pp.person_id
                   JOIN event_teams et ON et.event_id=ep.event_id AND et.team_season_id=ep.team_season_id
+                  JOIN events ev ON ev.id=ep.event_id
                   WHERE ep.event_id=:event AND (CAST(:player AS uuid) IS NULL OR ep.player_id=:player)
-                ) visible WHERE can_answer OR can_manage ORDER BY name,player_id
+                ) visible WHERE own_player OR can_manage ORDER BY name,player_id
                 """
                         .formatted(OWNS_PLAYER, COACH),
                 p,

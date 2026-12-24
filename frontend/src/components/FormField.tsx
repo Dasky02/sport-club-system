@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes } from "react";
+import { phoneHelp } from "./phone";
 import { HelpTip } from "./HelpTip";
 
 export function FormField({ name, label, hint, help, error, ...input }: {
@@ -9,6 +10,10 @@ export function FormField({ name, label, hint, help, error, ...input }: {
   error?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "id">) {
   const id = useId();
+  if (input.type === "tel") {
+    help ??= phoneHelp;
+    input.placeholder ??= "+420 777 12 25 36";
+  }
   const describedBy = [input["aria-describedby"], hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return <div className="field">
     <div className="field-label">

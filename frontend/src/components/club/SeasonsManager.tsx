@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpTip } from "../HelpTip";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { allPages, archiveSeason, createSeason, getSeasonArchiveBlockers, getSeasons, updateSeason, type SeasonRequest, type SeasonResponse } from "@/api/teams";
@@ -15,6 +16,12 @@ import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable, GridValidationError, type GridValues } from "./DataTable";
 
 const loadSeasons = () => allPages(getSeasons);
+function lastPlayingDay(endsOn: string) {
+  const end = new Date(endsOn + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() - 1);
+  return end.toLocaleDateString("cs-CZ", { timeZone: "UTC" });
+}
+
 const seasonStatus = (archived: boolean) => archived ? "Archivovaná" : "Otevřená";
 
 function ArchiveConfirmation({ seasonId, onSaved, onCancel }: { seasonId: string; onSaved: () => void; onCancel: () => void }) {
@@ -59,8 +66,8 @@ function ArchiveConfirmation({ seasonId, onSaved, onCancel }: { seasonId: string
 function ArchiveAction({ season, saved, disabled }: { season: SeasonResponse; saved: () => void; disabled: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button className="button button-secondary button-small" disabled={disabled} onClick={() => setOpen(true)}>
-      Archivovat sezónu
+    <button className="grid-edit-button archive-season" aria-label="Archivovat sezónu" disabled={disabled} onClick={() => setOpen(true)}>
+      Archivovat
     </button>
     <RecordDrawer title="Archivace sezóny" open={open} onClose={() => setOpen(false)}>
       {open && <ArchiveConfirmation seasonId={season.id} onSaved={() => { setOpen(false); saved(); }} onCancel={() => setOpen(false)} />}
@@ -97,22 +104,32 @@ function SeasonsContent() {
     reload();
   }
 
-  return <section className="club-page">
-    <AdminPageHeader title="Sezóny" />
+  return <section className="club-page seasons-page">
+    <AdminPageHeader title="Sezóny" action={<Link className="text-button" href="/help/sporty-a-sezony">Jak připravit sezónu</Link>} />
+    <p className="club-guidance">Sezónu založte jednou pro celé období. <HelpTip label="Potřebuji pro každou soutěž vlastní sezónu?">Fotbalová liga i basketbalový pohár mohou sdílet stejná data. Každá soutěž dostane vlastní ročník, pravidla a přihlášky.</HelpTip> Po založení <Link href="/admin/teams#zaradit-tym">zařaďte týmy do sezóny</Link>. <HelpTip label="Kdy sezónu archivovat?">Až po uzavření všech akcí. Archivace se vztahuje na všechny sporty v sezóně a nelze ji vrátit. Přihlášky v jednom ročníku zamkne už první potvrzený výsledek.</HelpTip></p>
+    <details className="season-recipe">
+      <summary>Jak připravit sezónu od července do června?</summary>
+      <ol>
+        <li>Zvolte Nová sezóna, název 2026/2027, začátek 1. 7. 2026 a konec 1. 7. 2027. Poslední hrací den je 30. června.</li>
+        <li>V <Link href="/admin/teams">Týmech</Link> přidejte vlastní tým i soupeře do stejné sezóny. Pokračující tým můžete převést z minulého roku.</li>
+        <li>Vyberte <Link href="/admin/match-formats">formát zápasu</Link>. V <Link href="/admin/competitions">Soutěžích</Link> u příslušné ligy zvolte Nový ročník a přihlaste týmy.</li>
+      </ol>
+    </details>
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
-      title="Evidované sezóny" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
+      title="Evidované sezóny" compactQuery="(max-width: 860px), (min-width: 901px) and (max-width: 1170px)" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
       create={{ id: "nova-sezona", label: "Nová sezóna" }}
       columns={[
         { id: "name", label: "Název sezóny", value: (season) => season.name,
-          edit: { label: "Název sezóny", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
+          edit: { label: "Název sezóny", help: "Zvolte období, například 2026/2027. Jednu sezónu mohou sdílet různé sporty. Název ligy vyplníte až při zakládání soutěže.", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
         { id: "startsOn", label: "Začátek", value: (season) => season.startsOn, minWidth: 130,
-          edit: { label: "Začátek sezóny", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
-        { id: "endsOn", label: "Konec (vyloučen)", value: (season) => season.endsOn, minWidth: 150,
+          edit: { label: "Začátek sezóny", help: "První den, kdy lze pořádat akce. Jakmile sezónu použijete, termíny už nezměníte.", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
+        { id: "endsOn", label: "Poslední hrací den", value: (season) => lastPlayingDay(season.endsOn), sortValue: (season) => season.endsOn, minWidth: 155,
           edit: { label: "Konec sezóny", type: "date", initial: (season) => season?.endsOn ?? "", when: (season) => !season?.archived,
-            hint: "Den konce už do sezóny nepatří. Použité hranice sezóny jsou uzamčené." } },
+            hint: "Pro poslední hrací den 30. 6. zadejte 1. 7. Do přehledu se vypíše 30. 6.", help: "Hrajete do 30. června včetně? Zadejte 1. července. Tím může rovnou začít další sezóna." } },
         { id: "status", label: "Stav", value: (season) => seasonStatus(season.archived), minWidth: 110,
           cell: (season) => <span className={season.archived ? "pill pill-inactive" : "pill"}>{seasonStatus(season.archived)}</span> },
       ]}
+      actionWidth={131}
       actions={(season, busy) => !season.archived && <ArchiveAction season={season} disabled={busy}
         saved={() => { notify("Sezóna byla archivována."); reload(); }} />}
       edit={{ save, addLabel: "Vytvořit sezónu" }}

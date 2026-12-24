@@ -90,6 +90,10 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
     .toHaveAccessibleDescription("Až 40 znaků. Kód se uloží velkými písmeny a je trvalý.");
   await draft.getByLabel("Název sportu").fill("Neuložený sport");
   await draft.getByLabel("Název sportu").press("Escape");
+  await page.getByRole("button", { name: "Pokračovat v úpravách" }).click();
+  await expect(draft.getByLabel("Název sportu")).toHaveValue("Neuložený sport");
+  await draft.getByLabel("Název sportu").press("Escape");
+  await page.getByRole("button", { name: "Zahodit změny" }).click();
   await expect(draft).toHaveCount(0);
   await expect(page.getByRole("rowheader", { name: "Neuložený sport" })).toHaveCount(0);
 

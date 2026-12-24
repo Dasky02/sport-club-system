@@ -14,7 +14,7 @@ import { PersonProfile } from "../PersonProfile";
 import { Dashboard } from "../Dashboard";
 import { SiteHeader } from "../SiteHeader";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin/accounts" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/admin/accounts" }));
 let mock: MockAdapter; let identity: UserResponse; let context: AccountContext;
 const empty = { items: [], page: 0, size: 20, totalElements: "0", totalPages: 0 };
 const pageOf = <T,>(items: T[]) => ({ ...empty, items, totalElements: String(items.length), totalPages: items.length ? 1 : 0 });
@@ -39,7 +39,7 @@ async function openAccount(actor: ReturnType<typeof userEvent.setup>, username: 
 describe("P3 formuláře a omezení", () => {
   it("běžný uživatel nevyvolá admin seznamy osob ani účtů", async () => {
     identity = completeUser; context = userContext; view(<AccountsManager />);
-    await screen.findByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." });
+    await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." });
     expect(mock.history.get.map(request => request.url)).not.toContain("/admin/users"); expect(mock.history.get.map(request => request.url)).not.toContain("/persons");
   });
   it("admin založí dětský účet na vybrané osobě bez role/enabled a vymaže heslo i při konfliktu", async () => {
@@ -134,7 +134,7 @@ describe("P3 formuláře a omezení", () => {
     mock.onGet("/me/children/foreign").reply(404, { timestamp: "2026-10-27T10:00:00Z", code: "NOT_FOUND", message: "foreign-child-name" }); mock.onGet("/players/foreign/memberships").reply(404); view(<ChildProfile playerId="foreign" />); expect(await screen.findByRole("alert")).toHaveTextContent("nebyl nalezen"); expect(screen.queryByText("foreign-child-name")).not.toBeInTheDocument(); expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
   it("CHILD neotevře rodičovskou stránku a vůbec nevyvolá children endpoint", async () => {
-    identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" }; view(<MyChildren />); await screen.findByRole("heading", { name: "Tato stránka je dostupná pouze běžnému účtu." }); expect(mock.history.get.map(request => request.url)).not.toContain("/me/children");
+    identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" }; view(<MyChildren />); await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." }); expect(mock.history.get.map(request => request.url)).not.toContain("/me/children");
   });
   it("zakázanou starou session s 401 nepovažuje za platné dětské přihlášení", async () => {
     mock.onGet("/auth/me").reply(401); view(<Dashboard />); await screen.findByRole("heading", { name: "Pro přístup se přihlaste." }); expect(screen.queryByText("child")).not.toBeInTheDocument(); expect(mock.history.get.map(request => request.url)).not.toContain("/me/context");

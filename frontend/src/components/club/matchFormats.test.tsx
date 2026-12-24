@@ -32,7 +32,7 @@ const view = () => render(<AuthProvider><SaveNoticeProvider><MatchFormatsManager
 describe("P4 formáty zápasu", () => {
   it.each(["STANDARD", "CHILD"] as const)("účet %s bez ADMIN nenačte správní data", async (accountType) => {
     identity = { ...completeUser, accountType }; context = { ...userContext, accountType };
-    view(); await screen.findByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." });
+    view(); await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." });
     expect(mock.history.get.map((r) => r.url)).not.toContain("/match-formats");
     expect(mock.history.get.map((r) => r.url)).not.toContain("/sports");
   });

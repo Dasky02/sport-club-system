@@ -52,9 +52,10 @@ public class ConversationController {
     public Page<Candidate> teamCandidates(
             @AuthenticationPrincipal User user,
             @PathVariable UUID teamSeasonId,
+            @RequestParam(required = false) UUID playerId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return conversations.teamCandidates(user.getId(), teamSeasonId, page, size);
+        return conversations.teamCandidates(user.getId(), teamSeasonId, playerId, page, size);
     }
 
     @PostMapping
@@ -98,8 +99,10 @@ public class ConversationController {
             @AuthenticationPrincipal User user,
             @PathVariable UUID id,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return conversations.messages(user.getId(), id, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) UUID before,
+            @RequestParam(required = false) UUID after) {
+        return conversations.messages(user.getId(), id, page, size, before, after);
     }
 
     @PostMapping("/{id}/messages")

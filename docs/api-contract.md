@@ -38,7 +38,7 @@ Username má 3–50 znaků, nové heslo alespoň 6 Unicode znaků a nejvýše 72
 | `POST /sports` | ADMIN `{code,name}` → 201 SportResponse; active=true |
 | `PATCH /sports/{id}` | ADMIN `{name?,active?}` → 200 SportResponse; alespoň jedna změna, kód se nemění |
 
-PersonResponse je `{id,firstName,lastName,birthDate,email,phone}`; poslední tři pole jsou explicitně nullable. Jméno a příjmení jsou povinné, každé nejvýše 100 znaků; birthDate není v budoucnosti, email je volitelný platný text nejvýše 254 znaků a telefon nejvýše 40. Self-service nemá následnou editaci; P2 přidává ADMIN PUT /persons/{id}. P3 ADMIN ověřeně propojí dosud neúplný účet s existující osobou, nikdy nepřepojí použitou identitu. Opakovaný POST po propojení vrací 409 PROFILE_ALREADY_LINKED.
+PersonResponse je `{id,firstName,lastName,birthDate,email,phone}`; poslední tři pole jsou explicitně nullable. Jméno a příjmení jsou povinné, každé nejvýše 100 znaků; birthDate není v budoucnosti, email je volitelný platný text nejvýše 254 znaků a telefon nejvýše 40 znaků včetně mezer, po odstranění mezer + a 7–15 číslic, pro +420 právě 9 národních číslic. Self-service nemá následnou editaci; P2 přidává ADMIN PUT /persons/{id}. P3 ADMIN ověřeně propojí dosud neúplný účet s existující osobou, nikdy nepřepojí použitou identitu. Opakovaný POST po propojení vrací 409 PROFILE_ALREADY_LINKED.
 
 AccountContext neobsahuje budoucí finanční ani událostní oprávnění. P3 vrací ADMIN osm správních schopností; teamContexts vzniká pouze ze skutečných aktuálních vazeb. Příklad ADMIN bez členství nebo vlastních dětí:
 
@@ -132,6 +132,8 @@ STANDARD children obsahuje jen vlastní neodvolané vazby `{playerId,displayName
 | ADMIN POST `/team-seasons`; PATCH `/team-seasons/{id}` | POST `{teamId,seasonId,displayName}` → 201, PATCH `{displayName}` → 200. Jedinečná dvojice, otevřená sezóna a aktivní sport; identity neměnné. |
 | ADMIN GET `/team-seasons/{id}/rollover-options?on=YYYY-MM-DD` | Náhled klubové soupisky `{sourceOn,players,coaches}` k vybranému dni. Bez `on` se použije poslední den zdrojové sezóny. Nabízí hráče a právě způsobilé trenérské účty se členstvím v tento den. Povolí i archivovaný zdroj. |
 | ADMIN POST `/team-seasons/{id}/rollover` | `{seasonId,sourceOn,displayName,playerIds,coachUserIds}` → 201 s novým TeamSeasonResponse. Cílová otevřená sezóna začíná nejdřív v den konce zdrojové sezóny. Seznamy vyžadují různé způsobilé identifikátory z náhledu a mohou být prázdné. V jedné transakci vytvoří sezónní tým a vybraná členství od začátku cílové sezóny do jejího konce. Opakování do stejné sezóny vrací 409. |
+| GET `/team-seasons/{id}/players/{player}/profile` | Stejný rozsah jako performance. Pole periods obsahuje dvojice validFrom a validTo za tento sezónní tým do dneška od nejnovějšího období. Pole values vrací agregované statistiky hráče s alespoň jedním záznamem výhradně za tento tým. |
+| GET `/team-seasons/{id}/players/{player}/performance` | Aktuální člen soupisky, vyžaduje čtení daného týmu. Vrací pole `{competitionSeasonId,competitionName,wins,draws,losses}` pro starty za tento tým podle aktivních potvrzených výsledků. Přátelská utkání mají obě soutěžní pole null. Bez startů vrací prázdné pole, mimo rozsah 404. |
 | GET `/team-seasons/{id}/players?on=YYYY-MM-DD` | Minimální roster `{playerId,firstName,lastName,membershipId,validFrom,validTo}`. Žádné personId, kontakty či datum narození ani pro ADMIN. on výchozí dnešek Europe/Prague, jiné datum jen ADMIN. |
 | ADMIN GET/POST `/persons`; GET/PUT `/persons/{id}` | P1 PersonRequest/Response. PUT nahrazuje všechna osobní pole; datum narození nelze vymazat u osoby s hráčem. Identity se nepřepojují. |
 | ADMIN GET/POST `/players` | Response seznamu/vytvoření `{id,personId,firstName,lastName,birthDate}`. POST právě jedna varianta `{personId}` nebo `{person:{firstName,lastName,birthDate,email?,phone?}}`; druhá atomicky založí osobu i hráče. DOB povinné, nebudoucí; jedna osoba nejvýše jeden profil. Žádný povinný účet nebo rodič. |
@@ -206,6 +208,8 @@ U zápasu backend odvodí `teamSeasonIds` z klubových stran. U soutěžního z�
 
 Kalendář vrací ADMIN všechny akce, trenérovi akce aktuálně svěřených týmů a hráči nebo STANDARD rodiči zveřejněné akce s vlastní nebo schválenou účastí. Editaci akce a publikaci nominace provádí ADMIN nebo trenér všech jejích klubových týmů. Trenér vidí a zapisuje docházku v rámci svého svěřeného týmu. Dostupnost do uzávěrky zapisuje hráč nebo oprávněný rodič. Výjimka po uzávěrce a oprava docházky dokončené akce vyžadují ADMIN, důvod a audit.
 
+Detail akce obsahuje vedle vlastních záznamů `participants` také `lineup` pro aktuálního hráče jeho družstva. Každá položka má pouze `name` a `nomination`. Pole je prázdné před zveřejněním, po vyřazení hráče nebo mimo jeho tým. Hodnota null u spoluhráče značí chybějící rozhodnutí, explicitní NOT_SELECTED znamená nenominování.
+
 Data dostupnosti, návrhu nominace, zveřejněné nominace a docházky jsou samostatná. Hráč a rodič až do dalšího zveřejnění vidí poslední zveřejněnou hodnotu. Nezapsaná hodnota je null. Nastoupení vyžaduje u hodnoty true přítomnost nebo pozdní příchod. Účast se při publikaci založí podle soupisky platné v den akce. Všechny dny a hranice sezóny používají Europe/Prague.
 
 Při běžném výsledku se zveřejněnou nominací je docházka povinná pro aktivní hráče `SELECTED`. Náhradník a ostatní hráči se zapisují podle skutečnosti. Jakmile trenér zapíše `PRESENT` nebo `LATE`, musí vyplnit i `played`. Bez zveřejněné nominace zůstává povinná docházka všech aktivních účastníků. K publikovanému zápasu lze do potvrzení výsledku doplnit chybějícího hráče s členstvím platným v den akce a jeho skutečnou účast zapsat standardním způsobem.
@@ -225,7 +229,7 @@ P4 poskytuje `/admin/match-formats` nad Flyway V5. Navazující soutěžní konf
 
 Configuration obsahuje scoreMode (SUM_SCORE/WON_PARTS), allowDraw, periodsRequired, periodLabel, nullable regulationPeriodCount a winsRequired, allowOvertime, allowShootout, shootoutWinnerBonus, friendlyForfeitLoserScore, friendlyForfeitWinnerScore. Ostatní pole jsou povinná. Čísla mají rozsah PostgreSQL integer; počty jsou kladné, skóre/bonus nezáporné, vítěz kontumace má vyšší skóre. Bez nájezdů je bonus 0. SUM_SCORE nepřijímá winsRequired. WON_PARTS vyžaduje povinné části a winsRequired, bez remízy/prodloužení/nájezdů/pevného počtu částí.
 
-LockedAt nastaví až budoucí výsledkový průchod; klient jej nemění. Použitý formát dovolí jen přejmenování se stejnou konfigurací, jinak 409 CONFIGURATION_LOCKED. UI uchová rozepsané hodnoty a nabízí výslovné zahození a nové načtení. Správní navigace používá existující MANAGE_CLUB; backend samostatně vyžaduje aktuálního dokončeného enabled STANDARD ADMIN. USER, trenér bez ADMIN, rodič, CHILD a PENDING přístup nemají. Mutace berou klubový zámek před fresh auth a auditují ve stejné transakci. Delete endpoint ani výpočet výsledků zatím není.
+LockedAt nastaví první potvrzení výsledku; klient jej nemění. Použitý formát dovolí jen přejmenování se stejnou konfigurací, jinak 409 CONFIGURATION_LOCKED. UI uchová rozepsané hodnoty a nabízí výslovné zahození a nové načtení. Správní navigace používá existující MANAGE_CLUB; backend samostatně vyžaduje aktuálního dokončeného enabled STANDARD ADMIN. USER, trenér bez ADMIN, rodič, CHILD a PENDING přístup nemají. Mutace berou klubový zámek před fresh auth a auditují ve stejné transakci. Delete endpoint ani výpočet výsledků zatím není.
 
 ## P4 — soutěže, ročníky a přihlášky
 
@@ -334,13 +338,15 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 | `GET /conversations/unread-count` | `{count}` je počet viditelných nepřečtených zpráv od ostatních účastníků. Seznam i detail mají na konverzaci `unreadCount` a zpráva má `unread`. |
 | `POST /conversations/{id}/read` | `{messageIds}` obsahuje 1–100 UUID. Uloží přečtení zobrazených cizích zpráv aktuálního účtu, i v archivu. Ignoruje vlastní zprávy a ID mimo viditelnou historii. Opakovaně 204, bez přístupu ke konverzaci 404. |
 | `GET /conversations/teams`, `GET /conversations/teams/{teamSeasonId}/candidates` | Stránkované týmy probíhajících nearchivovaných sezón a kandidáti ověření pro vybraný tým. |
-| `POST /conversations` | `{teamSeasonId,title,participantIds}`. Název má 1–160 znaků. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
+| `POST /conversations` | `{teamSeasonId,title,participantIds,rosterTitle?}`. Název má 1–160 znaků. Volba rosterTitle při založení ze soupisky zobrazí v seznamu a detailu jméno druhého aktivního účastníka. Po rozšíření na skupinu se zobrazí obecný skupinový název. Seznam obsahuje alespoň jedno další oprávněné a jedinečné ID. Zakladatele přidá server. Vrací detail s 201. |
 | `GET /conversations/{id}` | `{conversation,participants,canManageParticipants}`. Detail obsahuje aktivní účastníky a `conversation.readOnly`. |
 | `GET /conversations/{id}/candidates` | Stránkovaná nabídka pro zakladatele v otevřené sezóně. Zahrnuje bývalé účastníky s aktuálním týmovým kontextem. |
 | `POST /conversations/{id}/participants` | Zakladatel přijímá `{userId}`. Vrací detail s 201. Stávající aktivní účast vrací 409. Opětovné přidání začne nové období účasti, ze kterého účastník vidí zprávy až od nového připojení. |
 | `DELETE /conversations/{id}/participants/{userId}` | Zakladatel odebere účastníka v otevřené sezóně. Účastník může ukončit vlastní účast i v archivu. Vrací 204. |
 | `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
 | `POST /conversations/{id}/messages` | `{id?,body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Nová zpráva vrací 201. Stejné UUID, konverzace, autor a text po ořezu mezer vrátí již uloženou viditelnou zprávu s 200. Jiné použití stejného UUID vrátí 409 `MESSAGE_ID_CONFLICT`. Bez UUID ho vytvoří server. |
+
+Volitelný parametr `playerId` v GET `/conversations/teams/{teamSeasonId}/candidates` omezí položky i počet na způsobilé účty aktuálního hráče daného týmu.
 
 Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti jiným aktivním účastníkem vrací 403. Zápis do skončené či archivované sezóny vrací 409 `CONVERSATION_READ_ONLY`. Historie je od připojení včetně tohoto okamžiku. Oznámení mají vlastní schránku a stav přečtení.
 
@@ -351,3 +357,22 @@ Akceptace každé etapy ověří skutečné DTO/OpenAPI, CSRF, scoped seznamy/po
 ## Nápověda
 
 Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuálního trenérského přiřazení. Příznak slouží výběru návodu, oprávnění kontrolují jednotlivé služby. Veřejný Next.js endpoint `GET /help/content` je mimo Spring API a vrací kapitoly bez ukládání do mezipaměti. Volitelné pole `section` určuje skupinu v rozcestníku. Formát popisuje [nasazení](deployment.md#nápověda-za-běhu).
+
+## Stránkování příspěvků a zpráv
+
+- `POST /fees/search` vyžaduje správce, `POST /me/fees/search` vlastní standardní účet a `POST /me/children/{playerId}/fees/search` platnou vazbu rodiče. Stejné hranice jako GET včetně zákazu CHILD. Čtení používá CSRF a tělo JSON, aby se hledané jméno neukládalo do URL.
+- Příklad těla `{"page":0,"size":20,"query":"trenink","filters":{"status":"UNPAID"},"sort":"dueOn","descending":false,"overdue":true}`. Sloupce `title`, `person`, `dueOn`, `amount`, `paid`, `balance`, `status` lze kombinovat. Stav je přesná hodnota enumu. Počet a položky používají stejné podmínky, součty po měnách zůstávají za celý povolený rozsah. Při shodě rozhoduje ID.
+- `GET /conversations/{id}/messages` přijímá volitelně `before` nebo `after` s UUID viditelné zprávy stejného vlákna. Bez samotné hraniční zprávy, před ní od nejnovější, za ní od nejstarší. Nekombinovat s nenulovým číslem stránky. Po opětovném připojení platí nový začátek členství.
+- Neočekávaná chyba obsloužená centrálním handlerem vrací v hlavičce `X-Operation-Id` náhodné ID pro dohledání v logu.
+
+## Týmové přehledy a schránka (R02)
+
+`POST /me/coached/fees/search` používá filtr předpisů a vrací přehled pouze za aktivní hráčské i trenérské vazby ve stejné aktuální sezóně. Bez vazby je prázdný, CHILD nemá přístup. Detail a zápis plateb se nemění.
+
+`POST /notifications/{id}/delete` a `POST /notifications/delete-all` odstraní jen dostupná doručení přihlášeného příjemce (204). Ostatní schránky zůstanou beze změny. Pro delete-all lze zadat parametr through (ISO čas s offsetem), který zachová novější doručení.
+
+Hráč a oprávněný rodič mohou před uzávěrkou odpovědět na trénink, zápas i klubovou akci. Odpověď nemění skutečnou docházku. Nominace mimo zápas vrací 409. Vlastní aktivní hráč vidí v `lineup` svého týmu jméno, dostupnost a zveřejněnou nominaci bez poznámek. Trénink počítá se všemi účastníky. Bez změny schématu.
+
+## Oznámení při přihlášení
+
+Veřejný GET /info/login-notice a ADMIN POST /admin/login-notice s CSRF vracejí objekt s polem text. POST přijímá stejný objekt, nejvýše 500 znaků. Prázdný text oznámení stáhne.

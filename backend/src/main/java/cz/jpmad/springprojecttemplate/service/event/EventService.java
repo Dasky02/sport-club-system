@@ -11,7 +11,6 @@ import cz.jpmad.springprojecttemplate.repository.MatchResultRepository;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,12 +18,12 @@ import java.time.*;
 import java.util.*;
 
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+import static cz.jpmad.springprojecttemplate.service.event.EventRules.*;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class EventService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final Clock clock;
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
@@ -55,40 +54,6 @@ public class EventService {
         return new Access(accounts.requireComplete(id), clock.instant().atOffset(ZoneOffset.UTC));
     }
 
-    private static LocalDate date(OffsetDateTime time) {
-        return time.atZoneSameInstant(CLUB_ZONE).toLocalDate();
-    }
-
-    private static ApiException conflict(String message) {
-        return new ApiException(HttpStatus.CONFLICT, "STATE_CONFLICT", message);
-    }
-
-    private static void version(String received, String actual) {
-        if (!received.equals(actual)) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "OPTIMISTIC_LOCK_CONFLICT",
-                    "Záznam byl mezitím změněn. Obnovte údaje.");
-        }
-    }
-
-    private static void allowed(boolean condition) {
-        if (!condition) {
-            throw new AccessDeniedException("Access denied");
-        }
-    }
-
-    private static String clean(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
-    }
-
-    private static String reason(String value) {
-        if (clean(value) == null) {
-            throw ApiException.invalidField("reason", "Uveďte důvod opravy.");
-        }
-        return value.strip();
-    }
-
     private Season season(UUID id) {
         return data.season(id).orElseThrow(NoSuchElementException::new);
     }
@@ -108,7 +73,8 @@ public class EventService {
                 event(a, id),
                 data.eventTeams(id),
                 data.match(id).orElse(null),
-                data.participants(a.user(), a.day(), id, null));
+                data.participants(a.user(), a.day(), id, null),
+                data.publishedLineup(a.user(), a.day(), id));
     }
 
     private Event manage(Access a, UUID id, String expected) {
@@ -123,38 +89,6 @@ public class EventService {
         return data.participants(a.user(), a.day(), eventId, player).stream()
                 .findFirst()
                 .orElseThrow(NoSuchElementException::new);
-    }
-
-    private Schedule schedule(Season season, Schedule value) {
-        if (season.archived()) {
-            throw conflict("Sezóna je archivovaná.");
-        }
-        OffsetDateTime start = value.startsAt().withOffsetSameInstant(ZoneOffset.UTC);
-        OffsetDateTime end = value.endsAt().withOffsetSameInstant(ZoneOffset.UTC);
-        OffsetDateTime deadline =
-                value.availabilityDeadline() == null
-                        ? null
-                        : value.availabilityDeadline().withOffsetSameInstant(ZoneOffset.UTC);
-        if (!end.isAfter(start)) {
-            throw ApiException.invalidField("schedule.endsAt", "Konec musí následovat po začátku.");
-        }
-        if (start.isBefore(season.startsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())
-                || end.isAfter(season.endsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())) {
-            throw ApiException.invalidField(
-                    "schedule.startsAt", "Celý termín musí být uvnitř vybrané sezóny.");
-        }
-        if (deadline != null && deadline.isAfter(start)) {
-            throw ApiException.invalidField(
-                    "schedule.availabilityDeadline",
-                    "Uzávěrka může být nejpozději při začátku akce.");
-        }
-        return new Schedule(
-                value.title().strip(),
-                clean(value.description()),
-                start,
-                end,
-                clean(value.location()),
-                deadline);
     }
 
     private Team team(UUID id, UUID season) {
@@ -533,30 +467,14 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
-        var visible = new HashMap<UUID, Participant>();
-        for (Participant p : data.participants(a.user(), a.day(), id, null)) {
-            visible.put(p.playerId(), p);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
         }
-        var seen = new HashSet<UUID>();
-        boolean changed = false;
-        for (NominationEntry entry : request.entries()) {
-            if (!seen.add(entry.playerId())) {
-                throw ApiException.invalidField(
-                        "entries", "Každý hráč smí být v požadavku jen jednou.");
-            }
-            Participant p =
-                    Optional.ofNullable(visible.get(entry.playerId()))
-                            .orElseThrow(NoSuchElementException::new);
-            version(entry.version(), p.version());
-            if (p.withdrawn()) {
-                throw conflict("Vyřazeného hráče nelze nominovat.");
-            }
-            if (entry.nomination() != p.nomination()) {
-                data.nominate(id, entry.playerId(), user, a.now(), entry.nomination());
-                changed = true;
-            }
+        var changes = nominationChanges(data.participants(a.user(), a.day(), id, null), request);
+        for (NominationEntry entry : changes) {
+            data.nominate(id, entry.playerId(), user, a.now(), entry.nomination());
         }
-        if (changed) {
+        if (!changes.isEmpty()) {
             data.bump(id);
             audit(a, "EVENT_NOMINATION_STAGED", id);
         }
@@ -567,6 +485,9 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
+        }
         List<UUID> changed = data.publishNomination(id, a.now());
         if (!changed.isEmpty()) {
             boolean first = e.nominationPublishedAt() == null;
@@ -591,26 +512,7 @@ public class EventService {
         allowed(p.canManage());
         open(e.seasonId());
         version(request.version(), p.version());
-        if (p.withdrawn()
-                || (e.status() != Status.PUBLISHED && e.status() != Status.COMPLETED)
-                || a.now().isBefore(e.schedule().startsAt())) {
-            throw conflict(
-                    "Docházku lze zapsat až od začátku zveřejněné akce pro aktivní účastníky.");
-        }
-        String correction = null;
-        if (e.status() == Status.COMPLETED) {
-            allowed(a.admin());
-            correction = reason(request.reason());
-        }
-        if (request.played() != null && e.type() != Type.MATCH) {
-            throw ApiException.invalidField("played", "Nastoupení lze nastavit pouze pro zápas.");
-        }
-        if (Boolean.TRUE.equals(request.played())
-                && request.attendance() != Attendance.PRESENT
-                && request.attendance() != Attendance.LATE) {
-            throw ApiException.invalidField(
-                    "played", "Nastoupení vyžaduje přítomnost nebo pozdní příchod.");
-        }
+        String correction = attendanceCorrection(e, p, request, a.now(), a.admin());
         data.attendance(
                 id,
                 player,

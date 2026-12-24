@@ -124,12 +124,14 @@ class EventsTests {
         UUID otherPlayer = player(person("Další hráč"), club);
         grant(parent, childPlayer);
         Browser child = account(childPerson, "USER", "CHILD");
-        String event = create(coach, "TRAINING", List.of(club), null);
+        assertThat(coach.get("/events/options", 200).path("teams").size()).isEqualTo(1);
+        String event = create(coach, "MATCH", List.of(club), Map.of(
+                "homeTeamSeasonId", club, "awayTeamSeasonId", team(football, "Hosté", false),
+                "matchFormatId", format(football)));
         parent.get(event, 404);
         child.get(event, 404);
         outsider.get(event, 404);
         assertThat(parent.get("/events", 200).path("totalElements").asText()).isEqualTo("0");
-        assertThat(coach.get("/events/options", 200).path("teams").size()).isEqualTo(1);
         coach.post(event + "/publish", version("0"), 200);
         coach.post(event + "/publish", version("0"), 409);
         assertThat(coach.get(event, 200).path("participants").size()).isEqualTo(2);
@@ -139,7 +141,7 @@ class EventsTests {
         assertThat(
                         parent.get(
                                         "/events?from=2026-10-27T00:00:00Z&to=2026-10-28T00:00:00Z"
-                                            + "&type=TRAINING&teamSeasonId="
+                                            + "&type=MATCH&teamSeasonId="
                                                 + club,
                                         200)
                                 .path("items")
@@ -177,7 +179,21 @@ class EventsTests {
         coach.put(event + "/nomination", nomination("1", childPlayer, "1", "SELECTED"), 200);
         assertThat(parent.get(event, 200).path("participants").get(0).path("nomination").isNull())
                 .isTrue();
+        var beforePublish = child.get(event, 200).path("lineup");
+        assertThat(beforePublish.size()).isEqualTo(2);
+        for (var entry : beforePublish) {
+            assertThat(entry.path("nomination").isNull()).isTrue();
+            assertThat(entry.has("availabilityComment")).isFalse();
+        }
         coach.post(event + "/nomination/publish", version("2"), 200);
+        var lineup = child.get(event, 200).path("lineup");
+        assertThat(lineup.size()).isEqualTo(2);
+        for (var entry : lineup) {
+            assertThat(entry.size()).isEqualTo(3);
+            assertThat(entry.has("availability")).isTrue();
+            assertThat(entry.has("name") && entry.has("nomination")).isTrue();
+        }
+        assertThat(parent.get(event, 200).path("lineup").size()).isZero();
         assertThat(parent.get(event, 200).path("participants").get(0).path("nomination").asText())
                 .isEqualTo("SELECTED");
         coach.put(event + "/nomination", nomination("3", childPlayer, "3", "RESERVE"), 200);
@@ -217,6 +233,14 @@ class EventsTests {
 
         parent.post("/notifications/read-all", Map.of(), 204);
         assertThat(parent.get("/notifications/" + notice, 200).path("readAt").asText()).isEqualTo(readAt);
+        outsider.post("/notifications/" + notice + "/delete", Map.of(), 404);
+        child.post("/notifications/" + notice + "/delete", Map.of(), 204);
+        child.get("/notifications/" + notice, 404);
+        child.post("/notifications/delete-all?through=2000-01-01T00:00:00Z", Map.of(), 204);
+        assertThat(child.get("/notifications", 200).path("items").size()).isPositive();
+        child.post("/notifications/delete-all", Map.of(), 204);
+        assertThat(child.get("/notifications", 200).path("items").size()).isZero();
+        parent.get("/notifications/" + notice, 200);
         admin.post(
                 "/players/" + childPlayer + "/guardians/" + parent.person + "/revoke",
                 Map.of("reason", REASON),
@@ -449,7 +473,7 @@ class EventsTests {
     }
 
     @Test
-    void availabilityAtTheDefaultDeadlineAndCorrectionsAfterCompletionKeepAttendanceSeparate()
+    void trainingAllowsRepliesButOnlyCoachRecordsAttendanceAndNoOneNominates()
             throws Exception {
         UUID home = team(football, "Tým", true);
         var coach = coach(home);
@@ -463,34 +487,43 @@ class EventsTests {
         coach.post(event + "/publish", version("0"), 200);
         coach.post(event + "/publish", version("1"), 409);
         coach.post(event + "/complete", version("1"), 409);
-        clock.at("2026-10-27T15:00:00Z");
         String participant = event + "/participants/" + player;
-        var atStart = member.put(participant + "/availability",
-                Map.of("version", "0", "availability", "AVAILABLE"), 200);
-        assertThat(atStart.path("availability").asText()).isEqualTo("AVAILABLE");
+        member.put(participant + "/availability", Map.of("version", "0", "availability", "AVAILABLE"), 200);
+        member.put(participant + "/availability", Map.of("version", "1", "availability", "UNAVAILABLE",
+                "availabilityComment", "Omluva"), 200);
+        coach.put(event + "/nomination", nomination("1", player, "2", "SELECTED"), 409);
+        coach.post(event + "/nomination/publish", version("1"), 409);
+        var training = member.get(event, 200);
+        assertThat(training.path("lineup").size()).isOne();
+        var reply = training.path("participants").get(0);
+        assertThat(reply.path("canAnswer").booleanValue()).isTrue();
+        assertThat(reply.path("attendance").isNull()).isTrue();
+        assertThat(reply.path("nomination").isNull()).isTrue();
+        assertThat(training.path("lineup").get(0).path("availability").asText()).isEqualTo("UNAVAILABLE");
+        assertThat(training.path("lineup").get(0).has("availabilityComment")).isFalse();
+        assertThat(training.path("event").path("schedule").path("availabilityDeadline").isNull()).isTrue();
+        clock.at("2026-10-27T15:00:01Z");
+        member.put(participant + "/availability", Map.of("version", "2", "availability", "AVAILABLE"), 409);
+        member.put(participant + "/attendance", Map.of("version", "2", "attendance", "PRESENT"), 403);
         coach.get(event + "/eligible-participants?teamSeasonId=" + home, 409);
         coach.post(event + "/cancel", version("1"), 409);
         assertField(coach.put(participant + "/attendance",
-                Map.of("version", "1", "attendance", "PRESENT", "played", true), 400), "played");
-        coach.put(participant + "/attendance", Map.of("version", "1", "attendance", "PRESENT"), 200);
+                Map.of("version", "2", "attendance", "PRESENT", "played", true), 400), "played");
+        coach.put(participant + "/attendance", Map.of("version", "2", "attendance", "PRESENT"), 200);
 
         clock.at("2026-10-27T16:00:00Z");
         var completed = coach.post(event + "/complete", version("1"), 200);
         assertThat(completed.path("event").path("status").asText()).isEqualTo("COMPLETED");
-        var correction = Map.of("version", "2", "attendance", "LATE");
+        var correction = Map.of("version", "3", "attendance", "LATE");
         coach.put(participant + "/attendance", correction, 403);
         assertField(admin.put(participant + "/attendance", correction, 400), "reason");
         admin.put(participant + "/attendance",
-                Map.of("version", "2", "attendance", "LATE", "reason", REASON), 200);
-        var corrected = admin.put(participant + "/availability", Map.of(
-                "version", "3", "availability", "UNAVAILABLE", "reason", REASON), 200);
-        assertThat(corrected.path("availability").asText()).isEqualTo("UNAVAILABLE");
-        assertThat(corrected.path("attendance").asText()).isEqualTo("LATE");
+                Map.of("version", "3", "attendance", "LATE", "reason", REASON), 200);
         assertThat(jdbc.queryForList(
                         "SELECT action FROM audit_log WHERE entity_key->>'id'=? AND action LIKE '%_CORRECTED'",
                         String.class,
                         event.substring("/events/".length())))
-                .containsExactlyInAnyOrder("EVENT_ATTENDANCE_CORRECTED", "EVENT_AVAILABILITY_CORRECTED");
+                .containsExactlyInAnyOrder("EVENT_ATTENDANCE_CORRECTED");
     }
 
     @Test
@@ -852,6 +885,22 @@ class EventsTests {
     }
 
     @Test
+    void parentCanChangeReplyToClubEvent() throws Exception {
+        UUID team = team(football, "Tým", true);
+        Browser coach = coach(team);
+        Browser parent = account(person("Rodič"), "USER", "STANDARD");
+        UUID player = player(person("Hráč"), team);
+        grant(parent, player);
+        String event = create(coach, "OTHER", List.of(team), null);
+        coach.post(event + "/publish", version("0"), 200);
+        String reply = event + "/participants/" + player + "/availability";
+        parent.put(reply, Map.of("version", "0", "availability", "AVAILABLE"), 200);
+        parent.put(reply, Map.of("version", "1", "availability", "UNAVAILABLE"), 200);
+        assertThat(coach.get(event, 200).path("participants").get(0).path("availability").asText())
+                .isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
     void explicitWithdrawalAllowsMembershipEndAndCancelledEventPreservesParticipation()
             throws Exception {
         UUID team = team(football, "Tým", true);
@@ -1031,7 +1080,9 @@ class EventsTests {
         var coach = coach(home);
         var member = account(person("Sportovec"), "USER", "STANDARD");
         UUID player = player(member.person, home);
-        String event = create(coach, "TRAINING", List.of(home), null);
+        String event = create(coach, "MATCH", List.of(home), Map.of(
+                "homeTeamSeasonId", home, "awayTeamSeasonId", team(football, "Hosté", false),
+                "matchFormatId", format(football)));
         coach.post(event + "/publish", version("0"), 200);
         String participant = event + "/participants/" + player;
         member.put(
@@ -1441,6 +1492,22 @@ class EventsTests {
                                 "0"));
         assertThat(parent.get(playerStats, 200).path("played").asText()).isEqualTo("1");
         child.get("/players/" + absent + "/statistics", 404);
+        String roster = "/team-seasons/" + home + "/players/";
+        String performance = roster + player + "/performance";
+        var starts = child.get(performance, 200);
+        assertThat(starts.size()).isOne();
+        assertThat(starts.get(0).path("wins").asInt()).isOne();
+        assertThat(starts.toString()).doesNotContain("personId", "birthDate", "email", "phone", "note");
+        assertThat(child.get(roster + absent + "/performance", 200).size()).isZero();
+        child.get(roster + UUID.randomUUID() + "/performance", 404);
+        outsider.get(performance, 404);
+        String periods = roster + player + "/profile";
+        var scoped = child.get(periods, 200);
+        assertThat(scoped.path("periods").get(0).has("validFrom")).isTrue();
+        assertThat(scoped.path("values").toString()).contains("Vstřelené góly", "12.500001");
+        assertThat(scoped.toString()).doesNotContain("personId", "birthDate", "email", "phone", "note");
+        outsider.get(periods, 404);
+        child.get(roster + UUID.randomUUID() + "/profile", 404);
         outsider.get(playerStats, 404);
         assertThat(
                         coach.get("/team-seasons/" + home + "/statistics", 200)

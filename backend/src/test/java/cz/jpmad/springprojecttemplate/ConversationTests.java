@@ -129,6 +129,21 @@ class ConversationTests {
     }
 
     @Test
+    void rosterTitleShowsTheOtherMemberInListAndDetail() throws Exception {
+        Browser player = account(person("Hráč"), "USER", "STANDARD");
+        player(player.person, today.minusDays(7), null);
+        var created = coach.post("/conversations", Map.of("teamSeasonId", team, "participantIds",
+                List.of(player.id), "title", "Soukromá konverzace", "rosterTitle", true), 201).path("conversation");
+        assertThat(created.path("title").asText()).isEqualTo("Testovací Hráč");
+        String path = "/conversations/" + created.path("id").asText();
+        assertThat(player.get(path, 200).path("conversation").path("title").asText()).isEqualTo("Testovací Trenér");
+        assertThat(player.get("/conversations", 200).path("items").get(0).path("title").asText())
+                .isEqualTo("Testovací Trenér");
+        String custom = create(coach, List.of(player.id));
+        assertThat(player.get(custom, 200).path("conversation").path("title").asText()).isEqualTo("Týmová domluva");
+    }
+
+    @Test
     void unreadMessagesArePerRecipientAndLimitedToDisplayedIdsAndCurrentParticipation() throws Exception {
         Browser player = account(person("Hráč"), "USER", "STANDARD");
         player(player.person, today.minusDays(7), null);
@@ -137,9 +152,18 @@ class ConversationTests {
         String path = create(coach, List.of(player.id));
         String count = "/conversations/unread-count";
         var first = coach.post(path + "/messages", Map.of("body", "První"), 201).path("id").asText();
+        assertThat(jdbc.queryForObject("SELECT body FROM messages WHERE id=?::uuid", String.class, first))
+                .startsWith("g1:").doesNotContain("První");
         var read = Map.of("messageIds", List.of(first));
         player.post(path + "/messages", Map.of("body", "Vlastní"), 201);
-        coach.post(path + "/messages", Map.of("body", "Další"), 201);
+        var last = coach.post(path + "/messages", Map.of("body", "Další"), 201).path("id").asText();
+        for (String cursor : List.of("after=" + first, "before=" + last)) {
+            var result = player.get(path + "/messages?size=1&" + cursor, 200);
+            assertThat(result.path("items").get(0).path("body").asText()).isEqualTo("Vlastní");
+            assertThat(result.path("totalElements").asText()).isEqualTo("2");
+        }
+        player.get(path + "/messages?before=" + last + "&after=" + first, 400);
+        player.get(path + "/messages?before=" + UUID.randomUUID(), 404);
         assertThat(player.get(count, 200).path("count").asInt()).isEqualTo(2);
         assertThat(player.get(path + "/messages", 200).path("items").get(0).path("unread").asBoolean()).isTrue();
         assertThat(admin.get(count, 200).path("count").asInt()).isZero();
@@ -200,6 +224,10 @@ class ConversationTests {
                                 .path("totalElements")
                                 .asText())
                 .isEqualTo("3");
+        String byPlayer = "/conversations/teams/" + team + "/candidates?playerId=" + childPlayer;
+        assertThat(coach.get(byPlayer, 200).path("items").size()).isEqualTo(1);
+        assertThat(child.get(byPlayer, 200).path("items").size()).isZero();
+        foreign.get(byPlayer, 404);
         foreign.get("/conversations/teams/" + team + "/candidates", 404);
         admin.get("/conversations/teams/" + team + "/candidates", 404);
         coach.post("/conversations", createPayload(List.of()), 400);

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { getEvents, getNotifications, type ClubEvent } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
@@ -10,6 +9,7 @@ import { ResourceView, useResource } from "./club/Resource";
 import { clubDateKey, displayDateTime, displayTime } from "./events/clubTime";
 import { statusLabels, typeLabels } from "./events/labels";
 import { NoticeList } from "./events/NoticeList";
+import { AvailabilityReplies } from "./events/AvailabilityReplies";
 import { TrainingDashboard } from "./events/TrainingDashboard";
 import { useInboxRefresh } from "./useInboxRefresh";
 
@@ -17,12 +17,16 @@ async function loadAgenda() {
   const now = new Date();
   const until = new Date(now.getTime() + 30 * 86_400_000);
   const events: ClubEvent[] = [];
+  const drafts: ClubEvent[] = [];
   for (let page = 0; events.length < 5; page += 1) {
     const result = await getEvents({ from: now.toISOString(), to: until.toISOString(), page, size: 30 });
-    events.push(...result.items.filter(({ status }) => status === "PUBLISHED" || status === "DRAFT"));
+    for (const item of result.items) {
+      if (item.status === "PUBLISHED") events.push(item);
+      if (item.status === "DRAFT" && drafts.length < 3) drafts.push(item);
+    }
     if (page + 1 >= result.totalPages) break;
   }
-  return events.slice(0, 5);
+  return { published: events.slice(0, 5), drafts };
 }
 
 const loadRecentNotices = () => getNotifications(0, 3);
@@ -45,9 +49,10 @@ function NextEvent({ event }: { event?: ClubEvent }) {
         <p className="next-event-meta">V příštích 30 dnech nemáte naplánované žádné akce.</p>
       </>}
     </div>
-    <div className="next-event-photo">
-      <Image src="/club-training.webp" alt="" fill sizes="(max-width: 520px) 90vw, 25vw" />
-    </div>
+    {event && <time className="next-event-date" dateTime={event.schedule.startsAt} aria-hidden="true">
+      <strong>{Number(clubDateKey(event.schedule.startsAt).slice(-2))}</strong>
+      {new Intl.DateTimeFormat("cs-CZ", { month: "short", timeZone: "Europe/Prague" }).format(new Date(event.schedule.startsAt))}
+    </time>}
   </section>;
 }
 
@@ -93,8 +98,18 @@ function DashboardOverview({ userId }: { userId: string }) {
   return (
     <div className="dashboard-grid">
       <div className="dashboard-agenda">
-        <ResourceView {...agenda}>{([next, ...following]) => <>
+        <ResourceView {...agenda}>{({ published: [next, ...following], drafts }) => <>
           <NextEvent event={next} />
+          {next && (context?.ownPlayerId || !!context?.children.length) &&
+            <AvailabilityReplies key={next.id} userId={userId} id={next.id} />}
+          {!next && user?.role === "ADMIN" && <div className="actions">
+            <Link className="button" href="/calendar/new">Naplánovat akci</Link>
+            <Link className="text-button" href="/admin">Správa klubu</Link>
+          </div>}
+          {drafts.length > 0 && <section className="agenda">
+            <h2>Rozpracované akce</h2>
+            <AgendaList events={drafts} />
+          </section>}
           {following.length > 0 && <section className="agenda" aria-labelledby="agenda-title">
             <h2 id="agenda-title">Další akce</h2>
             <AgendaList events={following} />
@@ -104,7 +119,7 @@ function DashboardOverview({ userId }: { userId: string }) {
       <div className="dashboard-activity">
         {(user?.role === "ADMIN" || (user?.accountType === "STANDARD" && context?.teamContexts.some(({ coach }) => coach))) &&
           <TrainingDashboard scope={context} admin={user.role === "ADMIN"}
-            featuredId={agenda.resource.state === "ready" ? agenda.resource.data[0]?.id : undefined} />}
+            featuredId={agenda.resource.state === "ready" ? agenda.resource.data.published[0]?.id : undefined} />}
         <section className="dashboard-notices" aria-labelledby="latest-notices-title">
           <div className="list-heading">
             <h2 id="latest-notices-title">Oznámení</h2>

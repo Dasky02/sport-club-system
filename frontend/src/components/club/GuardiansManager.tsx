@@ -85,6 +85,12 @@ function GuardiansContent({ playerId }: { playerId: string }) {
           };
           return <form className="club-form" aria-label={guardian ? `Odvolání vazby ${guardian.firstName} ${guardian.lastName}` : "Schválit rodičovskou vazbu"}
             onSubmit={submit} aria-busy={pending}>
+            {!guardian && <aside className="club-guidance">
+              <strong>Jak ověřit rodiče nebo zástupce?</strong>
+              Při osobním setkání ověřte totožnost a vztah k dítěti podle klubové evidence.
+              Při pochybnostech si vyžádejte doklad o zastoupení a schválení odložte.
+              Do důvodu stačí uvést způsob ověření. Čísla dokladů ani jejich kopie neukládejte.
+            </aside>}
             {!guardian && <SelectField name="guardianPersonId" label="Ověřený rodič nebo zástupce" defaultValue="" required disabled={pending}
               hint="Před schválením ověřte identitu a oprávnění zástupce. Pro přístup potřebuje povolený běžný účet.">
               <option value="">Vyberte evidovanou osobu</option>

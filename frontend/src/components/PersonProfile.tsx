@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { createMyPerson, getMyPerson, getPersonLinkStatus, requestPersonLink, withdrawPersonLink, type PersonLinkStatus } from "@/api/club";
+import { getClubSetupStatus, createMyPerson, getMyPerson, getPersonLinkStatus, requestPersonLink, withdrawPersonLink, type PersonLinkStatus } from "@/api/club";
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
 import type { PersonResponse } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
+import { normalizePhone, phoneError } from "./phone";
 import { AccessGate } from "./AccessGate";
 import { FormField } from "./FormField";
 import { ResourceError } from "./ResourceError";
@@ -41,6 +42,13 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
     const birthDate = String(form.get("birthDate") ?? "") || null;
+    const phone = normalizePhone(String(form.get("phone") ?? ""));
+    const invalidPhone = phoneError(phone);
+    if (invalidPhone) {
+      setError(new Error("Invalid phone"));
+      setFieldErrors({ phone: invalidPhone });
+      return;
+    }
     if (!firstName || !lastName) {
       setError(new Error("Required fields"));
       setFieldErrors({ ...(!firstName ? { firstName: "Vyplňte jméno." } : {}), ...(!lastName ? { lastName: "Vyplňte příjmení." } : {}) });
@@ -58,7 +66,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
       await createMyPerson({
         firstName, lastName, birthDate,
         email: String(form.get("email") ?? "").trim() || null,
-        phone: String(form.get("phone") ?? "").trim() || null,
+        phone,
       });
       await refreshUser();
     } catch (caught: unknown) {
@@ -72,7 +80,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
   return <section className="club-page">
     <div className="section-heading"><h1>Vaše osobní údaje</h1><p className="lead">Doplňte skutečné údaje, se kterými bude účet propojený. Tento krok nevytváří hráčský profil, členství ani rodičovskou vazbu.</p></div>
     <div className="club-two-columns">
-      {link.requestState !== "REQUESTED" && !link.linked && <form className="detail-card club-form" onSubmit={submit} aria-busy={pending}>
+      {link.requestState !== "REQUESTED" && !link.linked && <form className="detail-card club-form profile-onboarding" onSubmit={submit} aria-busy={pending}>
         <h2>Dokončit profil</h2>
         <div className="form-grid">
           <FormField name="firstName" label="Jméno" autoComplete="given-name" maxLength={100} required disabled={pending} error={fieldErrors.firstName} />
@@ -87,7 +95,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
         <button className="button" type="submit" disabled={pending}>{pending ? "Ukládám…" : "Uložit osobní údaje"}</button>
         {error !== null && <button className="text-button" type="button" onClick={() => void refreshUser()}>Ověřit aktuální profil</button>}
       </form>}
-      <section className="detail-card club-stack">
+      <section className="detail-card club-stack profile-link-request">
         <h2>Propojení s evidovaným členem</h2>
         {link.linked ? <p>Účet je propojený. Přihlaste se znovu, aby se načetl váš profil.</p> : <>
           {link.requestState === "REQUESTED" ? <p role="status">Žádost čeká na ověření správcem klubu.</p> : <>
@@ -109,8 +117,14 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
 
 type PersonState = { state: "loading" } | { state: "ready"; person: PersonResponse } | { state: "error"; error: unknown };
 
+function FirstSetupLink() {
+  const { resource } = useResource(getClubSetupStatus);
+  return resource.state === "ready" && resource.data.available && !resource.data.completed
+    ? <Link className="text-button profile-setup-link" href="/setup">Převzít správu klubu</Link> : null;
+}
+
 function ExistingPerson() {
-  const { user } = useAuth();
+  const { user, context } = useAuth();
   const [resource, setResource] = useState<PersonState>({ state: "loading" });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -132,7 +146,9 @@ function ExistingPerson() {
       <div><dt>E-mail</dt><dd>{resource.person.email ?? "Neuvedeno"}</dd></div>
       <div><dt>Telefon</dt><dd>{resource.person.phone ?? "Neuvedeno"}</dd></div>
     </dl><p className="subtle">Pro opravu osobních údajů kontaktujte správce klubu.</p></article>}
-    {user?.accountType === "STANDARD" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}
+    {user?.role === "USER" && user.accountType === "STANDARD" && context && !context.ownPlayerId &&
+      !context.children.length && !context.teamContexts.length && <FirstSetupLink />}
+    {user?.role === "ADMIN" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}
   </section>;
 }
 

@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, type FormEvent } from "react";
-import { allPages, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
+import { useRouter } from "next/navigation";
+import { getTeamCandidates, createConversation } from "@/api/conversations";
+import { mapErrorToMessage } from "@/api/errorMapper";
+import type { RosterRow } from "@/api/teams";
+import { Fragment, useCallback, useState, type FormEvent } from "react";
+import { allPages, getRosterProfile, getRosterPerformance, getPlayer, getPlayerHistory, getRoster, getTeamSeason, getTeamSeasons } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
 import { ClubIcon } from "../ClubIcon";
@@ -34,8 +38,60 @@ function TeamListContent() {
 
 export function TeamList() { return <AccessGate completeProfile><TeamListContent /></AccessGate>; }
 
+function Teammate({ player, teamId }: { player: RosterRow; teamId: string }) {
+  const router = useRouter();
+  const load = useCallback(() => getTeamCandidates(teamId, 0, player.playerId), [teamId, player.playerId]);
+  const candidates = useResource(load);
+  const profile = useResource(useCallback(() => getRosterProfile(teamId, player.playerId),
+    [teamId, player.playerId]));
+  const performance = useResource(useCallback(() => getRosterPerformance(teamId, player.playerId),
+    [teamId, player.playerId]));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function start(userId: string) {
+    setPending(true);
+    try {
+      const result = await createConversation({ teamSeasonId: teamId, participantIds: [userId],
+        title: "Soukromá konverzace", rosterTitle: true });
+      router.push(`/messages/${result.conversation.id}`);
+    } catch (reason) {
+      setError(mapErrorToMessage(reason));
+      setPending(false);
+    }
+  }
+  return <section className="teammate-profile" aria-label="Sportovní profil spoluhráče">
+    <div className="teammate-contact">
+    <span className="player-profile-initials" aria-hidden="true">{player.firstName[0]}{player.lastName[0]}</span>
+    <strong>{player.firstName} {player.lastName}</strong>
+    <ResourceView {...candidates}>{({ items }) => items.length === 1
+      ? <button type="button" className="teammate-message" disabled={pending} onClick={() => void start(items[0].userId)}>
+          <ClubIcon name="chat" />{pending ? "Otevírám…" : "Zahájit konverzaci"}
+        </button>
+      : <span>S tímto hráčem nelze zahájit konverzaci.</span>}</ResourceView>
+    {error && <p role="alert">{error}</p>}
+    </div>
+    <ResourceView {...profile}>{({ periods, values }) => <div>
+      <strong>Členství v tomto týmu a sezóně</strong>
+      {periods.map(row => <p key={row.validFrom}>{membershipPeriod(row.validFrom, row.validTo)}</p>)}
+      {!!values.length && <><strong>Statistiky hráče</strong>
+        <dl className="roster-statistics">{values.map(row => <div key={row.definitionId}>
+          <dt>{row.name}</dt><dd>{row.value ?? "—"} {row.unit}</dd>
+        </div>)}</dl></>}
+    </div>}</ResourceView>
+    <ResourceView {...performance}>{rows => rows.length ? <>
+      <p className="subtle">Výsledky týmu v zápasech, do kterých hráč nastoupil v této sezóně.</p>
+      <ul className="teammate-results">{rows.map(row => <li key={row.competitionSeasonId ?? "friendly"}>
+        {row.competitionSeasonId ? <Link href={`/competitions/${row.competitionSeasonId}`}>{row.competitionName}</Link> : <strong>Přátelské zápasy</strong>}
+        <dl>{[["Starty", row.wins + row.draws + row.losses], ["Výhry", row.wins], ["Remízy", row.draws], ["Prohry", row.losses]].map(([label, total]) =>
+          <div key={label}><dt>{label}</dt><dd>{total}</dd></div>)}</dl>
+      </li>)}</ul>
+    </> : <p className="subtle">Za tento tým zatím nemá žádný start v zápase s potvrzeným výsledkem.</p>}</ResourceView>
+  </section>;
+}
+
 function RosterContent({ id }: { id: string }) {
   const { user, context } = useAuth(); const admin = user?.role === "ADMIN";
+  const [selected, select] = useState<string>();
   const [page, setPage] = useState(0); const [on, setOn] = useState(clubToday());
   const load = useCallback(async () => { const [team, roster] = await Promise.all([getTeamSeason(id), getRoster(id, page, 20, admin ? on : undefined)]); return { team, roster }; }, [id, page, admin, on]);
   const { resource, reload } = useResource(load, context);
@@ -56,16 +112,23 @@ function RosterContent({ id }: { id: string }) {
             <button className="button button-secondary button-small">Zobrazit</button>
           </form>}
         </header>
-        {roster.items.length ? <ul className="record-list">{roster.items.map((player) => {
-          const canOpen = user?.accountType !== "CHILD" || context?.ownPlayerId === player.playerId;
-          const member = <div>
-            <strong>{player.firstName} {player.lastName}</strong>
-            <span className="cell-meta">{membershipPeriod(player.validFrom, player.validTo)}</span>
-          </div>;
-          return <li key={player.membershipId}>{canOpen ?
-            <Link className="record-row" href={`/players/${player.playerId}`}>{member}<ClubIcon name="chevron" /></Link> :
-            <div className="record-row">{member}</div>}</li>;
-        })}</ul> : <p className="list-empty subtle">{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</p>}
+        {roster.items.length ? <table className="team-sheet">
+          <thead><tr><th>#</th><th>Hráč</th><th>Členství</th></tr></thead>
+          <tbody>{roster.items.map((player, index) => {
+            const canOpen = admin || context?.ownPlayerId === player.playerId ||
+              context?.children.some(child => child.playerId === player.playerId) ||
+              context?.teamContexts.some(team => team.teamSeasonId === id && team.coach);
+            const expanded = selected === player.membershipId;
+            const name = player.firstName + " " + player.lastName;
+            return <Fragment key={player.membershipId}><tr><td>{page * 20 + index + 1}</td>
+              <th scope="row">{canOpen ? <Link href={`/players/${player.playerId}`}>{name}</Link> :
+                <button type="button" className="text-button" aria-expanded={expanded}
+                  onClick={() => select(expanded ? undefined : player.membershipId)}>{name} <ClubIcon name={expanded ? "chevronDown" : "chevron"} /></button>}</th>
+              <td>{membershipPeriod(player.validFrom, player.validTo)}</td></tr>
+              {!canOpen && expanded && <tr><td colSpan={3}><Teammate player={player} teamId={id} /></td></tr>}
+            </Fragment>;
+          })}</tbody>
+        </table> : <p className="list-empty subtle">{team.isClubTeam ? "Ke zvolenému dni není na soupisce žádný hráč." : "Externí soupeř nemá klubovou soupisku."}</p>}
         <Pagination page={page} result={roster} changePage={setPage} />
       </section>
     </>}</ResourceView>

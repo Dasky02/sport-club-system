@@ -48,6 +48,15 @@ public class NotificationService {
         return visibleNotification(user, LocalDate.ofInstant(clock.instant(), CLUB_ZONE), id);
     }
 
+    public void delete(UUID userId, UUID id, OffsetDateTime through) {
+        User user = access.requireCompleteForWrite(userId);
+        LocalDate day = LocalDate.ofInstant(clock.instant(), CLUB_ZONE);
+        if (id != null) {
+            visibleNotification(user, day, id);
+        }
+        inbox.delete(user, day, id, through);
+    }
+
     public void markAllRead(UUID userId) {
         User user = access.requireCompleteForWrite(userId);
         OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);

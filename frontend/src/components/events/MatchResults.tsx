@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmation } from "../ConfirmDialog";
+
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import type { MatchDetails, Participant } from "@/api/events";
@@ -153,6 +155,7 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
   const [saving, setSaving] = useState(false);
   const busy = saving || refreshing;
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirmation();
   const [annulReason, setAnnulReason] = useState("");
   const issues = history.attendanceIssues ?? noIssues;
   const names = new Map(participants.map(({ playerId, name }) => [playerId, name]));
@@ -178,6 +181,7 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
   };
 
   return <>
+    {dialog}
     {active ? <RevisionScore revision={active} match={match} /> : <p>Zápas nemá aktivní potvrzený výsledek.</p>}
     {teamCoach && !history.canEdit && !active && <p className="event-guidance">
       Docházku můžete zapsat za svůj tým. Výsledek potvrzuje správce nebo trenér, který má oprávnění ke všem klubovým týmům zápasu.
@@ -204,9 +208,11 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
         <button type="button" className="button" disabled={busy || issues.length > 0} onClick={() =>
           void run(() => confirmMatchResult(id, draft.id, matchVersion), "Výsledek potvrzen.")}>Potvrdit výsledek</button>
         <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
-          if (window.confirm("Zahodit uložený návrh výsledku?")) {
-            void run(() => discardMatchDraft(id, draft.id, matchVersion), "Návrh zahozen.");
-          }
+          confirm({
+            title: "Zahodit návrh výsledku?", description: "Rozepsané skóre a statistiky návrhu se ztratí.",
+            accept: "Zahodit návrh", cancel: "Ponechat návrh",
+            action: () => void run(() => discardMatchDraft(id, draft.id, matchVersion), "Návrh zahozen."),
+          });
         }}>Zahodit návrh</button>
       </div>}
     </>}
@@ -214,13 +220,15 @@ function ResultPanel({ id, history, match, page, changePage, refresh, onChange, 
       <summary>Anulovat výsledek</summary>
       <form onSubmit={(event) => {
         event.preventDefault();
-        if (window.confirm("Anulovat aktivní výsledek? Původní revize zůstane v historii.")) {
-          void run(async () => {
+        confirm({
+          title: "Anulovat aktivní výsledek?", description: "Výsledek se přestane započítávat do statistik a pořadí. Původní revize zůstane v historii.",
+          accept: "Anulovat výsledek", cancel: "Ponechat výsledek",
+          action: () => void run(async () => {
             const result = await annulMatchResult(id, { matchVersion, supersedesRevisionId: latestFinalRevisionId, correctionReason: annulReason.trim() });
             setAnnulReason("");
             return result;
-          }, "Výsledek anulován.");
-        }
+          }, "Výsledek anulován."),
+        });
       }}>
         <label className="field">Důvod anulování<textarea required maxLength={500} value={annulReason} onChange={(event) => setAnnulReason(event.target.value)} /></label>
         <button type="submit" className="button button-secondary" disabled={busy}>Potvrdit anulování</button>

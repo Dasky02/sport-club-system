@@ -1,13 +1,16 @@
 "use client";
 
+import { ImageDialog } from "@/components/ImageDialog";
+import { ClubIcon } from "@/components/ClubIcon";
+import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getAccountContext, getClubSetupStatus } from "@/api/club";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { useAuth } from "@/context/AuthContext";
 import { groups, type Chapter } from "./chapters";
 
-// Render plain text, emphasis and local links only. No raw HTML or remote URLs.
+// Render text, local links and bundled example screenshots only. No raw HTML or remote URLs.
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(\/[a-z0-9/#-]*\))/gi).map((part, i) => {
     if (i % 2 === 0) return part;
@@ -18,11 +21,67 @@ function inline(text: string) {
   });
 }
 
+function HelpImage({ src, caption, screen = false, children }: {
+  src: string; caption: string; screen?: boolean; children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return <>
+    <figure className={screen ? "help-example help-screen" : "help-example"}>
+      <button className="help-zoom" type="button" aria-label={`Zvětšit ukázku: ${caption}`}
+        onClick={() => dialog.current?.showModal()}>
+        {children}
+        <span><ClubIcon name="search" /> Zvětšit</span>
+      </button>
+      <figcaption>{caption}</figcaption>
+    </figure>
+    <ImageDialog dialog={dialog} title="Ukázka z nápovědy" src={src} alt={caption} />
+  </>;
+}
+
 function MarkdownArticle({ source }: { source: string }) {
-  return source.split(/\n\s*\n/).map((block, index) => {
+  const blocks = source.split(/\n\s*\n/);
+  const headings = new Map<number, { id: string; label: string }>();
+  const used = new Set<string>();
+  blocks.forEach((block, index) => {
+    const label = block.trim().match(/^## (.+)$/)?.[1];
+    if (!label) return;
+    const slug = label.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = "krok-" + (used.has(slug) ? slug + "-" + index : slug);
+    used.add(slug);
+    headings.set(index, { id, label });
+  });
+  useEffect(() => {
+    if (location.hash.startsWith("#krok-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [source]);
+  return <>
+    {headings.size > 1 && <nav aria-label="Na této stránce" className="help-jumps">
+      <strong>Na této stránce</strong>
+      <ol>{[...headings.values()].map(({ id, label }) => <li key={id}><a href={"#" + id}>{label}</a></li>)}</ol>
+    </nav>}
+    {blocks.map((block, index) => {
     const lines = block.trim().split("\n");
     const first = lines[0];
-    if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index}>{inline(first.slice(3))}</h2>;
+    const screen = block.trim().match(/^!\[([^\]\n]+)\]\((\/(?:guides\/[a-z-]+\.png|tour\/[a-z-]+\.webp))\)$/);
+    if (screen) {
+      const [, caption, src] = screen;
+      return <HelpImage src={src} caption={caption} screen key={index}>
+        <Image src={src} alt={caption} unoptimized width={1120} height={720} />
+      </HelpImage>;
+    }
+    const diagram = block.trim().match(/^!\[([^\]]+)\]\(\/preview-(lineup|calendar|season|locks)\.svg\)$/);
+    if (diagram) return <HelpImage src={`/preview-${diagram[2]}.svg`} caption={diagram[1]} key={index}>
+      <Image src={`/preview-${diagram[2]}.svg`} width={440} height={180} unoptimized alt={diagram[1]} />
+    </HelpImage>;
+    const example = block.trim().match(/^!\[([^\]\n]+)\]\(\/preview-(reply|fees|attendance)\.png\)$/);
+    if (example) {
+      const [, caption, kind] = example;
+      return <HelpImage src={`/preview-${kind}.png`} caption={caption} key={index}>
+        <Image src={`/preview-${kind}.png`} width={796} height={kind === "reply" ? 390 : kind === "fees" ? 348 : 482}
+          sizes="(max-width: 600px) 90vw, 398px" alt={caption} />
+      </HelpImage>;
+    }
+    if (lines.length === 1 && first.startsWith("## ")) return <h2 key={index} id={headings.get(index)?.id} tabIndex={-1}>{inline(first.slice(3))}</h2>;
     if (lines.length === 1 && first.startsWith("### ")) return <h3 key={index}>{inline(first.slice(4))}</h3>;
     const marker = /^\d+\.\s+/.test(first) ? /^\d+\.\s+/ : /^-\s+/;
     if (lines.every((line) => marker.test(line))) {
@@ -30,7 +89,9 @@ function MarkdownArticle({ source }: { source: string }) {
       return <List key={index}>{lines.map((line, item) => <li key={item}>{inline(line.replace(marker, ""))}</li>)}</List>;
     }
     return <p key={index}>{inline(lines.join(" "))}</p>;
-  });
+  })}
+    {headings.size > 1 && <a className="back-link" href="#help-topic-title">↑ Zpět na obsah kapitoly</a>}
+  </>;
 }
 
 async function loadChapters(): Promise<Chapter[]> {
@@ -40,14 +101,24 @@ async function loadChapters(): Promise<Chapter[]> {
 }
 
 function HelpContents({ chapters, topic }: { chapters: Chapter[]; topic?: string }) {
+  const [query, setQuery] = useState("");
+  const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const terms = normalize(query).trim().split(/\s+/);
   const bySection = new Map<string, Chapter[]>();
   for (const chapter of chapters) {
+    const index = normalize([chapter.title, chapter.section, chapter.markdown, ...chapter.steps,
+      ...(chapter.faq ?? []).flatMap(({ question, answer }) => [question, answer])].join(" "));
+    if (!terms.every((term) => index.includes(term))) continue;
     const section = chapter.section ?? "Další návody";
     const entries = bySection.get(section);
     if (entries) entries.push(chapter);
     else bySection.set(section, [chapter]);
   }
   return <nav className="help-contents" aria-label="Obsah nápovědy">
+    <label className="field help-search">Hledat v nápovědě
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+    </label>
+    {!bySection.size && <p role="status">Žádný návod neodpovídá hledání.</p>}
     {[...bySection].map(([section, entries]) => <div key={section} className="help-section">
       {topic ? <p>{section}</p> : <h2>{section}</h2>}
       <ul>{entries.map(({ id, title }) => <li key={id}>

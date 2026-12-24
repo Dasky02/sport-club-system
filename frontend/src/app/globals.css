@@ -4,7 +4,7 @@
   --green-dark: #0e3c2a;
   --muted: #52665a;
   --line: #dce5dd;
-  --control: #8ca094;
+  --control: #72877a;
   --paper: #f5f7f4;
   --white: #fff;
   --danger: #9e282e;
@@ -168,7 +168,7 @@ p { overflow-wrap: anywhere; }
 .welcome {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  min-height: min(32rem, 74vh);
+  min-height: clamp(27rem, 58svh, 34rem);
   margin: clamp(1.5rem, 4vw, 3rem) 0 0;
   border-radius: 12px;
   overflow: clip;
@@ -177,7 +177,7 @@ p { overflow-wrap: anywhere; }
 }
 .welcome-copy {
   align-self: center;
-  padding: clamp(1.5rem, 4.5vw, 4.5rem);
+  padding: clamp(1.5rem, 4.5vw, 4.5rem) clamp(1.5rem, 4vw, 4rem) 2rem;
 }
 .welcome h1 {
   max-width: 8ch;
@@ -192,27 +192,56 @@ p { overflow-wrap: anywhere; }
 .welcome .button-secondary { background: transparent; color: #f8fcf7; border-color: #a8b9aa; }
 .welcome .button:hover { background: #fff; border-color: #fff; color: #183521; }
 .welcome a:focus-visible { --focus: #b3f4c3; }
-.welcome-photo { position: relative; min-height: 15rem; background: #244b32; }
+.welcome-photo { position: relative; grid-area: 1 / 2; background: #244b32; }
 .welcome-photo img { object-fit: cover; object-position: 52% 49%; }
-.welcome-features {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(.9rem, 3vw, 2rem);
-  padding: 1.8rem 0 2.5rem;
-  margin: 0;
-  list-style: none;
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tour-link) { scroll-behavior: smooth; }
 }
-.welcome-features li {
-  display: flex;
-  align-items: flex-start;
-  gap: .85rem;
-  min-width: 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
+.tour-link { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1.8rem; color: #e0edc9; font-size: .95rem; font-weight: 600; text-decoration: none; }
+.tour-link:hover { color: white; text-decoration: underline; }
+.tour-link .club-icon { width: 1rem; }
+.tour { margin: clamp(2.5rem, 5vw, 4.5rem) 0 3rem; scroll-margin-top: 6rem; }
+.tour-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.5rem; }
+.tour .tour-heading button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #e6efe6; }
+.tour .tour-heading button:hover { background: #d3e6d5; }
+.tour h2 { font-size: clamp(1.8rem, 3vw, 2.65rem); letter-spacing: -.045em; margin: 0; }
+.tour-controls { display: flex; align-items: center; gap: .45rem; }
+.tour-controls span { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; margin-right: .25rem; }
+.tour-layout { min-width: 0; }
+.tour button { cursor: pointer; font: inherit; background: none; border: 0; color: var(--green-dark); }
+.tour-menu { display: flex; position: relative; overflow-x: auto; gap: .5rem; scrollbar-width: thin; scrollbar-color: #9eb4a3 transparent; padding: .25rem .15rem .8rem; }
+.tour-menu button { flex: none; display: inline-flex; gap: .45rem; align-items: center; padding: .72rem .95rem;
+  font-weight: 620; border-radius: 2rem; background: #eaf0e9; font-size: .91rem; }
+.tour-menu button:hover { background: #dce8df; }
+.tour-menu button[aria-pressed=true] { background: #193b2a; color: white; }
+.tour-menu .club-icon { width: 1.06rem; height: 1.06rem; }
+.tour-screen { margin: 1rem auto 0; width: min(100%, 62rem, 104svh); touch-action: pan-y pinch-zoom; }
+.tour-screen > button { display: grid; isolation: isolate; width: 100%; padding: 0; cursor: zoom-in; background: white; border-radius: .8rem; overflow: hidden;
+  border: 1px solid var(--line); box-shadow: 0 12px 35px #0e302412; }
+.tour-screen img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; }
+.tour-screen img[aria-hidden="false"] { opacity: 1; z-index: 1; }
+.tour-screen figcaption { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-top: 1.1rem; color: var(--muted); line-height: 1.55; }
+.tour-screen figcaption button, .tour-dialog button { display: inline-flex; align-items: center; gap: .4rem; font-weight: 650; padding: 0; }
+.tour-screen figcaption button:hover { text-decoration: underline; }
+.tour-dialog { width: min(96vw, 140vh, 105rem); max-width: 96vw; max-height: 96svh; padding: 0; border: 0; border-radius: .8rem; }
+.tour-dialog::backdrop { background: rgb(6 25 17 / 75%); }
+.tour-dialog header { display: flex; justify-content: space-between; align-items: center; padding: .35rem 1rem; }
+.tour-dialog button { justify-content: center; width: 2.5rem; height: 2.5rem; }
+.tour-dialog div { overflow: auto; max-height: calc(96svh - 3.25rem); }
+.tour-dialog img { display: block; width: 100%; min-width: 60rem; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-screen img { transition: transform .55s ease, opacity 0s .55s; }
+  .tour-screen img[aria-hidden="false"] { transition: transform .55s ease, opacity 0s; }
+  .tour-menu button { transition: background-color .4s ease, color .4s ease; }
+  .tour-screen figcaption span { animation: tour-caption .5s ease-out; }
+  @keyframes tour-caption { from { opacity: 0; } }
 }
-.welcome-features .club-icon { color: var(--green); margin-top: .1rem; }
-.welcome-features h2 { margin: 0 0 .35rem; font-size: 1.12rem; }
-.welcome-features p { margin: 0; color: var(--muted); font-size: .925rem; }
+@media (max-width: 900px) {
+  .tour-heading { flex-wrap: wrap; margin-bottom: .6rem; }
+  .tour-controls { gap: .25rem; }
+  .tour .tour-heading button { width: 2.2rem; height: 2.2rem; }
+  .tour-screen figcaption { flex-wrap: wrap; }
+}
 
 .lead { color: var(--muted); max-width: 65ch; }
 .subtle, .field-hint { color: var(--muted); font-size: .875rem; }
@@ -403,10 +432,10 @@ p { overflow-wrap: anywhere; }
 }
 @media (max-width: 760px) {
   .welcome { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .welcome-copy { padding-block: 2rem; }
+  .welcome-copy { padding-block: 2rem 1.25rem; }
   .welcome h1 { max-width: none; font-size: clamp(2.6rem, 9.5vw, 3.8rem); }
-  .welcome-photo { height: clamp(12rem, 46vw, 19rem); }
-  .welcome-features { grid-template-columns: minmax(0, 1fr); gap: .85rem; padding-top: 1.2rem; }
+  .welcome-photo { grid-area: 2 / 1; height: clamp(14rem, 64vw, 23rem); }
+
 }
 @media (max-width: 430px) {
   .agenda-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
@@ -414,4 +443,31 @@ p { overflow-wrap: anywhere; }
   .agenda-list a .agenda-info { grid-column: 1; }
   .agenda-list a > .club-icon { grid-column: 2; grid-row: 2; }
   .agenda-list a .pill { grid-column: 1; justify-self: start; }
+}
+
+.help-example { margin: 1rem 0 1.5rem; max-width: 28rem; border: 1px solid var(--line); border-radius: .75rem; background: white; overflow: hidden; }
+.help-example img { display: block; width: 100%; height: auto; padding: 1rem; }
+.help-example figcaption { background: #f2f6ef; color: var(--muted); padding: .75rem 1rem; font-size: .9rem; }
+
+.club-gallery { overflow: hidden; isolation: isolate; }
+.club-gallery img { opacity: 0; transition: opacity .85s ease; }
+.club-gallery img[aria-hidden="false"] { opacity: 1; }
+.gallery-controls {
+  position: absolute; bottom: 1rem; left: 1rem; display: flex; align-items: center;
+  border-radius: 2rem; padding: 0 .55rem 0 .25rem; background: rgb(9 30 22 / 78%);
+  backdrop-filter: blur(8px); color: white;
+}
+.gallery-controls button {
+  display: grid; place-items: center; width: 2.25rem; height: 2.65rem; background: transparent;
+  border: none; padding: 0; color: inherit; border-radius: 2rem; cursor: pointer;
+}
+.gallery-controls button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.gallery-controls button[aria-pressed]::before {
+  content: ""; height: 4px; width: 1.7rem; border-radius: 1rem; background: #ffffff66;
+}
+.gallery-controls button[aria-pressed]:hover::before { background: white; }
+.gallery-controls button[aria-pressed="true"]::before, .gallery-controls button:first-child:hover { color: #dafa96; }
+.gallery-controls button[aria-pressed="true"]::before { background: #dafa96; }
+@media (prefers-reduced-motion: reduce) {
+  .club-gallery img { transition: none; }
 }

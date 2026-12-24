@@ -19,3 +19,7 @@ Vyplňte jméno a příjmení. Datum narození, e-mail a telefon můžete doplni
 ## Co funguje při čekání
 
 Do dokončení profilu používejte jen části pro přihlášení, vlastní účet a nápovědu. Kalendář, týmové a členské údaje se zpřístupní podle vašeho hotového profilu a klubových vazeb.
+
+## Jak zadat telefon
+
+Číslo je nepovinné. Začněte znakem + a předvolbou země. U českého čísla následuje po +420 devět číslic. Na rozdělení číslic do skupin nezáleží. Zápisy **+420777122536**, **+420 777 122 536** i **+420 777 12 25 36** se uloží stejně. Portál před uložením odstraní mezery. Vynechte pomlčky a závorky.

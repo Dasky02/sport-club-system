@@ -117,7 +117,7 @@ Table persons {
   last_name varchar(100) [not null]
   birth_date date
   email varchar(254)
-  phone varchar(40)
+  phone varchar(40) [note: 'V24 persons_phone_format, NULL nebo + a 7 až 15 číslic bez mezer, po +420 devět číslic']
   Note: 'Osobní údaje hráčů, trenérů a zástupců. Hráč musí mít datum narození; kontroluje backend. Jména ani rodinné kontakty nejsou jedinečné.'
 }
 
@@ -165,6 +165,7 @@ Table guardian_links {
 Table club {
   id smallint [pk, default: 1]
   name varchar(120) [not null]
+  login_notice varchar(500) [not null, default: '']
   setup_completed_at timestamptz
   setup_completed_by uuid [ref: >? users.id]
   checks {
@@ -663,6 +664,7 @@ Table fee_payments {
 }
 
 Table conversations {
+  roster_title boolean [not null, default: false]
   id uuid [pk]
   title varchar(160) [not null]
   team_season_id uuid [not null, ref: > team_seasons.id]
@@ -708,7 +710,7 @@ Table messages {
   id uuid [pk]
   conversation_id uuid [not null]
   author_id uuid [not null]
-  body varchar(5000) [not null]
+  body text [not null, note: "AES-256-GCM"]
   sent_at timestamptz [not null]
   indexes {
     (conversation_id, sent_at, id)

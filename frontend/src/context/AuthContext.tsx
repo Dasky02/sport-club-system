@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { advanceSessionGeneration, ApiError, authLogin, authLogout, getMe, subscribeToSessionExpiry } from "../api/api";
+import { clearTableViews } from "../components/club/tableView";
+import { clearPendingPayments } from "../components/fees/paymentRecovery";
 import { getAccountContext } from "../api/club";
 import { mapErrorToMessage } from "../api/errorMapper";
 import type { LoginRequest, UserResponse } from "../api/types";
@@ -43,6 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void loadUser(ticket);
     return () => { sequence.current += 1; };
   }, [loadUser]);
+
+  useEffect(() => {
+    if (state.initialized && !state.user && !state.sessionError) {
+      clearPendingPayments();
+      clearTableViews();
+    }
+  }, [state.initialized, state.user, state.sessionError]);
 
   const refreshUser = useCallback(async () => {
     advanceSessionGeneration();
