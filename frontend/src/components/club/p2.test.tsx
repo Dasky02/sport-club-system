@@ -8,13 +8,14 @@ import { AuthProvider } from "@/context/AuthContext";
 import { SaveNoticeProvider } from "../SaveNotice";
 import { adminContext, adminUser, completeUser, pendingUser, person, userContext } from "@/test/fixtures";
 import { SeasonsManager } from "./SeasonsManager";
+import { AdminTableScope, clearTableViews } from "./tableView";
 import { PlayersManager } from "./PlayersManager";
 import { MembershipsManager } from "./MembershipsManager";
 import { TeamList, TeamRoster } from "./TeamViews";
 import { intervalError } from "./Fields";
 import { ResourceView, useResource } from "./Resource";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/admin", useRouter: () => ({ push: vi.fn() }) }));
 let mock: MockAdapter;
 let identity: UserResponse;
 let context: AccountContext;
@@ -45,6 +46,25 @@ describe("P2 přístup a formuláře", () => {
     identity = pendingUser; context = userContext; view(<TeamList />);
     await screen.findByRole("heading", { name: "Nejprve doplňte osobní údaje." });
     expect(mock.history.get.map(r => r.url)).not.toContain("/team-seasons");
+  });
+  it("po návratu obnoví hledání hráčů pouze pro původní účet", async () => {
+    mock.onGet("/players").reply(200, pageOf([{ id: "p", personId: "person", firstName: "Jan", lastName: "Testovací", birthDate: "2012-01-01" }]));
+    mock.onGet("/persons").reply(200, empty);
+    const open = (actor: string) => view(<AdminTableScope.Provider value={actor + ":/admin/players"}>
+      <PlayersManager />
+    </AdminTableScope.Provider>);
+    const first = open("first");
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "testovaci" } });
+    first.unmount();
+    const other = open("second");
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
+    other.unmount();
+    const back = open("first");
+    expect(await screen.findByRole("searchbox")).toHaveValue("testovaci");
+    back.unmount();
+    clearTableViews();
+    open("first");
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
   });
   it("hledá bez diakritiky a řadí i hráče z další stránky API", async () => {
     const firstPage = Array.from({ length: 100 }, (_, index) => ({
@@ -156,8 +176,19 @@ describe("P2 přístup a formuláře", () => {
     await waitFor(() => expect(mock.history.post).toHaveLength(1));
     expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ personId: person.id });
   });
+  it("spoluhráč má týmový detail bez dotazu na soukromý profil", async () => {
+    identity = completeUser;
+    context = { ...userContext, ownPlayerId: "other", teamContexts: [{ teamSeasonId: "team", capabilities: ["READ_TEAM"] }] };
+    mock.onGet("/team-seasons/team").reply(200, team);
+    mock.onGet("/team-seasons/team/players").reply(200, pageOf([{ playerId: "player", membershipId: "membership", firstName: "Jan", lastName: "Testovací", validFrom: season.startsOn, validTo: null }]));
+    mock.onGet("/conversations/teams/team/candidates?playerId=player").reply(200, pageOf([{ userId: "account", displayName: "Jan Testovací" }]));
+    view(<TeamRoster id="team" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Jan Testovací" }));
+    expect(await screen.findByRole("button", { name: "Zahájit konverzaci" })).toBeVisible();
+    expect(mock.history.get.some(r => r.url === "/players/player")).toBe(false);
+  });
   it("trenérova soupiska neposílá historický datum filtr a zobrazuje jen minimální údaje", async () => {
-    identity = completeUser; context = { ...userContext, teamContexts: [{ teamSeasonId: "team", capabilities: ["READ_TEAM"] }] };
+    identity = completeUser; context = { ...userContext, teamContexts: [{ teamSeasonId: "team", coach: true, capabilities: ["READ_TEAM"] }] };
     mock.onGet("/team-seasons/team").reply(200, team);
     mock.onGet("/team-seasons/team/players").reply(200, pageOf([{ playerId: "player", membershipId: "membership", firstName: "Jan", lastName: "Testovací", validFrom: season.startsOn, validTo: null }]));
     view(<TeamRoster id="team" />);

@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpTip } from "../HelpTip";
 import Link from "next/link";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
@@ -62,12 +63,14 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
   return <div className="club-stack">
     <AdminPageHeader title={season.competitionName} subtitle={`${season.seasonName} · ${season.sportName} · ${season.matchFormatName}`}
       action={<Link className="button button-secondary" href={`/competitions/${season.id}`}>Soutěžní pořadí</Link>} />
-    {locked && <p className="season-lock-note">{season.archived
+    <p className="season-lock-note">{!locked
+      ? "Před potvrzením prvního výsledku zkontrolujte pravidla i přihlášené týmy. Potvrzení obojí trvale uzamkne."
+      : season.archived
       ? "Archivovaná sezóna. Pravidla ani seznam týmů už nelze změnit."
-      : "Po potvrzení prvního výsledku se pravidla a složení soutěže uzamknou. Od té chvíle nelze měnit pravidla, přidávat týmy ani je odhlašovat. Další zápasy můžete dál plánovat."}</p>}
+      : "Po potvrzení prvního výsledku se pravidla a složení soutěže uzamknou. Od té chvíle nelze měnit pravidla, přidávat týmy ani je odhlašovat. Další zápasy můžete dál plánovat."} <Link href="/help/souteze">Jak funguje uzamčení?</Link></p>
     <section className="list-panel">
       <header className="panel-heading">
-        <h2>Pravidla ročníku</h2>
+        <h2>Pravidla ročníku <HelpTip label="Proč se pravidla a přihlášky zamykají?">Po potvrzení prvního výsledku se pořadí počítá pro stejnou skupinu týmů podle stejných pravidel. Změna by zpětně ovlivnila tabulku. Oprava výsledku proto ročník neodemkne.</HelpTip></h2>
         {!locked && !editing && <button className="button button-secondary button-small" disabled={pending}
           onClick={() => { setEditing(true); setError(null); }}>Upravit pravidla</button>}
       </header>
@@ -101,7 +104,7 @@ function Detail({ detail, reload }: { detail: CompetitionSeasonDetail; reload: (
             disabled={pending || editing || busy} onClick={() => void entryMutation(entry.teamSeasonId, true)}>Odebrat přihlášku</button>}
           detail={{ render: (_entry, close) => <form className="club-form" aria-label="Přihlásit tým" aria-busy={pending}
             onSubmit={(event) => { event.preventDefault(); void entryMutation(String(new FormData(event.currentTarget).get("teamSeasonId")), false); }}>
-            <SelectField name="teamSeasonId" label="Tým do soutěže" required defaultValue="" disabled={pending || editing} error={errors.teamSeasonId}>
+            <SelectField name="teamSeasonId" label="Tým do soutěže" help="Přihláška umožní týmu hrát v tomto ročníku. Chybí soupeř? V Týmech ho nejprve zařaďte do stejné sezóny a ověřte sport." required defaultValue="" disabled={pending || editing} error={errors.teamSeasonId}>
               <option value="" disabled>Vyberte sezónní tým</option>
               {teams.map((team) => <option key={team.id} value={team.id}>{team.displayName}{team.isClubTeam ? "" : " · externí soupeř"}</option>)}
             </SelectField>

@@ -1,5 +1,17 @@
 # Ověření projektu
 
+## 24. 12. 2026 — Návrat do tabulek a vysvětlivky v administraci
+
+Na pracovních změnách nad `3c0f488` prošel frontendový lint, typecheck a sestavení v Dockeru. Vitest dokončil 157 ze 158 testů úspěšně. Nový test duplicitního ročníku při načítání a následně v celkovém limitu 5 s vypršel. Po sjednocení limitů s ostatními testy formuláře prošlo všech 10 testů v competitions.test.tsx včetně zachování rozepsané kontumace. Celá sada potom znovu neběžela.
+
+Chromium na lokálním demu před úpravou při dojezdu na konec soutěží zaznamenalo animované mezibarvy pod kurzorem. Po úpravě měly při 1120, 1366 a 1600 px obě tabulky po 80 snímků pouze dvě stálé barvy, beze změny počtu řádků a výšky. Ověřeno obnovení hledání, řazení, sloupcového filtru, velikosti stránky 50 a druhé stránky hráčů, oddělení Osob, obnovení filtru sportu, vysvětlivky sezóny a ročníku, šest přihlášení a kontakt spoluhráče při 390 a 1366 px. V historii s testovacími zprávami se tlačítko při plynulém návratu skrylo právě jednou. Celá E2E sada neběžela.
+
+## 24. 12. 2026 — Soutěže, týmová komunikace a účast
+
+Pracovní změny nad `3c0f488`. Prošly EventsTests a ConversationTests (39 testů s PostgreSQL), Vitest (156 testů ve 22 souborech), typecheck, lint, sestavení v Dockeru a kontrola konfigurace Compose. Lokální Maven používal JDK 21 s cílem Java 17. Schéma se neměnilo.
+
+Na izolované kopii dema prošlo v Chromiu přihlášení správce, dvou trenérů, dospělého hráče, rodiče a dítěte. Ověřen návrat přihlášeného hráče z úvodní adresy na přehled, profil bez odkazu na nastavení, vlastní příspěvky bez filtrů, nabídka konverzace na soupisce a oba diagramy v nápovědě správce. Při posouvání seznamu soutěží v šířkách 1120, 1366 a 1600 px po 80 snímků zůstaly výšky a počty řádků obou tabulek stejné, bez přidávání a odebrání prvků uvnitř tabulek. Celá sada E2E ani celý backend neběžely.
+
 ## 23. 12. 2026 — Dialogy, příspěvky a tisk týmu
 
 Prošly EventsTests a FeeTests (39 testů s PostgreSQL), celý Vitest (152 testů), typecheck, lint a sestavení v Dockeru. Po rozlišení nadpisů a řádků tiskového výstupu v testech a opakování po časovém limitu nápovědy prošlo všech 22 frontendových souborů. Playwright prošel na desktopu pro fees, integrated-workflows a calendar, na mobilu pro fees.

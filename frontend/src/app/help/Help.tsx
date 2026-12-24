@@ -33,7 +33,7 @@ function MarkdownArticle({ source }: { source: string }) {
         <figcaption>{caption}</figcaption>
       </figure>;
     }
-    const diagram = block.trim().match(/^!\[([^\]]+)\]\(\/preview-(lineup|calendar)\.svg\)$/);
+    const diagram = block.trim().match(/^!\[([^\]]+)\]\(\/preview-(lineup|calendar|season|locks)\.svg\)$/);
     if (diagram) return <figure className="help-example" key={index}>
       <Image src={`/preview-${diagram[2]}.svg`} width={440} height={180} unoptimized alt={diagram[1]} />
       <figcaption>{diagram[1]}</figcaption>

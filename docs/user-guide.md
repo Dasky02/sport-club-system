@@ -4,6 +4,8 @@
 
 ## Orientace v portálu
 
+Na soupisce otevřete jméno spoluhráče. Pokud má v týmu dostupný účet, můžete zvolit **Zahájit konverzaci**. Vlastní příspěvky zobrazují splatnost, zůstatek a stav bez filtrů. Podrobnosti úhrad otevřete přes název předpisu.
+
 Po přihlášení otevřete **Přehled**. S dokončeným profilem se odtud dostanete přímo k nejbližší akci. Pokud můžete za sebe nebo za dítě odpovědět, zvolte u jména **Odpovědět** a poté **Uložit odpověď**. Koncepty najdete zvlášť mezi rozpracovanými akcemi. Další termíny, oznámení a přehled odpovědí na trénink najdete na stejné stránce. **Osobní údaje** otevřete přes své uživatelské jméno. Na telefonu rozbalte navigaci tlačítkem **Menu**.
 
 **Kalendář** na širší obrazovce zobrazuje měsíční mřížku. Na úzké obrazovce řadí akce podle data. Vybraný měsíc a filtry zůstávají v adrese stránky a lze se k nim vrátit tlačítkem Zpět v prohlížeči. V **Administraci** přepínejte správní sekce v horní liště. Přehled, kalendář i schránky jsou dál v hlavním menu.
@@ -54,7 +56,7 @@ Dokončený aktivní STANDARD ADMIN otevře **Soutěže a ročníky** (`/admin/c
 
 V panelu nového ročníku rozbalte **Spravovat soutěže bez zavření ročníku**. Vytvoření nebo přejmenování soutěže aktualizuje nabídku a zachová rozepsané bodování, kontumace i kritéria. Samotný ročník uloží až **Vytvořit soutěžní ročník**.
 
-Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První potvrzení výsledku uzamkne konfiguraci. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
+Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané hodnoty zachovají a **Zahodit úpravy a načíst aktuální ročník** je výslovně nahradí serverovým stavem. Během úpravy pravidel jsou mutace přihlášek pozastavené, aby reload neztratil rozpracovaná pravidla. Po archivaci sezóny nebo historickém uzamčení jsou formát, pravidla a přihlášky pouze ke čtení. Nová odlišná použitá pravidla vyžadují nový formát nebo ročník. Naplánovaný soutěžní zápas drží formát ročníku a přihlášky obou týmů. První potvrzení výsledku trvale uzamkne pravidla i přihlášky daného ročníku. Další zápasy lze plánovat až do archivace sezóny. Soutěžní tabulka použije nastavená pravidla pro potvrzené výsledky dokončených zápasů.
 
 ## Přihlášení a vlastní osoba
 
@@ -172,7 +174,7 @@ V části **Přehled → Účast na tréninku** vyberte zveřejněný trénink v
 
 ### Hráč a rodič
 
-V **Kalendáři** otevřete akci vlastního hráče nebo schváleného dítěte. V řádku hráče klikněte na hodnotu **Dostupnost**, vyberte odpověď a případně přidejte poznámku nebo omluvu. Uložte ji do uzávěrky. Po publikaci v detailu uvidíte nominaci a později záznam docházky. Rodič vidí odpovědi a účast svých schválených dětí. Dětský účet má stejnou sportovní možnost pro vlastní profil.
+V **Kalendáři** otevřete akci vlastního hráče nebo schváleného dítěte. Nad soupiskou vyberte odpověď a případně přidejte poznámku nebo omluvu. Uložte ji do uzávěrky. Po publikaci v detailu uvidíte nominaci a později záznam docházky. Rodič vidí odpovědi a účast svých schválených dětí. Dětský účet má stejnou sportovní možnost pro vlastní profil.
 
 V **Oznámeních** otevřete odkaz na příslušnou akci a zvolte **Označit jako přečtené**. Počet nepřečtených se aktualizuje. Nová akce, její změna nebo zrušení a zveřejnění nominace dorazí přímo do vlastní schránky.
 
@@ -256,4 +258,4 @@ Kapitoly v `frontend/help` se načítají za běhu. Samostatný odstavec Markdow
 
 Na tréninku se zapisuje docházka všech hráčů. U zápasu lze po uzávěrce vytisknout soupisku včetně náhradníků. Trenér najde sezónní přehled příspěvků v části **Moje týmy**. Oznámení lze jednotlivě i hromadně odstranit ze své schránky.
 
-U tréninku i zápasu nad přehledem spoluhráčů zvolte **Přijdu**, **Omlouvám se** nebo **Zatím nevím** a uložte odpověď. Skutečnou docházku zapisuje trenér nebo správce po začátku akce. Po uzávěrce najde trenér v záhlaví zápasu **Vytisknout soupisku / PDF**. V záhlaví tréninku je **Vytisknout docházku / PDF** s místem na ruční zápis. Trenérovi se v příspěvcích otevřou **Moje týmy**. Vlastní přehled se nabízí jen při existenci osobního předpisu.
+U tréninku, zápasu i klubové akce nad přehledem spoluhráčů zvolte **Přijdu**, **Omlouvám se** nebo **Zatím nevím** a uložte odpověď. Skutečnou docházku zapisuje trenér nebo správce po začátku akce. Po uzávěrce najde trenér v záhlaví zápasu **Vytisknout soupisku / PDF**. V záhlaví tréninku je **Vytisknout docházku / PDF** s místem na ruční zápis. Trenérovi se v příspěvcích otevřou **Moje týmy**. Vlastní přehled se nabízí jen při existenci osobního předpisu.

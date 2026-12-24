@@ -19,7 +19,7 @@ V nabídce otevřete [Příspěvky](/fees). Uvidíte vlastní předpisy a součt
 - **Zaplaceno** označuje plně uhrazený předpis.
 - **Zrušeno** znamená, že správce předpis zrušil a záznam zůstal v historii.
 
-Šipkou ve sloupci **Stav** vyberete přesně jeden stav. Kliknutím na předpis otevřete splatnost, zůstatek a historii úhrad. Za dítě se vrátíte odkazem **Zpět na příspěvky dítěte**.
+Vlastní předpisy zobrazují název, splatnost, zůstatek a stav. Kliknutím na předpis otevřete splatnost, zůstatek a historii úhrad. Za dítě se vrátíte odkazem **Zpět na příspěvky dítěte**.
 
 ## Zaplatil jsem nebo mi přišla výzva
 

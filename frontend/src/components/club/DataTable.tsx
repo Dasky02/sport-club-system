@@ -8,7 +8,8 @@ import {
 import { csCZ } from "@mui/x-data-grid/locales";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import Popover from "@mui/material/Popover";
-import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { forwardRef, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AdminTableScope, readTableView, saveTableView } from "./tableView";
 import { mapFieldErrors } from "@/api/errorMapper";
 import { ClubIcon } from "../ClubIcon";
 import { RecordDrawer } from "./RecordDrawer";
@@ -31,6 +32,7 @@ type CellField<Row> = {
   inputMode?: "decimal" | "numeric";
   options?: (row: Row | null) => { value: string; label: string }[];
   hint?: string;
+  help?: string;
 };
 
 export type TableColumn<Row> = {
@@ -52,6 +54,7 @@ export type TableSearch = {
 
 type TableProps<Row> = {
   desktopRowHeight?: number;
+  hideFilters?: boolean;
   compactQuery?: string;
   pageFilter?: boolean;
   initialView?: TableSearch & { scrollY: number; scrollLeft: number };
@@ -100,27 +103,30 @@ export class GridValidationError extends Error {
 }
 
 export function DataTable<Row extends { id: string }>({
-  desktopRowHeight, compactQuery, pageFilter, initialView, onViewChange, server, title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
+  hideFilters, desktopRowHeight, compactQuery, pageFilter, initialView, onViewChange, server, title, hideTitle, rows, columns, rowLabel, empty, actions, actionWidth, create, edit, detail, toolbar,
 }: TableProps<Row>) {
+  const scope = useContext(AdminTableScope);
+  const viewKey = scope && !onViewChange && !server && !initialView ? `${scope}:${create?.id ?? title}` : null;
+  const [start] = useState(() => initialView ?? (viewKey ? readTableView(viewKey) : undefined));
   const compact = useMediaQuery(compactQuery ?? "(max-width: 700px)");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sort, setSort] = useState<GridSortModel>(() => initialView?.sort ? [{ field: initialView.sort, sort: initialView.descending ? "desc" : "asc" }] : []);
+  const [sort, setSort] = useState<GridSortModel>(() => start?.sort ? [{ field: start.sort, sort: start.descending ? "desc" : "asc" }] : []);
   const api = useGridApiRef();
   const filterId = useId();
   const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, filterSelect }) =>
     value ? [{ id, label, value, filterSelect }] : []), [columns]);
   const canBrowse = searchColumns.length > 0;
-  const canSearch = canBrowse && (!!server || rows.length > 0);
+  const canSearch = !hideFilters && canBrowse && (!!server || rows.length > 0);
   const showActions = canSearch || toolbar != null || create;
-  const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: initialView?.page ?? 0, pageSize: initialView?.size ?? (canBrowse ? 20 : 100) }));
+  const [pagination, setPagination] = useState<GridPaginationModel>(() => ({ page: start?.page ?? 0, pageSize: start?.size ?? (canBrowse ? 20 : 100) }));
   const [previousFilter, setPreviousFilter] = useState(pageFilter);
   if (pageFilter !== previousFilter) {
     setPreviousFilter(pageFilter);
     if (pagination.page !== 0) setPagination({ ...pagination, page: 0 });
   }
   const [panel, setPanel] = useState<{ kind: "create"; row: null } | { kind: "edit" | "detail"; row: Row } | null>(null);
-  const [query, setQuery] = useState(initialView?.query ?? "");
-  const [columnFilters, setColumnFilters] = useState<GridValues>(initialView?.filters ?? {});
+  const [query, setQuery] = useState(start?.query ?? "");
+  const [columnFilters, setColumnFilters] = useState<GridValues>(start?.filters ?? {});
   const [filterTarget, setFilterTarget] = useState<{ field: string; anchor: HTMLButtonElement } | null>(null);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown; fields: Record<string, string> } | null>(null);
@@ -167,15 +173,16 @@ export function DataTable<Row extends { id: string }>({
   const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
   const search = server?.search;
   useEffect(() => {
-    if (!search && !onViewChange) return;
+    if (!search && !onViewChange && !viewKey) return;
     const filters = Object.fromEntries(Object.entries(columnFilters).filter(([, value]) => value.trim()));
     const view = { page: pagination.page, size: pagination.pageSize, query, filters,
       sort: sort[0]?.field, descending: sort[0]?.sort === "desc" };
+    if (viewKey) saveTableView(viewKey, view);
     onViewChange?.(view);
     if (!search) return;
     const timer = window.setTimeout(() => search(view), 250);
     return () => window.clearTimeout(timer);
-  }, [search, onViewChange, columnFilters, pagination.page, pagination.pageSize, query, sort]);
+  }, [search, onViewChange, viewKey, columnFilters, pagination.page, pagination.pageSize, query, sort]);
 
   useEffect(() => {
     if (!initialView) return;
@@ -216,7 +223,7 @@ export function DataTable<Row extends { id: string }>({
       field: id, headerName: label, rowHeader: index === 0, flex: weight ?? (index === 0 ? 1.65 : 1), minWidth: Math.max(minWidth ?? 92, value ? 62 + Math.min(label.length, 14) * 7 + (sortValue ? 21 : 0) : 0),
       align, headerAlign: align,
       sortable: sortValue !== undefined, filterable: false, disableColumnMenu: true,
-      renderHeader: value ? () => {
+      renderHeader: value && !hideFilters ? () => {
         const active = Boolean(searchText(columnFilters[id] ?? ""));
         const open = id === openFilter?.id;
         return <span className="table-column-heading">
@@ -417,11 +424,11 @@ export function DataTable<Row extends { id: string }>({
               const error = failure?.fields[id];
               const options = field.options?.(row);
               const initial = field.initial(row);
-              return options ? <SelectField key={id} name={id} label={field.label} defaultValue={initial} error={error} hint={field.hint}>
+              return options ? <SelectField key={id} name={id} label={field.label} defaultValue={initial} error={error} hint={field.hint} help={field.help}>
                 {!initial && !options.some(({ value }) => value === "") && <option value="">Vyberte možnost</option>}
                 {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </SelectField> : <FormField key={id} name={id} label={field.label} type={field.type ?? "text"} defaultValue={initial}
-                max={field.max} maxLength={field.maxLength} inputMode={field.inputMode} error={error} hint={field.hint} autoComplete="off" />;
+                max={field.max} maxLength={field.maxLength} inputMode={field.inputMode} error={error} hint={field.hint} help={field.help} autoComplete="off" />;
             })}
           </fieldset>
           <FormError error={failure?.error} fieldErrors={failure?.fields} />

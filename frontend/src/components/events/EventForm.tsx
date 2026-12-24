@@ -175,7 +175,7 @@ export function EventForm({ options, event, draftMatch, onSaved, onCancel, initi
           <FormField name="startsAt" label="Začátek" type="datetime-local" min={selectedSeason && `${selectedSeason.startsOn}T00:00`} max={selectedSeason && `${selectedSeason.endsOn}T00:00`} required defaultValue={inputTime("startsAt")} error={invalid["schedule.startsAt"]} />
           <FormField name="endsAt" label="Konec" type="datetime-local" min={selectedSeason && `${selectedSeason.startsOn}T00:00`} max={selectedSeason && `${selectedSeason.endsOn}T00:00`} required defaultValue={inputTime("endsAt")} error={invalid["schedule.endsAt"]} />
         </div>
-        {type !== "OTHER" && <div className="event-editor-deadline"><FormField name="availabilityDeadline" label="Uzávěrka dostupnosti" type="datetime-local" help="Pokud pole necháte prázdné, dostupnost se uzavře při začátku akce." defaultValue={inputTime("availabilityDeadline")} error={invalid["schedule.availabilityDeadline"]} /></div>}
+        <div className="event-editor-deadline"><FormField name="availabilityDeadline" label="Uzávěrka dostupnosti" type="datetime-local" help="Pokud pole necháte prázdné, dostupnost se uzavře při začátku akce." defaultValue={inputTime("availabilityDeadline")} error={invalid["schedule.availabilityDeadline"]} /></div>
       </fieldset>
       <div className="actions">
         <button className="button" type="submit" disabled={(!event || !!draftMatch) && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>

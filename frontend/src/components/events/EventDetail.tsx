@@ -159,7 +159,7 @@ function participationActions(event: ClubEvent, p: Participant, admin: boolean, 
   const correction = !canAnswer && admin && (published || event.status === "COMPLETED");
   return {
     correction,
-    availability: event.type !== "OTHER" && !p.withdrawn && (canAnswer || correction),
+    availability: !p.withdrawn && (canAnswer || correction),
     nominate: event.type === "MATCH" && !p.withdrawn && event.canManage && published && !started,
     attendance: !p.withdrawn && p.canManage && started && (published || (admin && event.status === "COMPLETED")),
     change: p.canManage && published && !started && (p.withdrawn ? admin : p.attendance === null),
@@ -178,8 +178,8 @@ function ParticipantEditor({ event, p, current, admin, now, busy, run, saveAtten
     </div>
     <div className="event-part-columns">
       {actions.attendance && <section className="attendance-editor" aria-label={`Docházka hráče ${p.name}`}>
-        <h3>{event.type === "MATCH" ? "Docházka a start v zápase" : "Docházka na tréninku"}</h3>
-        {event.type !== "OTHER" && <p className="subtle">Odpověď hráče: {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</p>}
+        <h3>{event.type === "MATCH" ? "Docházka a start v zápase" : "Docházka na akci"}</h3>
+        <p className="subtle">Odpověď hráče: {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</p>
         <AttendanceForm event={event} p={current} busy={busy} run={saveAttendanceRun} onSaved={onAttendanceSaved} />
       </section>}
       {actions.availability && actions.correction && <details className="event-expand">
@@ -222,7 +222,6 @@ function ParticipantsTable({ event, participants, teams, admin, now, busy, run, 
   reload: () => void; onAttendanceSaved: (participant: Participant) => void; hasConfirmedResult: boolean;
   issues: AttendanceIssue[];
 }) {
-  const [missingOnly, setMissingOnly] = useState(false);
   const issueByPlayer = new Map(issues.map((issue) => [issue.playerId, attendanceIssueText(issue)]));
   const canAdd = event.canManage && event.status === "PUBLISHED" && teams.length > 0
     && (now < Date.parse(event.schedule.startsAt) || (event.type === "MATCH" && !hasConfirmedResult));
@@ -234,7 +233,7 @@ function ParticipantsTable({ event, participants, teams, admin, now, busy, run, 
       cell: (p) => <>{p.name}{p.team && <span className="cell-meta">{p.team}</span>}
       {p.withdrawn && <span className="pill pill-inactive">Vyřazen z akce</span>}</> },
   ];
-  if (event.type !== "OTHER") {
+  {
     columns.push({ id: "availability", label: "Odpověď hráče", minWidth: 170, value: (p) => p.availability ? availabilityLabels[p.availability] : notRecorded,
       cell: (p) => <>{p.actions.availability && !p.actions.correction
         ? <QuickChoice label={`Dostupnost · ${p.name}`} labels={availabilityLabels} value={p.availability} busy={busy}
@@ -287,11 +286,10 @@ function ParticipantsTable({ event, participants, teams, admin, now, busy, run, 
   const active = rows.filter((p) => !p.withdrawn);
   const missing = active.filter((p) => match ? !matchState(p) : !p.attendance);
   const track = now >= Date.parse(event.schedule.startsAt) && active.some((p) => p.canManage);
-  return <DataTable title="Účastníci" rows={track && missingOnly ? missing : rows}
-    toolbar={track && <button type="button" className="text-button quick-filter" aria-pressed={missingOnly}
-      onClick={() => setMissingOnly(!missingOnly)}>
-      {missingOnly ? "Zobrazit všechny" : "Zbývá zapsat"} · {missing.length} z {active.length}
-    </button>} columns={columns} empty={track && missingOnly ? "Všichni mají zapsanou docházku." : "Žádné dostupné záznamy účastníků."}
+  return <DataTable title="Účastníci" rows={rows}
+    toolbar={track && <span className="subtle" role="status">
+      {missing.length ? `Zbývá zapsat ${missing.length} z ${active.length}` : "Docházka je kompletní"}
+    </span>} columns={columns} empty="Žádné dostupné záznamy účastníků."
     create={canAdd ? { id: "pridat-ucastnika", label: "Přidat účastníka", disabled: busy } : undefined}
     detail={{ panelTitle: (p) => p ? p.name : "Přidat účastníka", canOpen: (p, field) => {
       const { availability, nominate, attendance, change } = p.actions;
@@ -365,7 +363,7 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
   const published = event.status === "PUBLISHED";
   const draft = event.status === "DRAFT";
   const managedParticipants = event.canManage ? participants : participants.filter((p) => p.canManage);
-  const myReplies = event.type !== "OTHER" && published && now <= Date.parse(schedule.availabilityDeadline ?? schedule.startsAt)
+  const myReplies = published && now <= Date.parse(schedule.availabilityDeadline ?? schedule.startsAt)
     ? participants.filter(p => p.canAnswer && !p.withdrawn).sort((a, b) =>
       Number(b.playerId === context?.ownPlayerId) - Number(a.playerId === context?.ownPlayerId))
     : [];
@@ -373,7 +371,7 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
     (event.type === "MATCH" && now > Date.parse(schedule.availabilityDeadline ?? schedule.startsAt)));
   const canManageAttendance = event.canManage || managedParticipants.length > 0;
   useInboxRefresh(() => {
-    if (!saving && !editing && !refreshing && canManageAttendance && (published || (admin && event.status === "COMPLETED"))) {
+    if (!saving && !editing && !refreshing && (published || (admin && event.status === "COMPLETED"))) {
       refreshInBackground();
     }
   });
@@ -417,8 +415,8 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
             ? displayTime(schedule.endsAt) : displayDateTime(schedule.endsAt)}</time></dd></div>
         {schedule.location && <div><dt>Místo</dt><dd>{schedule.location}</dd></div>}
         {!!teams.length && <div><dt>Klubové týmy</dt><dd>{teams.map((team) => team.name).join(", ")}</dd></div>}
-        {event.type !== "OTHER" && <div><dt>Uzávěrka dostupnosti</dt><dd>{schedule.availabilityDeadline
-          ? displayDateTime(schedule.availabilityDeadline) : "Do začátku akce"}</dd></div>}
+        <div><dt>Uzávěrka dostupnosti</dt><dd>{schedule.availabilityDeadline
+          ? displayDateTime(schedule.availabilityDeadline) : "Do začátku akce"}</dd></div>
         {event.type === "MATCH" && event.nominationPublishedAt && <div><dt>Poslední zveřejnění nominace</dt><dd>{displayDateTime(event.nominationPublishedAt)}</dd></div>}
       </dl>
       {schedule.description && <p className="event-description">{schedule.description}</p>}
@@ -447,7 +445,7 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
       </div>}
     </div>
     {myReplies.length > 0 && <section className="reply-first" aria-label="Vaše dostupnost">
-      <header><h2>{event.type === "TRAINING" ? "Přijdete na trénink?" : "Přijdete na zápas?"}</h2>
+      <header><h2>{event.type === "TRAINING" ? "Přijdete na trénink?" : event.type === "MATCH" ? "Přijdete na zápas?" : "Přijdete na klubovou akci?"}</h2>
         <span>Odpověď můžete změnit do {displayDateTime(schedule.availabilityDeadline ?? schedule.startsAt)}</span>
       </header>
       {myReplies.map(p => <div key={p.playerId + ":" + p.version}>
@@ -495,10 +493,10 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
       </div>}
       {!!details.lineup?.length && <section className="detail-card">
         <h2>{event.type === "MATCH" ? "Dostupnost a zveřejněná nominace týmu" : "Účastníci týmu"}</h2>
-        <table className="team-sheet"><thead><tr><th>Hráč</th>{event.type !== "OTHER" && <th>Odpověď</th>}{event.type === "MATCH" && <th>Nominace</th>}</tr></thead>
+        <table className="team-sheet"><thead><tr><th>Hráč</th><th>Odpověď</th>{event.type === "MATCH" && <th>Nominace</th>}</tr></thead>
           <tbody>{details.lineup.map((p, index) => <tr key={index}><td>{p.name}</td>
-            {event.type !== "OTHER" && <td><span className="reply-state" data-answer={p.availability}>
-              {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</span></td>}
+            <td><span className="reply-state" data-answer={p.availability}>
+              {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</span></td>
             {event.type === "MATCH" && <td>{p.nomination ? nominationLabels[p.nomination] : "Bez zveřejněné nominace"}</td>}
           </tr>)}</tbody>
         </table>

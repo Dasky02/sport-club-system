@@ -168,7 +168,7 @@ public class ConversationRepository {
     }
 
     public Page<Candidate> candidates(
-            UUID actor, UUID team, UUID existing, LocalDate today, int page, int size) {
+            UUID actor, UUID team, UUID existing, UUID playerId, LocalDate today, int page, int size) {
         String scope =
                 existing == null
                         ? CANDIDATES
@@ -180,11 +180,21 @@ public class ConversationRepository {
                                                AND p8_team_access(p.user_id,:team,:today,p.context_checked_on)
                                          )
                                         """;
+        if (playerId != null) {
+            scope += """
+                    AND EXISTS (
+                        SELECT 1 FROM player_profiles pp
+                        JOIN player_team_memberships m ON m.player_id=pp.id
+                        WHERE pp.person_id=u.person_id AND pp.id=:player AND m.team_season_id=:team
+                          AND m.valid_from<=:today AND (m.valid_to IS NULL OR m.valid_to>:today)
+                    )
+                    """;
+        }
         return page(
                 CANDIDATE_SELECT,
                 scope,
                 "person.last_name,person.first_name,u.id",
-                scope(actor, today).addValue("team", team).addValue("conversation", existing),
+                scope(actor, today).addValue("team", team).addValue("conversation", existing).addValue("player", playerId),
                 CANDIDATE,
                 page,
                 size);

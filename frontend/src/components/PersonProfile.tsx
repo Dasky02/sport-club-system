@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { createMyPerson, getMyPerson, getPersonLinkStatus, requestPersonLink, withdrawPersonLink, type PersonLinkStatus } from "@/api/club";
+import { getClubSetupStatus, createMyPerson, getMyPerson, getPersonLinkStatus, requestPersonLink, withdrawPersonLink, type PersonLinkStatus } from "@/api/club";
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
 import type { PersonResponse } from "@/api/types";
 import { useAuth } from "@/context/AuthContext";
@@ -109,8 +109,14 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
 
 type PersonState = { state: "loading" } | { state: "ready"; person: PersonResponse } | { state: "error"; error: unknown };
 
+function FirstSetupLink() {
+  const { resource } = useResource(getClubSetupStatus);
+  return resource.state === "ready" && resource.data.available && !resource.data.completed
+    ? <Link className="text-button profile-setup-link" href="/setup">Převzít správu klubu</Link> : null;
+}
+
 function ExistingPerson() {
-  const { user } = useAuth();
+  const { user, context } = useAuth();
   const [resource, setResource] = useState<PersonState>({ state: "loading" });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -132,7 +138,9 @@ function ExistingPerson() {
       <div><dt>E-mail</dt><dd>{resource.person.email ?? "Neuvedeno"}</dd></div>
       <div><dt>Telefon</dt><dd>{resource.person.phone ?? "Neuvedeno"}</dd></div>
     </dl><p className="subtle">Pro opravu osobních údajů kontaktujte správce klubu.</p></article>}
-    {user?.accountType === "STANDARD" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}
+    {user?.role === "USER" && user.accountType === "STANDARD" && context && !context.ownPlayerId &&
+      !context.children.length && !context.teamContexts.length && <FirstSetupLink />}
+    {user?.role === "ADMIN" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}
   </section>;
 }
 

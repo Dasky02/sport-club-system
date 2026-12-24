@@ -54,11 +54,11 @@ public class ConversationService {
         return conversations.teams(actor,scope.today(),page,size);
     }
 
-    public Page<Candidate> teamCandidates(UUID actor, UUID team, int page, int size) {
+    public Page<Candidate> teamCandidates(UUID actor, UUID team, UUID playerId, int page, int size) {
         var scope = access(actor,false);
         requireOpenTeam(scope,team);
         validatePage(page, size);
-        return conversations.candidates(actor,team,null,scope.today(),page,size);
+        return conversations.candidates(actor,team,null,playerId,scope.today(),page,size);
     }
 
     public Page<Conversation> list(UUID actor, int page, int size) {
@@ -101,7 +101,7 @@ public class ConversationService {
         var scope = access(actor,false);
         Conversation conversation = managed(scope,id);
         validatePage(page, size);
-        return conversations.candidates(actor,conversation.team().teamSeasonId(),id,scope.today(),page,size);
+        return conversations.candidates(actor,conversation.team().teamSeasonId(),id,null,scope.today(),page,size);
     }
 
     public Detail add(UUID actor, UUID id, AddParticipant request) {

@@ -6,6 +6,13 @@ section: Správa klubu
 
 # Sporty, sezóny a archivace
 
+## Co vytvořit pro nový rok
+
+Sezóna je společný časový úsek klubu. Pokud fotbal i basketbal začínají v červenci a končí v červnu, stačí jedna sezóna **2026/2027**. Každý sport v ní může mít více týmů a soutěží.
+
+- **První sezóna** připravte sport, termíny a týmy podle kroků níže.
+- **Další sezóna** ponechte původní záznamy kvůli historii. Založte nové období, [převeďte pokračující týmy](/help/sprava-tymu) a připravte [nové ročníky stávajících soutěží](/help/souteze).
+
 ## Přidat nebo upravit sport
 
 Ve [Sportech](/admin/sports) zvolte **Přidat sport**. Zadejte stabilní **Kód sportu** a srozumitelný **Název sportu**. Kód začíná písmenem a může obsahovat velká písmena, číslice a podtržítko. Tlačítkem **Upravit** později změníte název a stav. Pro nové týmy, formáty a definice vybírejte aktivní sport.
@@ -13,6 +20,16 @@ Ve [Sportech](/admin/sports) zvolte **Přidat sport**. Zadejte stabilní **Kód 
 ## Založit nebo opravit sezónu
 
 V [Sezónách](/admin/seasons) zvolte **Nová sezóna**. Uveďte název a termíny. Začátek se započítává a konec už do sezóny nespadá. Pro ročník od 1. července do 30. června zadejte jako konec 1. července následujícího roku. Změny data mohou být zablokované, pokud se sezóna už používá.
+
+**Příklad 2026/2027** Zadejte začátek **1. 7. 2026** a konec **1. 7. 2027**. Poslední celý hrací den je 30. 6. 2027. Než přiřadíte první tým, ověřte obě data. Pozdější posun hranic by mohl přesunout členství nebo zápasy mimo sezónu.
+
+## Od sezóny k prvnímu zápasu
+
+![Příprava ročníku začíná sezónou a sportem. Přihlášky propojí ročník se sezónními týmy.](/preview-season.svg)
+
+1. Vytvořte [týmy pro danou sezónu](/help/sprava-tymu). Přidejte i externí soupeře. Vlastnímu týmu přidělte trenéra a hráče.
+2. Pro stejný sport připravte [formát zápasu](/help/formaty-zapasu) a soutěž. Soutěž může pokračovat několik let. Pro každou sezónu založte její vlastní [ročník](/help/souteze).
+3. V ročníku přihlaste týmy. Při [plánování zápasu](/help/planovani-akci) vyberte ročník a obě přihlášené strany.
 
 ## Uzavřít starou sezónu
 

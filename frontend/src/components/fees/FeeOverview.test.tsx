@@ -22,6 +22,17 @@ const fee = (id: string, title: string, status: FeeStatus): FeeAssessment => ({
     amount: "300.00", paidAmount: "0.00", balance: "300.00", hasPayments: false,
   });
 
+it("vlastní předpisy zobrazí bez filtrů a opakování jména", async () => {
+  vi.mocked(getFeeOverview).mockResolvedValue({
+    assessments: { items: [fee("own", "Kemp", "UNPAID")], page: 0, size: 20, totalPages: 1, totalElements: "1" }, totals: [],
+  });
+  render(<SaveNoticeProvider><FeeOverview /></SaveNoticeProvider>);
+  expect(await screen.findByRole("link", { name: "Kemp" })).toHaveAttribute("href", "/fees/own");
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Filtrovat|Po splatnosti/ })).toBeNull();
+  expect(screen.queryByText("Jana Nová")).toBeNull();
+});
+
 it("kombinuje hledání v příspěvcích s přesným filtrem stavu", async () => {
   const items = [
     fee("paid", "Trénink prosinec", "PAID"),
@@ -34,7 +45,7 @@ it("kombinuje hledání v příspěvcích s přesným filtrem stavu", async () =
   });
 
   const actor = userEvent.setup();
-  render(<SaveNoticeProvider><FeeOverview /></SaveNoticeProvider>);
+  render(<SaveNoticeProvider><FeeOverview administrator /></SaveNoticeProvider>);
   const grid = await screen.findByRole("grid", { name: "Předpisy" });
   fireEvent.change(screen.getByRole("searchbox", { name: "Hledat v tabulce" }), { target: { value: "trenink" } });
   expect(within(grid).getAllByRole("rowheader")).toHaveLength(3);
@@ -48,7 +59,7 @@ it("kombinuje hledání v příspěvcích s přesným filtrem stavu", async () =
 
   await selectStatus("PAID");
   expect(within(grid).getAllByRole("rowheader")).toHaveLength(1);
-  expect(within(grid).getByRole("link", { name: "Trénink prosinec" })).toBeVisible();
+  expect(within(grid).getByRole("link", { name: /Trénink prosinec/ })).toBeVisible();
   await selectStatus("");
   expect(within(grid).getAllByRole("rowheader")).toHaveLength(3);
 });
@@ -63,10 +74,10 @@ it("hledá na serveru i mimo první stránku bez stahování celé evidence", as
       page: 0, size: 20, totalPages: 1, totalElements: "1" },
     totals: [],
   }));
-  render(<SaveNoticeProvider><FeeOverview /></SaveNoticeProvider>);
+  render(<SaveNoticeProvider><FeeOverview administrator /></SaveNoticeProvider>);
   fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "tabor" } });
   expect(await screen.findByText("Letní tábor")).toBeVisible();
-  expect(searchFees).toHaveBeenLastCalledWith(false, undefined, expect.objectContaining({ query: "tabor", page: 0, size: 20 }));
+  expect(searchFees).toHaveBeenLastCalledWith(true, undefined, expect.objectContaining({ query: "tabor", page: 0, size: 20 }));
   expect(getFeeOverview).toHaveBeenCalledTimes(1);
 });
 

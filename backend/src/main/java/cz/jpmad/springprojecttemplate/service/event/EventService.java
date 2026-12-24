@@ -434,9 +434,6 @@ public class EventService {
         Access a = actor(user, true);
         Event e = event(a, id);
         Participant p = participant(a, id, player);
-        if (e.type() == Type.OTHER) {
-            throw conflict("Účast lze potvrdit jen na trénink nebo zápas.");
-        }
         open(e.seasonId());
         version(request.version(), p.version());
         OffsetDateTime deadline =

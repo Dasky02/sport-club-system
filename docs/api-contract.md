@@ -227,7 +227,7 @@ P4 poskytuje `/admin/match-formats` nad Flyway V5. Navazující soutěžní konf
 
 Configuration obsahuje scoreMode (SUM_SCORE/WON_PARTS), allowDraw, periodsRequired, periodLabel, nullable regulationPeriodCount a winsRequired, allowOvertime, allowShootout, shootoutWinnerBonus, friendlyForfeitLoserScore, friendlyForfeitWinnerScore. Ostatní pole jsou povinná. Čísla mají rozsah PostgreSQL integer; počty jsou kladné, skóre/bonus nezáporné, vítěz kontumace má vyšší skóre. Bez nájezdů je bonus 0. SUM_SCORE nepřijímá winsRequired. WON_PARTS vyžaduje povinné části a winsRequired, bez remízy/prodloužení/nájezdů/pevného počtu částí.
 
-LockedAt nastaví až budoucí výsledkový průchod; klient jej nemění. Použitý formát dovolí jen přejmenování se stejnou konfigurací, jinak 409 CONFIGURATION_LOCKED. UI uchová rozepsané hodnoty a nabízí výslovné zahození a nové načtení. Správní navigace používá existující MANAGE_CLUB; backend samostatně vyžaduje aktuálního dokončeného enabled STANDARD ADMIN. USER, trenér bez ADMIN, rodič, CHILD a PENDING přístup nemají. Mutace berou klubový zámek před fresh auth a auditují ve stejné transakci. Delete endpoint ani výpočet výsledků zatím není.
+LockedAt nastaví první potvrzení výsledku; klient jej nemění. Použitý formát dovolí jen přejmenování se stejnou konfigurací, jinak 409 CONFIGURATION_LOCKED. UI uchová rozepsané hodnoty a nabízí výslovné zahození a nové načtení. Správní navigace používá existující MANAGE_CLUB; backend samostatně vyžaduje aktuálního dokončeného enabled STANDARD ADMIN. USER, trenér bez ADMIN, rodič, CHILD a PENDING přístup nemají. Mutace berou klubový zámek před fresh auth a auditují ve stejné transakci. Delete endpoint ani výpočet výsledků zatím není.
 
 ## P4 — soutěže, ročníky a přihlášky
 
@@ -344,6 +344,8 @@ U finančních výzev `/notifications` a `/notifications/{id}` vrací `feeAssess
 | `GET /conversations/{id}/messages` | Stránkovaná historie od `joinedAt` v pořadí `sentAt DESC, id DESC`. Počty zahrnují stejný rozsah jako položky. |
 | `POST /conversations/{id}/messages` | `{id?,body}` s neprázdným textem do 5000 znaků. Autor a čas pocházejí od serveru. Nová zpráva vrací 201. Stejné UUID, konverzace, autor a text po ořezu mezer vrátí již uloženou viditelnou zprávu s 200. Jiné použití stejného UUID vrátí 409 `MESSAGE_ID_CONFLICT`. Bez UUID ho vytvoří server. |
 
+Volitelný parametr `playerId` v GET `/conversations/teams/{teamSeasonId}/candidates` omezí položky i počet na způsobilé účty aktuálního hráče daného týmu.
+
 Cizí konverzace a neoprávněné ID kandidáta vracejí 404. Správa účasti jiným aktivním účastníkem vrací 403. Zápis do skončené či archivované sezóny vrací 409 `CONVERSATION_READ_ONLY`. Historie je od připojení včetně tohoto okamžiku. Oznámení mají vlastní schránku a stav přečtení.
 
 ## E6 — společná akceptace
@@ -367,4 +369,4 @@ Každá položka `teamContexts` v `GET /me/context` má `coach` podle aktuální
 
 `POST /notifications/{id}/delete` a `POST /notifications/delete-all` odstraní jen dostupná doručení přihlášeného příjemce (204). Ostatní schránky zůstanou beze změny.
 
-Hráč a oprávněný rodič mohou před uzávěrkou odpovědět na trénink i zápas. Odpověď nemění skutečnou docházku. Nominace mimo zápas a odpověď na jinou klubovou akci vrací 409. Vlastní aktivní hráč vidí v `lineup` svého týmu jméno, dostupnost a zveřejněnou nominaci bez poznámek. Trénink počítá se všemi účastníky. Bez změny schématu.
+Hráč a oprávněný rodič mohou před uzávěrkou odpovědět na trénink, zápas i klubovou akci. Odpověď nemění skutečnou docházku. Nominace mimo zápas vrací 409. Vlastní aktivní hráč vidí v `lineup` svého týmu jméno, dostupnost a zveřejněnou nominaci bez poznámek. Trénink počítá se všemi účastníky. Bez změny schématu.

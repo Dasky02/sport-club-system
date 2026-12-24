@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpTip } from "../HelpTip";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { allPages, archiveSeason, createSeason, getSeasonArchiveBlockers, getSeasons, updateSeason, type SeasonRequest, type SeasonResponse } from "@/api/teams";
@@ -98,7 +99,8 @@ function SeasonsContent() {
   }
 
   return <section className="club-page seasons-page">
-    <AdminPageHeader title="Sezóny" />
+    <AdminPageHeader title="Sezóny" action={<Link className="text-button" href="/help/sporty-a-sezony">Jak připravit sezónu</Link>} />
+    <p className="club-guidance">Sezóna určuje společné období pro týmy a soutěže. Po založení <Link href="/admin/teams#zaradit-tym">zařaďte týmy do sezóny</Link>. <HelpTip label="Kdy sezónu archivovat?">Až po uzavření všech akcí. Archivace se vztahuje na všechny sporty v sezóně a nelze ji vrátit. Přihlášky v jednom ročníku zamkne už první potvrzený výsledek.</HelpTip></p>
     <ResourceView resource={resource} reload={reload}>{(rows) => <DataTable
       title="Evidované sezóny" compactQuery="(max-width: 860px), (min-width: 901px) and (max-width: 1170px)" hideTitle rows={rows} empty="Zatím nejsou vytvořené žádné sezóny."
       create={{ id: "nova-sezona", label: "Nová sezóna" }}
@@ -106,10 +108,10 @@ function SeasonsContent() {
         { id: "name", label: "Název sezóny", value: (season) => season.name,
           edit: { label: "Název sezóny", initial: (season) => season?.name ?? "", maxLength: 100, when: (season) => !season?.archived } },
         { id: "startsOn", label: "Začátek", value: (season) => season.startsOn, minWidth: 130,
-          edit: { label: "Začátek sezóny", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
+          edit: { label: "Začátek sezóny", help: "První den, kdy lze pořádat akce. Jakmile sezónu použijete, termíny už nezměníte.", type: "date", initial: (season) => season?.startsOn ?? "", when: (season) => !season?.archived } },
         { id: "endsOn", label: "Konec (vyloučen)", value: (season) => season.endsOn, minWidth: 150,
           edit: { label: "Konec sezóny", type: "date", initial: (season) => season?.endsOn ?? "", when: (season) => !season?.archived,
-            hint: "Den konce už do sezóny nepatří. Použité hranice sezóny jsou uzamčené." } },
+            hint: "Zadejte první den po skončení sezóny.", help: "Hrajete do 30. června včetně? Zadejte 1. července. Tím může rovnou začít další sezóna." } },
         { id: "status", label: "Stav", value: (season) => seasonStatus(season.archived), minWidth: 110,
           cell: (season) => <span className={season.archived ? "pill pill-inactive" : "pill"}>{seasonStatus(season.archived)}</span> },
       ]}

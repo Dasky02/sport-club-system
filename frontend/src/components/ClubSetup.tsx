@@ -84,7 +84,7 @@ function CompleteProfileSetup() {
 }
 
 function SetupContent() {
-  const { user } = useAuth();
+  const { user, context } = useAuth();
   if (user?.accountType !== "STANDARD") {
     return <p>Správu instalace může převzít pouze oprávněný běžný účet.</p>;
   }
@@ -93,6 +93,9 @@ function SetupContent() {
       <p>Před převzetím správy klubu dokončete svůj profil.</p>
       <Link className="button" href="/profile">Doplnit osobní údaje</Link>
     </>;
+  }
+  if (user.role !== "ADMIN" && (context?.ownPlayerId || context?.teamContexts.length || context?.children.length)) {
+    return <p>K nastavení klubu má přístup pouze správce.</p>;
   }
   return <CompleteProfileSetup />;
 }

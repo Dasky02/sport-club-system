@@ -86,9 +86,10 @@ function FeeList({ showOwn, administrator = false, playerId, initialOverdue = fa
   const coach = context?.teamContexts?.some(t => t.coach);
   const children = context?.children ?? [];
   const router = useRouter();
+  const personal = !administrator && !coached && !playerId;
   const scope = administrator ? "club" : coached ? "team" : playerId ?? "own";
   const [saved] = useState(() => user ? returnViews.get(user)?.get(scope) : undefined);
-  const [overdue, setOverdue] = useState(initialOverdue || !!saved?.overdue);
+  const [overdue, setOverdue] = useState(!personal && (initialOverdue || !!saved?.overdue));
   const request = useRef<TableSearch | null>(saved?.remote ? {
     page: saved.table.page, size: saved.table.size, query: saved.table.query, filters: saved.table.filters,
     sort: saved.table.sort, descending: saved.table.descending,
@@ -197,8 +198,9 @@ function FeeList({ showOwn, administrator = false, playerId, initialOverdue = fa
       </section>}
       <DataTable desktopRowHeight={84} pageFilter={overdue} initialView={saved?.table} onViewChange={rememberView} title="Předpisy" server={remote ? { count, search } : undefined}
         rows={overdue && !remote ? rows.filter((fee) => fee.dueOn < today &&
-        (fee.status === "PARTIALLY_PAID" || fee.status === "UNPAID")) : rows} columns={columns}
-        toolbar={<button type="button" className="text-button quick-filter" aria-pressed={overdue}
+        (fee.status === "PARTIALLY_PAID" || fee.status === "UNPAID")) : rows} hideFilters={personal}
+        columns={personal ? columns.filter(column => ["title", "dueOn", "balance", "status"].includes(column.id)) : columns}
+        toolbar={personal ? undefined : <button type="button" className="text-button quick-filter" aria-pressed={overdue}
           onClick={toggleOverdue}>Po splatnosti</button>}
         empty={overdue ? "Žádné neuhrazené předpisy po splatnosti." : "Žádné předpisy k zobrazení."}
         create={administrator ? { id: "novy-predpis", label: "Nový předpis" } : undefined}

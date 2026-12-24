@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpTip } from "../HelpTip";
 import { useRef, useState, type FormEvent } from "react";
 import type { CompetitionConfiguration, Decision, Ending, Metric, Outcome, PointRule } from "@/api/competitions";
 import type { MatchFormatConfiguration } from "@/api/matchFormats";
@@ -78,25 +79,36 @@ function PointDescription({ rule }: { rule: PointRule }) {
   </div>;
 }
 
+const ruleHelp = {
+  "Bodování": "Každý možný výsledek musí odpovídat právě jednomu pravidlu. Pokud body nezávisí na skóre, nechte jeho hranice prázdné.",
+  "Kritéria pořadí": "Kritéria se použijí shora dolů. Pokud mají týmy stejně bodů, rozhodne další kritérium, třeba rozdíl skóre.",
+  "Kontumace": "Když tým prohraje rozhodnutím pořadatele, použije se zde uvedené skóre a body. Vyplňte zvlášť prohru domácích a prohru hostů.",
+  "Vzájemné zápasy": "Jde o zápasy mezi týmy se shodou v pořadí. Při požadavku na úplnou sadu se toto kritérium přeskočí, dokud každá dvojice neodehraje zadaný počet zápasů.",
+};
+
+function RuleHeading({ title }: { title: keyof typeof ruleHelp }) {
+  return <h3>{title} <HelpTip label={`Vysvětlit · ${title}`}>{ruleHelp[title]}</HelpTip></h3>;
+}
+
 export function CompetitionRulesOverview({ configuration }: { configuration: CompetitionConfiguration }) {
   return <div className="rule-overview">
-    <section><h3>Bodování</h3>
+    <section><RuleHeading title="Bodování" />
       <ul className="record-list">{configuration.pointRules.map((rule, index) => <li className="record-row" key={index}>
         <PointDescription rule={rule} /><strong className="rule-points">{rule.points} b.</strong>
       </li>)}</ul>
     </section>
-    <section><h3>Kritéria pořadí</h3>
+    <section><RuleHeading title="Kritéria pořadí" />
       <ol className="rule-order">{configuration.rankingCriteria.map((rule) => <li key={rule.priority}>
         <strong>{metrics[rule.metric]}</strong><span className="cell-meta">{directionLabel[rule.direction]}</span>
       </li>)}</ol>
     </section>
-    <section><h3>Kontumace</h3>
+    <section><RuleHeading title="Kontumace" />
       <ul className="record-list">{configuration.forfeitRules.map((rule) => <li className="record-row" key={rule.decision}>
         <div><strong>{forfeitLabel(rule.decision)}</strong><span className="cell-meta">Body domácí : hosté {rule.homePoints} : {rule.awayPoints}</span></div>
         <strong>{rule.homeScore} : {rule.awayScore}</strong>
       </li>)}</ul>
     </section>
-    <section><h3>Vzájemné zápasy</h3>
+    <section><RuleHeading title="Vzájemné zápasy" />
       <p>{configuration.headToHeadMissingPolicy === "REQUIRE_COMPLETE" ? "Vyžaduje se úplná sada" : "Použijí se odehrané zápasy"} · {configuration.headToHeadMeetingsPerPair} na dvojici</p>
       {configuration.restartHeadToHeadOnSubgroup && <p className="subtle">Při rozdělení shodné skupiny se vzájemná kritéria použijí znovu.</p>}
     </section>
@@ -180,7 +192,7 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
     <legend>Pravidla ročníku</legend>
     <section className="list-panel">
       <header className="panel-heading">
-        <h3>Bodování</h3>
+        <RuleHeading title="Bodování" />
         <button type="button" className="button button-secondary button-small" disabled={points.length >= 100}
           onClick={() => setEditor({ kind: "point" })}>Přidat bodovací pravidlo</button>
       </header>
@@ -201,7 +213,7 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
     </section>
 
     <section className="list-panel">
-      <header className="panel-heading"><h3>Kritéria pořadí</h3>
+      <header className="panel-heading"><RuleHeading title="Kritéria pořadí" />
         <button type="button" className="button button-secondary button-small" disabled={ranking.length >= 10}
           onClick={() => setEditor({ kind: "criterion" })}>Přidat kritérium</button>
       </header>
@@ -222,7 +234,7 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
     </section>
 
     <section className="rule-group">
-      <h3>Kontumace</h3>
+      <RuleHeading title="Kontumace" />
       {errors["configuration.forfeitRules"] && <p className="field-error">{errors["configuration.forfeitRules"]}</p>}
       {configuration.forfeitRules.map((rule) => <fieldset className="drawer-fields" key={rule.decision}>
         <legend>{forfeitLabel(rule.decision)}</legend>
@@ -232,7 +244,7 @@ export function CompetitionConfigurationFields({ initial, format, disabled, erro
       </fieldset>)}
     </section>
     <section className="rule-group">
-      <h3>Vzájemné zápasy</h3>
+      <RuleHeading title="Vzájemné zápasy" />
       <div className="form-grid">
         <SelectField name="headToHeadMissingPolicy" label="Neúplné vzájemné zápasy" defaultValue={configuration.headToHeadMissingPolicy}>
           <option value="REQUIRE_COMPLETE">Vyžadovat úplnou sadu</option><option value="PLAYED_ONLY">Použít pouze odehrané</option>

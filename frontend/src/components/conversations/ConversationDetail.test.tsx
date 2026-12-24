@@ -22,6 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -66,8 +67,16 @@ it("po načtení historie obnovuje zprávy až po návratu dolů", async () => {
   received = true;
   await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
   expect(screen.queryByText("Nová")).not.toBeInTheDocument();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const scrollTo = vi.fn();
+  Object.defineProperty(history, "scrollTo", { value: scrollTo });
+  await act(async () => { fireEvent.click(screen.getByText(/K nejnovějším zprávám/)); });
+  expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: "smooth" });
+  expect(screen.getByText(/K nejnovějším zprávám/)).toBeVisible();
+  fireEvent.scroll(history, { target: { scrollTop: 250 } });
+  expect(screen.getByText(/K nejnovějším zprávám/)).toBeVisible();
   fireEvent.scroll(history, { target: { scrollTop: 600 } });
-  await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+  expect(screen.queryByText(/K nejnovějším zprávám/)).toBeNull();
   expect(screen.getByText("Nová")).toBeVisible();
   expect(screen.getAllByRole("listitem")).toHaveLength(4);
   expect(getMessages).toHaveBeenCalledWith("chat", { before: "Druhá" });

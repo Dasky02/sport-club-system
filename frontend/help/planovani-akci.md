@@ -9,7 +9,7 @@ section: Sport a účast
 ## Naplánovat trénink nebo klubovou akci
 
 1. V [Kalendáři](/calendar) zvolte **Vytvořit akci**. Z dostupné soupisky lze také použít **Naplánovat akci pro tým**.
-2. Vyberte sezónu a typ **Trénink** nebo **Klubová akce**. Doplňte tým, název, místo a začátek i konec v českém místním čase. Na trénink se automaticky počítá se všemi hráči. Do uzávěrky mohou potvrdit účast nebo se omluvit. Bez zadané uzávěrky mohou odpovědět do začátku tréninku.
+2. Vyberte sezónu a typ **Trénink** nebo **Klubová akce**. Doplňte tým, název, místo a začátek i konec v českém místním čase. Na trénink se automaticky počítá se všemi hráči. U obou typů akcí mohou hráči potvrdit účast nebo se omluvit. Bez zadané uzávěrky mohou odpovědět do začátku akce.
 3. Klikněte na **Vytvořit koncept**. Před publikací můžete použít **Upravit údaje akce** nebo **Zahodit koncept**.
 
 ## Naplánovat zápas

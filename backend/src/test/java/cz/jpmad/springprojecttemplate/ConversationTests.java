@@ -207,6 +207,10 @@ class ConversationTests {
                                 .path("totalElements")
                                 .asText())
                 .isEqualTo("3");
+        String byPlayer = "/conversations/teams/" + team + "/candidates?playerId=" + childPlayer;
+        assertThat(coach.get(byPlayer, 200).path("items").size()).isEqualTo(1);
+        assertThat(child.get(byPlayer, 200).path("items").size()).isZero();
+        foreign.get(byPlayer, 404);
         foreign.get("/conversations/teams/" + team + "/candidates", 404);
         admin.get("/conversations/teams/" + team + "/candidates", 404);
         coach.post("/conversations", createPayload(List.of()), 400);

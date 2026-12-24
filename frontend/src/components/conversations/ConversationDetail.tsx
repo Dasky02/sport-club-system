@@ -36,6 +36,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
   const history = useRef<{ items: ConversationMessage[]; hasOlder: boolean } | null>(null);
   const acknowledged = useRef(new Set<string>());
   const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
+  const jump = useRef(false);
   const sending = useRef(false);
   const load = useCallback(async () => {
     const previous = history.current;
@@ -127,7 +128,10 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     if (previous && region.contains(previous.element)) {
       region.scrollTop += previous.element.getBoundingClientRect().top - previous.top;
     } else if (newer.current) {
-      region.scrollTop = region.scrollHeight;
+      if (jump.current) {
+        jump.current = false;
+        region.scrollTo({ top: region.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      } else region.scrollTop = region.scrollHeight;
     }
   }, [resource, refreshing]);
 
@@ -203,8 +207,7 @@ function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; 
     </section>
     {readingHistory && <button className={styles.jump} type="button" onClick={() => {
       newer.current = true;
-      if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-      setReadingHistory(false);
+      jump.current = true;
       reload();
     }}>K nejnovějším zprávám ↓</button>}
     {readOnly ? <p className={styles.readOnly}>Konverzace sezóny je pouze ke čtení.</p> : !failed &&

@@ -12,6 +12,8 @@ section: Účet a orientace
 - Klikněte na šipku v záhlaví sloupce a zadejte filtr. Více sloupcových filtrů se kombinuje s hledáním. Zvýrazněná šipka ukazuje, že je filtr aktivní. Vymažte jeho text nebo zvolte **Všechny hodnoty**.
 - Kliknutím na název sloupce měníte řazení. Pokud má tabulka více stran, dole zvolte velikost stránky nebo použijte šipky.
 
+Správní tabulky jako **Hráči** a **Osoby** si v aktuální kartě do odhlášení pamatují hledání, filtry sloupců, řazení, stránku i počet řádků. Pokud po návratu z detailu někoho postrádáte, zkontrolujte aktivní filtry a hledání.
+
 Na telefonu jsou údaje pod sebou. Řazení změníte nad seznamem vedle nabídky **Filtry**. Aktivní filtr odstraníte křížkem u jeho názvu.
 
 ## Otevřít, přidat nebo upravit záznam

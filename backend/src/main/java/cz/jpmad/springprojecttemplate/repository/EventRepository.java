@@ -75,7 +75,7 @@ public class EventRepository {
                                     time(r, "starts_at"),
                                     time(r, "ends_at"),
                                     r.getString("location"),
-                                    "OTHER".equals(r.getString("type")) ? null : time(r, "availability_deadline")),
+                                    time(r, "availability_deadline")),
                             r.getString("version"),
                             "MATCH".equals(r.getString("type")) ? time(r, "nomination_published_at") : null,
                             r.getBoolean("can_manage"));
@@ -580,7 +580,7 @@ public class EventRepository {
                 """
                 SELECT concat(p.first_name,' ',p.last_name) AS name,
                        CASE WHEN e.type='MATCH' THEN ep.published_nomination END AS published_nomination,
-                       CASE WHEN e.type IN ('TRAINING','MATCH') THEN ep.availability END AS availability
+                       ep.availability
                 FROM event_participants ep
                 JOIN player_profiles other ON other.id=ep.player_id
                 JOIN persons p ON p.id=other.person_id
@@ -603,15 +603,14 @@ public class EventRepository {
         var p = scope(user, today).addValue("event", event).addValue("player", player);
         return jdbc.query(
                 """
-                SELECT visible.*, (own_player AND accepts_replies) AS can_answer FROM (
+                SELECT visible.*, own_player AS can_answer FROM (
                   SELECT ep.player_id, ep.team_season_id, ep.version, ep.withdrawn_at,
                     ep.attendance, ep.attendance_comment, ep.played,
-                    CASE WHEN ev.type IN ('TRAINING','MATCH') THEN ep.availability END AS availability,
-                    CASE WHEN ev.type IN ('TRAINING','MATCH') THEN ep.availability_comment END AS availability_comment,
+                    ep.availability,
+                    ep.availability_comment,
                     CASE WHEN ev.type='MATCH' THEN ep.nomination END AS nomination,
                     CASE WHEN ev.type='MATCH' THEN ep.published_nomination END AS published_nomination,
                     concat(p.first_name,' ',p.last_name) AS name, %s AS own_player,
-                    ev.type IN ('TRAINING','MATCH') AS accepts_replies,
                     (:admin OR (%s)) AS can_manage
                   FROM event_participants ep JOIN player_profiles pp ON pp.id=ep.player_id JOIN persons p ON p.id=pp.person_id
                   JOIN event_teams et ON et.event_id=ep.event_id AND et.team_season_id=ep.team_season_id

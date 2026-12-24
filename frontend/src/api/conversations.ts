@@ -29,8 +29,8 @@ async function get<T>(url: string, page?: number, size?: number) {
 export const getConversations = (page: number, size?: number) => get<PageResponse<Conversation>>(root, page, size);
 export const getConversationTeams = (page: number, size: number) =>
   get<PageResponse<ConversationTeam>>(`${root}/teams`, page, size);
-export const getTeamCandidates = (teamId: string, page: number) =>
-  get<PageResponse<Candidate>>(`${root}/teams/${encodeURIComponent(teamId)}/candidates`, page);
+export const getTeamCandidates = (teamId: string, page: number, playerId?: string) =>
+  get<PageResponse<Candidate>>(`${root}/teams/${encodeURIComponent(teamId)}/candidates` + (playerId ? `?playerId=${encodeURIComponent(playerId)}` : ""), page);
 export const getConversationCandidates = (id: string, page: number) =>
   get<PageResponse<Candidate>>(`${path(id)}/candidates`, page);
 export const getConversation = (id: string) => get<ConversationDetail>(path(id));

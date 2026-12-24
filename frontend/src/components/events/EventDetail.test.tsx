@@ -67,6 +67,10 @@ it.each([
   });
   render(<SaveNoticeProvider><EventDetail id="training" /></SaveNoticeProvider>);
   await screen.findByRole("heading", { level: 1, name: "Večerní trénink" });
+  if (started && canManage) {
+    expect(screen.getByText(/Zbývá zapsat/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Zbývá zapsat/ })).toBeNull();
+  }
   expect(screen.queryByRole("button", { name: /Vytisknout docházku/ }) !== null).toBe(canManage);
   if (!canManage) {
     expect(screen.queryByRole("region", { name: title })).not.toBeInTheDocument();
@@ -208,9 +212,9 @@ it("po uzávěrce zápasu nabídne tisk a hromadnou nominaci", async () => {
 
 });
 
-it.each(["TRAINING", "MATCH"] as const)("%s dá vlastní odpověď před soupisku a nezpřístupní hráči tisk", async type => {
+it.each(["TRAINING", "MATCH", "OTHER"] as const)("%s dá vlastní odpověď před soupisku a nezpřístupní hráči tisk", async type => {
   auth.user = { id: "player", role: "USER" };
-  vi.mocked(getEvent).mockResolvedValue({
+  const details: EventDetails = {
     event: { id: "match", version: "0", seasonId: "season", type, status: "PUBLISHED",
       nominationPublishedAt: null, canManage: false, schedule: { title: "Pohár", description: null, location: null,
         startsAt: new Date(Date.now() + 60_000).toISOString(), endsAt: new Date(Date.now() + 120_000).toISOString(),
@@ -219,9 +223,16 @@ it.each(["TRAINING", "MATCH"] as const)("%s dá vlastní odpověď před soupisk
       availability: null, availabilityComment: null, withdrawn: false, nomination: null, publishedNomination: null,
       attendance: null, played: null, attendanceComment: null }],
     lineup: [{ name: "Spoluhráč", availability: "AVAILABLE", nomination: null }], teams: [], match: null,
-  });
+  };
+  vi.mocked(getEvent).mockResolvedValue(details);
   render(<SaveNoticeProvider><EventDetail id="match" /></SaveNoticeProvider>);
   const own = await screen.findByRole("region", { name: "Vaše dostupnost" });
+  if (type === "MATCH") {
+    vi.mocked(getEvent).mockResolvedValue({ ...details,
+      lineup: [{ name: "Spoluhráč", availability: "AVAILABLE", nomination: "SELECTED" }] });
+    fireEvent.focus(window);
+    expect(await screen.findByText("Nominován")).toBeVisible();
+  }
   const save = within(own).getByRole("button", { name: "Uložit odpověď" });
   expect(save).toBeDisabled();
   fireEvent.click(within(own).getByRole("radio", { name: "Omlouvám se" }));

@@ -883,6 +883,22 @@ class EventsTests {
     }
 
     @Test
+    void parentCanChangeReplyToClubEvent() throws Exception {
+        UUID team = team(football, "Tým", true);
+        Browser coach = coach(team);
+        Browser parent = account(person("Rodič"), "USER", "STANDARD");
+        UUID player = player(person("Hráč"), team);
+        grant(parent, player);
+        String event = create(coach, "OTHER", List.of(team), null);
+        coach.post(event + "/publish", version("0"), 200);
+        String reply = event + "/participants/" + player + "/availability";
+        parent.put(reply, Map.of("version", "0", "availability", "AVAILABLE"), 200);
+        parent.put(reply, Map.of("version", "1", "availability", "UNAVAILABLE"), 200);
+        assertThat(coach.get(event, 200).path("participants").get(0).path("availability").asText())
+                .isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
     void explicitWithdrawalAllowsMembershipEndAndCancelledEventPreservesParticipation()
             throws Exception {
         UUID team = team(football, "Tým", true);

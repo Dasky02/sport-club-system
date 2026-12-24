@@ -16,12 +16,12 @@ section: Sport a účast
 
 ## Odpovědět z přehledu
 
-Je-li nejbližší akcí trénink nebo zápas, zvolte **Odpovědět** u příslušného jména. Zvolte dostupnost, případně doplňte poznámku a stiskněte **Uložit odpověď**. Každé dítě má vlastní odpověď.
+U nejbližší akce zvolte **Odpovědět** u příslušného jména. Zvolte dostupnost, případně doplňte poznámku a stiskněte **Uložit odpověď**. Každé dítě má vlastní odpověď.
 
 ## Rozlišit stav akce
 
 - **Koncept** vidí jen ti, kdo mají oprávnění ke správě akce.
-- **Zveřejněno** znamená, že je akce dostupná oprávněným hráčům a rodičům. U tréninku a zápasu lze do uzávěrky odpovědět, pokud máte oprávnění k danému hráči.
+- **Zveřejněno** znamená, že je akce dostupná oprávněným hráčům a rodičům. U všech typů akcí lze do uzávěrky odpovědět, pokud máte oprávnění k danému hráči.
 - **Dokončeno** označuje uzavřenou akci. U viditelného zápasu si můžete přečíst potvrzené skóre.
 - **Zrušeno** znamená, že se termín nekoná nebo byla akce evidována jako neodehraná.
 

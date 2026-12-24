@@ -100,7 +100,7 @@ function DashboardOverview({ userId }: { userId: string }) {
       <div className="dashboard-agenda">
         <ResourceView {...agenda}>{({ published: [next, ...following], drafts }) => <>
           <NextEvent event={next} />
-          {next && next.type !== "OTHER" && (context?.ownPlayerId || !!context?.children.length) &&
+          {next && (context?.ownPlayerId || !!context?.children.length) &&
             <AvailabilityReplies key={next.id} userId={userId} id={next.id} />}
           {!next && user?.role === "ADMIN" && <div className="actions">
             <Link className="button" href="/calendar/new">Naplánovat akci</Link>

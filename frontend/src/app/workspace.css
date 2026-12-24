@@ -461,7 +461,12 @@ body:has(.site-header--app) { background: var(--white); }
 .data-panel .MuiDataGrid-cell--textCenter { justify-content: center; }
 .grid-cell-content { min-width: 0; }
 .grid-cell-content:has(.fee-title-cell) { width: 100%; }
-.data-panel .MuiDataGrid-row:hover { background: #f5f8f3; }
+/* Keep the row under a stationary pointer stable while the document scrolls. */
+.data-panel .MuiDataGrid-root .MuiDataGrid-row,
+.data-panel .MuiDataGrid-root .MuiDataGrid-row:hover { background: white; transition: none; }
+.data-panel .MuiDataGrid-root .MuiDataGrid-row:nth-child(even) { background: #f8faf8; }
+.data-panel .MuiDataGrid-row :is(.grid-edit-button, a) { transition: none; }
+.data-panel .MuiDataGrid-row :is(.grid-edit-button, a):hover { text-decoration: underline; text-underline-offset: .2em; }
 .data-panel [role="rowheader"] { font-weight: 680; }
 .data-panel .MuiDataGrid-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .data-panel .MuiDataGrid-cell code { color: #40584b; font-size: .83rem; }
@@ -866,7 +871,7 @@ a.record-row:focus-visible { outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .button, .workspace-links a, .club-admin-nav a, .calendar-event, .navigation-list a,
-  .data-panel .MuiDataGrid-row, .quick-filter, .record-drawer-close {
+  .quick-filter, .record-drawer-close {
     transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
   }
   .button:active:not(:disabled) { transform: translateY(1px); }
@@ -966,18 +971,17 @@ a.record-row:focus-visible { outline-offset: -2px; }
   .account-reset .actions, .cancel-fee-dialog .actions { display: grid; grid-template-columns: 1fr; }
 }
 .data-panel .pill.rules-locked { color: #784b0c; background: #fff0cc; }
+.competition-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin-block: .8rem 1rem; }
+.competition-steps > div { background: #f0f6f1; border-radius: .65rem; padding: .8rem 1rem; color: #355443; font-size: .9rem; }
+.competition-steps strong { display: block; min-height: 1.9rem; color: #153f2a; font-size: 1rem; }
+.competition-steps a, .club-guidance a { text-decoration: underline; text-underline-offset: .15em; }
 .club-guidance { padding: .9rem 1rem; border-inline-start: 4px solid #377659; background: #f0f6f1; color: #284736; line-height: 1.55; border-radius: 6px; }
 .club-guidance strong { display: block; margin-bottom: .35rem; }
 .seasons-page .grid-row-actions { gap: .45rem; flex-wrap: nowrap; }
 .seasons-page .grid-row-actions .grid-edit-button { min-height: 34px; padding: .35rem .65rem; }
 .seasons-page .archive-season { color: #495c53; background: #eff2f1; }
-.fee-overview .data-panel .MuiDataGrid-row,
-.fee-overview .data-panel .MuiDataGrid-row:hover { background: white; transition: none; }
-.fee-overview .data-panel .MuiDataGrid-row:nth-child(even) { background: #f8faf8; }
 .fee-overview .fee-title-cell:hover:not(:focus-visible) .fee-detail-arrow { color: var(--green-dark); background: #e4eee2; }
 .fee-overview .grid-edit-button:hover:not(:focus-visible) { background: #eaf0e7; }
-.fee-overview .MuiDataGrid-row :is(.grid-edit-button, a) { transition: none; }
-.fee-overview .MuiDataGrid-row :is(.grid-edit-button, a):hover { text-decoration: underline; text-underline-offset: .2em; }
 .fee-payment-summary[data-status="CANCELLED"] { background: #811f31; }
 .fee-payment-summary[data-status="CANCELLED"] :is(dt, .fee-payment-status) { color: #ffe4e7; }
 .fee-payment-summary[data-status="CANCELLED"] .fee-payment-balance { border-color: #ce8491; }
@@ -985,6 +989,15 @@ a.record-row:focus-visible { outline-offset: -2px; }
   .fee-overview .grid-cell-content { max-height: 4.2em; overflow: hidden; }
   .fee-overview .fee-detail-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }
+.teammate-contact { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; padding: .2rem .4rem; }
+.teammate-contact .player-profile-initials { width: 2rem; height: 2rem; font-size: .8rem; }
+.teammate-contact .teammate-message {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content;
+  margin-left: auto; padding: .45rem .75rem; border: 1px solid #aac5b4; border-radius: .55rem;
+  color: var(--green-dark); background: #edf6ef; font-size: .86rem; font-weight: 650;
+}
+.teammate-contact .teammate-message:hover { background: #deeee3; }
+.teammate-message svg, .team-sheet th button svg { width: 1rem; height: 1rem; vertical-align: middle; }
 .team-sheet { border-collapse: collapse; width: 100%; text-align: left; font-size: .92rem; overflow-wrap: anywhere; }
 .team-sheet :is(th,td) { padding: .8rem clamp(.35rem, 2vw, 1rem); border-bottom: 1px solid var(--line); }
 .team-sheet thead { background: #edf3ee; color: #254733; }

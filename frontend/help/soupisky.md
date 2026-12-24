@@ -12,7 +12,7 @@ Otevřete [Týmy](/teams) a u sezónního týmu zvolte **Zobrazit soupisku**. Na
 
 ## Najít hráče, soutěž nebo týmové statistiky
 
-V soupisce najděte jméno hráče a zkontrolujte jeho interval členství. Kliknutím na jméno otevřete dostupný sportovní profil. Přístup k cizímu podrobnému profilu závisí na vaší vazbě k hráči. V detailu týmu jsou také dostupné souhrny za sezónu a odkazy na soutěžní ročníky.
+V soupisce najděte jméno hráče a zkontrolujte jeho interval členství. Kliknutím na jméno spoluhráče zobrazíte jeho členství. Pokud má dostupný účet ve stejném týmu, můžete zvolit **Zahájit konverzaci**. Přístup k cizímu podrobnému profilu závisí na vaší vazbě k hráči. V detailu týmu jsou také dostupné souhrny za sezónu a odkazy na soutěžní ročníky.
 
 ![V detailu týmu najdete jména hráčů a období jejich členství.](/guides/roster.png)
 

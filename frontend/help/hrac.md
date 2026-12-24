@@ -10,9 +10,9 @@ section: Sport a účast
 
 Otevřete **Profil a členství** v nabídce účtu. V **Historii členství** najdete týmy, sporty, sezóny a intervaly členství od nejnovějšího. Profil zachovává členství i po přestupu. Odkaz na soupisku vede jen k týmu, ke kterému máte přístup.
 
-## Odpovědět na pozvánku k zápasu
+## Odpovědět na pozvánku
 
-V [Kalendáři](/calendar) otevřete trénink nebo zápas a najděte **Přijdete na trénink?** nebo **Přijdete na zápas?**. Vyberte **Přijdu**, **Omlouvám se** nebo **Zatím nevím**, případně přidejte poznámku, a zvolte **Uložit odpověď**. Odpověď můžete měnit do uzávěrky. Pokud akce nemá vlastní uzávěrku, platí její začátek.
+V [Kalendáři](/calendar) otevřete trénink, zápas nebo klubovou akci a najděte otázku k účasti. Vyberte **Přijdu**, **Omlouvám se** nebo **Zatím nevím**, případně přidejte poznámku, a zvolte **Uložit odpověď**. Odpověď můžete měnit do uzávěrky. Pokud akce nemá vlastní uzávěrku, platí její začátek.
 
 ![V horní části zápasu vyberte odpověď, případně přidejte poznámku a uložte dostupnost.](/guides/availability.png)
 
