@@ -155,7 +155,7 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   await mutate(`/seasons/${season.id}/archive`, {}, 200);
   await signInAs(parentLogin);
   await page.goto(detail);
-  await expect(page.getByText("Konverzace sezóny je pouze ke čtení.")).toBeVisible();
+  await expect(page.getByText("Zprávy můžete jen číst.")).toBeVisible();
   await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Odeslat zprávu" })).toHaveCount(0);
   await page.getByRole("button", { name: "Účastníci konverzace" }).click();
