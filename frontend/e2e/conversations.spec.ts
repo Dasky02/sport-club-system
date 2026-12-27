@@ -32,7 +32,7 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   const admin = credentials("spravce");
   await mutate("/auth/register", admin);
   await mutate("/auth/login", admin, 200);
-  await mutate("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await mutate("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await mutate("/club/setup", { token }, 200);
   const sport = await mutate("/sports", { code: "FOOTBALL", name: "Fotbal" });
   const now = Date.now();

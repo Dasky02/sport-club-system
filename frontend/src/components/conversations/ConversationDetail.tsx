@@ -269,7 +269,7 @@ function Participants({ detail, changed }: { detail: Detail; changed: () => void
 
   return <section className={styles.people} aria-label="Účastníci konverzace" aria-busy={busy}>
     <FormError error={error} />
-    <p className="subtle">Psaní se automaticky uzavře s koncem nebo archivací sezóny. <Link href="/help/zpravy">Přístup a soukromí zpráv</Link></p>
+    <p className="subtle">Psaní se automaticky uzavře s koncem nebo archivací sezóny. <Link href="/help/bezpecnost">Přístup a soukromí zpráv</Link></p>
     <ul className={styles.participants}>{participants.map((participant) => <li key={participant.userId}>
       <span className={styles.person}><ChatAvatar name={participant.displayName} />{participant.displayName}{participant.userId === user?.id && " (vy)"}</span>
       {canManageParticipants && participant.userId !== user?.id && (

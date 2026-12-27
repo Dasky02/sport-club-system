@@ -1,0 +1,11 @@
+services:
+  backend:
+    image: ${RECOVERY_IMAGE:?Missing isolated backend image}
+    ports: !override
+      - "127.0.0.1::8080"
+    restart: "no"
+    healthcheck:
+      interval: 2s
+      retries: 60
+  migrate:
+    image: ${RECOVERY_IMAGE:?Missing isolated backend image}

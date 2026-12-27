@@ -49,20 +49,7 @@ Příkaz si vyžádá přihlašovací jméno a dvakrát nové heslo se skrytým 
 
 ## Aktualizace, záloha a obnova
 
-Před změnou verze zazálohujte DB. Příklad z kořene (dump je soukromý provozní artefakt mimo Git):
-
-```sh
-mkdir -p .verification/backups
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > .verification/backups/sport-club.dump
-```
-
-Obnovu nejdříve procvičte na samostatné testovací DB/volume. Příklad pro cílovou DB bez provozních dat:
-
-```sh
-docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < .verification/backups/sport-club.dump
-```
-
-Obnova s `--clean` nahrazuje tabulky v cílové DB; nikdy ji nespouštějte nad živými daty bez schváleného obnovovacího postupu. Provozní zálohy kopírujte šifrovaně mimo server a pravidelně ověřujte jejich obnovitelnost. Zahoditelné lokální `.verification` úložiště z příkladu nenahrazuje produkční zálohovací službu.
+Před změnou verze zazálohujte databázi i odpovídající verze klíčů odděleně podle [provozního postupu](security-operations.md). Samotný pg_dump -Fc zálohu nešifruje. Obnovu ověřte v nové izolované databázi včetně čitelnosti zpráv a kontaktů. Starší instalace před V25 nemají všechny čtyři soubory klíčů. Pro ně před nasazením zvlášť zabezpečte původní messages.key a šifrovaný dump. Po nasazení ihned vytvořte nový pár záloh.
 
 Po reviewed změně: checkout schváleného commitu/release, rebuild `up --build -d --wait`, ověření health a browser flow. Flyway migrace se aplikují při startu; existující migrace nepřepisujte. Návrat starého image nemusí umět nové DB schéma — změny navrhujte kompatibilně nebo obnovte ověřenou zálohu. Nepoužívejte `down -v` na produkci.
 

@@ -785,6 +785,7 @@ class TeamsAndMembershipsTests {
                 b.post(
                         "/me/person",
                         Map.of(
+                                "privacyAcknowledged", true,
                                 "firstName",
                                 "Test",
                                 "lastName",

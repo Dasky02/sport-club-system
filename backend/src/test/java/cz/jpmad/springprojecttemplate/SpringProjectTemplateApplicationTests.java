@@ -327,7 +327,7 @@ class SpringProjectTemplateApplicationTests {
         assertThat(
                         browser.post(
                                         "/me/person",
-                                        Map.of("firstName", "Test", "lastName", "Member"),
+                                        Map.of("privacyAcknowledged", true, "firstName", "Test", "lastName", "Member"),
                                         browser.csrf())
                                 .statusCode())
                 .isEqualTo(201);

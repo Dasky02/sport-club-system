@@ -25,7 +25,7 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
   const member = { username: "clen-" + randomUUID().slice(0, 8), password: randomUUID() };
   await post("/auth/register", admin);
   await post("/auth/login", admin, 200);
-  await post("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await post("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await post("/club/setup", { token }, 200);
   const player = await post("/players", { person: {
     firstName: "Testovací", lastName: "Hráč", birthDate: "2010-01-01",

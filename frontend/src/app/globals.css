@@ -164,6 +164,20 @@ p { overflow-wrap: anywhere; }
   padding-inline: var(--gutter);
 }
 .page-shell:focus { outline: none; }
+.site-privacy { text-align: center; padding: 1.25rem var(--gutter); font-size: .875rem; }
+.site-privacy a { color: var(--muted); }
+.privacy-policy { max-width: 72ch; margin-inline: auto; padding-block: 2rem; line-height: 1.7; }
+.privacy-policy h2 { margin-top: 2rem; scroll-margin-top: 6rem; }
+.privacy-policy details { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 1.25rem; }
+.privacy-policy summary { padding: .8rem 1rem; font-weight: 650; color: var(--green); cursor: pointer; }
+.privacy-policy nav { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-block: 1rem; }
+.privacy-policy details nav { padding-inline: 1rem; }
+.privacy-policy a { overflow-wrap: anywhere; }
+.privacy-policy li + li { margin-top: .75rem; }
+@media (min-width: 901px) {
+  body:has(.site-header--app) .site-privacy { grid-column: 2; }
+}
+@media print { .site-privacy { display: none; } }
 
 .welcome {
   display: grid;

@@ -1,5 +1,33 @@
 # Ověření projektu
 
+## 27. 12. 2026 — Potvrzení při doplnění profilu
+
+Prošlo 66 cílených backendových testů, 42 frontendových testů, typecheck a sestavení obou obrazů. Na lokálním demu Chromium ověřilo odstranění úvodu zásad a odkazu z registračního formuláře. Vlastní profil vyžadoval zaškrtnutí, odkaz měl cíl nové karty a test ponechal účet nedokončený. API test ověřil odmítnutí chybějícího i záporného potvrzení a zápis potvrzení do auditu při uložení.
+
+## 27. 12. 2026 — Rozšířené zásady a navigace
+
+Prošlo 13 testů components.test.tsx, cílený ESLint stránky a komponentového testu a sestavení obou Docker obrazů. Na lokálním demu s reálným API prošel nový scénář auth.spec.ts na desktopu i mobilu. Host otevřel zásady z patičky registrace, přešel z obsahu na postup podání žádosti a ověřil odkaz na ÚOOÚ i šířku dokumentu. Ověření se týká funkčnosti stránky, nikoli právního souladu konkrétního klubu.
+
+## 27. 12. 2026 — Veřejná stránka ochrany osobních údajů
+
+Prošlo 37 testů Vitest v components.test.tsx, Help.test.tsx a p3.test.tsx, typecheck a ESLint změněných komponent. Test s náhradou odpovědi API ověřil přístup hosta po výpadku, opakované načtení zásad a odkaz z registrace. Prohlížeč proti živému backendu se pro tuto změnu netestoval.
+
+## 27. 12. 2026 — R02, R07, R11 a T12, rotace a obnova ze záloh
+
+Pracovní větev `feat/security-gdpr-hardening` nad `bde75ea`. Prošel příkaz `python scripts/check_recovery.py`. V izolované sestavě A proběhla rotace z V1 na V2 a ověření zápisů i čtení po restartu. Po odstranění zdrojových svazků byly do sestavy B obnoveny dva nezávisle šifrované archivy GnuPG. Porovnání všech řádků tabulek schématu public včetně docházky, úhrad, vazeb a šifrovaných hodnot bylo shodné. Přes API prošlo přihlášení správce, rodiče i dítěte, čtení kontaktů a konverzací, kontrola zůstatku rodičem, odmítnutí financí dítěti a nový zápis V2 s restartem. Ověřena vybraná oprávnění club_app.
+
+Čtyři pokusy nad dočasnými kopiemi klíčů potvrdily odmítnutí startu při chybějícím či nesprávném klíči zpráv V1 i V2. Samostatně prošly překážky minimalizace u účtu, hráčského profilu, rodičovské vazby a finančního předpisu i zkušební režim, opakování a jediný auditní zápis u volné osoby. Ověřeno odstranění kontejnerů, svazků, sítí a dočasného obrazu po úspěchu i po samostatně vyvolané výjimce se dvěma běžícími testovacími databázemi.
+
+Obě sestavy běžely postupně na stejném Docker hostiteli, bez provozních dat. Test používá HTTP na loopbacku, skutečné PostgreSQL a backend. Obnovuje dump se zachováním vlastníků. Nepokrývá fyzický přesun na jiný server, produkční klíče, koncové uživatelské rozhraní ani úplnou anonymizaci propojených osob.
+
+## 27. 12. 2026 — R02, R11 a T12, ochrana kontaktů a provoz
+
+Pracovní větev `feat/security-gdpr-hardening` nad `bde75ea`. Lokální Maven verify offline na JDK 21 s cílem Java 17 a odděleným domovským adresářem testů prošel s 237 testy. Testcontainers ověřily i přechod ze starší historie přes V25. Jednotkový test pokryl výměnu verze a nedostupný klíč. Prošel lint, typecheck a sestavení Docker obrazů včetně backendu na Java 17. Tři časové limity při souběhu kontrol se při opakování Vitestu s jedním workerem neopakovaly, prošlo 164 testů.
+
+V izolovaném projektu Compose s oddělenými rolemi a lokální HTTPS proxy na portu 18443 prošla kontrola certifikátu proti exportované CA bez instalace důvěry do Windows. Ověření rolí potvrdilo zákaz CREATE ve schématu public, DELETE nad messages a UPDATE historie Flyway pro club_app, povolený INSERT zpráv a vypnutý superuser. Po změně načítání nápovědy prošlo přes HTTPS všech 16 testů auth.spec.ts na desktopu a mobilu i desktopové scénáře conversations.spec.ts a frontend-release.spec.ts včetně stažení profilového JSON, změny účtu a vypršení relace. Testovací klient prohlížeče používal konkrétní SPKI a Node lokální CA. Dřívější pokusy překročily časový limit načtení nápovědy.
+
+Na syntetických datech proběhla příprava klíčů verze 2 a šifrovaná záloha se dvěma dočasnými příjemci GnuPG. Obnova do prázdné oddělené DB zachovala 24 šifrovaných zpráv a dvě šifrované e-mailové adresy. Archiv klíčů šel dešifrovat a obsahoval osm souborů pro dvě verze. Na oddělené kopii prošel rollback i potvrzená minimalizace nepropojené testovací osoby. Žádné zásahy do běžné klubové DB. Celá sada E2E, obnova celé instalace na novém hostiteli, veřejné TLS a skutečná retenční politika provozovatele nejsou tímto ověřené.
+
 ## 24. 12. 2026 — Profil spoluhráče, souhrny akcí a prohlídka portálu
 
 Pracovní změny nad `dae38c1`. Prošlo 50 testů EventsTests, TeamsAndMembershipsTests a ConversationTests s PostgreSQL, 159 testů Vitest, typecheck, lint, sestavení obou obrazů a 6 cílených testů Playwright nad prohlídkou na desktopu a mobilu. Zahrnují zvětšení, šipky, dotyková gesta, automatické střídání a načtení obrázků. Celý backend ani celá sada E2E neběžely.

@@ -377,3 +377,9 @@ Příznak conversations.roster_title rozlišuje automaticky pojmenované konverz
 Formuláře i API odstraňují běžné, nezalomitelné i úzké nezalomitelné mezery. Prázdné pole se ukládá jako NULL. Omezení persons_phone_format v PostgreSQL vyžaduje u neprázdné hodnoty znak + a 7 až 15 číslic bez mezer, první číslice nesmí být nula. Po +420 se vyžaduje devět číslic. Kontrola ověřuje tvar, nikoli existenci čísla.
 
 Migrace normalizuje rozpoznatelné starší hodnoty. Pokud zůstanou neplatné údaje, omezení platí pro nové a změněné řádky. Po opravě starších hodnot dokončete kontrolu příkazem `ALTER TABLE persons VALIDATE CONSTRAINT persons_phone_format`.
+
+## V25 – kontakty a uložené názvy konverzací
+
+V25 převádí persons.email, persons.phone a conversations.title na text a v transakci zašifruje stávající hodnoty. NULL zůstává NULL. Tvar telefonu po V25 kontroluje API. Databáze už kontroluje tvar zašifrované hodnoty, nikoli délku předvolby. Tělo zprávy z V21 se nepřepisuje. Každý ze čtyř sloupců používá vlastní klíč AES-256-GCM. Prefix gN označuje verzi klíče, autentizace zahrnuje UUID řádku. Při startu backend ověří vzorek z každé použité verze v každém sloupci.
+
+Změna vyžaduje odstávku a zálohu před i po migraci. Kontakty se v SQL nepoužívají pro vyhledávání ani řazení. Jména, data narození pro hráčské kontroly, platby, důvody, texty oznámení, vazby a časy zůstávají čitelné. Pomocí [provozního postupu](security-operations.md) chraňte přístupy a zálohy. Starou verzi aplikace nepřipojujte k nové databázi.

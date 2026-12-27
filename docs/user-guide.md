@@ -271,3 +271,6 @@ U tréninku, zápasu i klubové akce nad přehledem spoluhráčů zvolte **Přij
 ## Veřejná sdělení a soukromé zprávy
 
 Správce zveřejní nebo stáhne text na přihlašovací stránce v Administraci pod Oznámení při přihlášení. Veřejný text neobsahuje osobní údaje. Smazání osobního oznámení lze deset sekund zrušit. Zprávy se ukládají šifrovaně na serveru. Provozovatel musí samostatně zálohovat [klíč zpráv](database.md#v21-a-v22).
+
+
+V patičce otevřete **Ochrana osobních údajů**. Zásady jsou dostupné bez přihlášení na `/privacy-policy`, z registrace, profilu i z nápovědy **Bezpečnost a soukromí**. Ve vlastním profilu lze stáhnout údaje profilu jako čitelný soubor JSON. O širší kopii, opravu či výmaz požádejte klub soukromou cestou.

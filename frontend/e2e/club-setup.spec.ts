@@ -44,6 +44,7 @@ test("osoba, jednorázový ADMIN setup a dva sporty přes skutečné API", async
   await page.getByLabel("Jméno", { exact: true }).fill("Testovací");
   await page.getByLabel("Příjmení", { exact: true }).fill("Správce");
   const onboardingDone = page.waitForResponse(response => response.url().endsWith("/me/person") && response.request().method() === "POST");
+  await page.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }).check();
   await page.getByRole("button", { name: "Uložit osobní údaje" }).click();
   expect((await onboardingDone).status()).toBe(201);
   await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).profileState)

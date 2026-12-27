@@ -39,6 +39,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (!form.has("privacyAcknowledged")) return;
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
     const birthDate = String(form.get("birthDate") ?? "") || null;
@@ -64,7 +65,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
     setFieldErrors({});
     try {
       await createMyPerson({
-        firstName, lastName, birthDate,
+        firstName, lastName, birthDate, privacyAcknowledged: true,
         email: String(form.get("email") ?? "").trim() || null,
         phone,
       });
@@ -90,6 +91,13 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
         <div className="form-grid">
           <FormField name="email" label="E-mail (nepovinný)" type="email" autoComplete="email" maxLength={254} disabled={pending} error={fieldErrors.email} />
           <FormField name="phone" label="Telefon (nepovinný)" type="tel" autoComplete="tel" maxLength={40} disabled={pending} error={fieldErrors.phone} />
+        </div>
+        <div className="checkbox-field">
+          <input id="privacyAcknowledged" name="privacyAcknowledged" type="checkbox" required disabled={pending} />
+          <span>
+            <label htmlFor="privacyAcknowledged">Souhlasím se zpracováním vyplněných osobních údajů pro založení mého profilu.</label>{" "}
+            <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Zásady zpracování osobních údajů</Link>
+          </span>
         </div>
         {error !== null && Object.keys(fieldErrors).length > 0 && <div className="message message-error" role="alert">Zkontrolujte označená pole.</div>}
         <button className="button" type="submit" disabled={pending}>{pending ? "Ukládám…" : "Uložit osobní údaje"}</button>
@@ -123,6 +131,16 @@ function FirstSetupLink() {
     ? <Link className="text-button profile-setup-link" href="/setup">Převzít správu klubu</Link> : null;
 }
 
+function downloadProfile({ firstName, lastName, birthDate, email, phone }: PersonResponse) {
+  const data = JSON.stringify({ firstName, lastName, birthDate, email, phone }, null, 2);
+  const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "muj-profil.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function ExistingPerson() {
   const { user, context } = useAuth();
   const [resource, setResource] = useState<PersonState>({ state: "loading" });
@@ -145,7 +163,14 @@ function ExistingPerson() {
       <div><dt>Datum narození</dt><dd>{resource.person.birthDate ? new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague" }).format(new Date(`${resource.person.birthDate}T12:00:00Z`)) : "Neuvedeno"}</dd></div>
       <div><dt>E-mail</dt><dd>{resource.person.email ?? "Neuvedeno"}</dd></div>
       <div><dt>Telefon</dt><dd>{resource.person.phone ?? "Neuvedeno"}</dd></div>
-    </dl><p className="subtle">Pro opravu osobních údajů kontaktujte správce klubu.</p></article>}
+    </dl>
+      <p className="subtle">Pro opravu osobních údajů kontaktujte správce klubu.</p>
+      <button className="button button-secondary" type="button" onClick={() => downloadProfile(resource.person)}>
+        Stáhnout údaje profilu (JSON)
+      </button>
+      <p className="subtle">Soubor obsahuje osobní údaje v čitelné podobě. <Link href="/help/bezpecnost">Jak chránit své údaje</Link></p>
+      <Link href="/privacy-policy">Zásady zpracování osobních údajů</Link>
+    </article>}
     {user?.role === "USER" && user.accountType === "STANDARD" && context && !context.ownPlayerId &&
       !context.children.length && !context.teamContexts.length && <FirstSetupLink />}
     {user?.role === "ADMIN" && <Link className="text-button profile-setup-link" href="/setup">Nastavení klubu</Link>}

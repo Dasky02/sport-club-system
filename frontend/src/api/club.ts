@@ -27,7 +27,7 @@ export const requestPersonLink = () =>
   mutateWithCsrf<PersonLinkStatus, Record<string, never>>("POST", personLinkPath, {});
 export const withdrawPersonLink = () => mutateWithCsrf<void, undefined>("DELETE", personLinkPath);
 
-export function createMyPerson(request: PersonRequest): Promise<PersonResponse> {
+export function createMyPerson(request: PersonRequest & { privacyAcknowledged: true }): Promise<PersonResponse> {
   return mutateWithCsrf<PersonResponse, PersonRequest>("POST", "/me/person", request);
 }
 

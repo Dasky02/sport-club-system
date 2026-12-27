@@ -48,7 +48,7 @@ test("fotbal a basketbal v jednom klubu od soupisky po opravenou archivovanou se
       const credentials = { username: name.toLowerCase() + "-" + randomUUID(), password: randomUUID() };
       await api("POST", "/auth/register", credentials, 201);
       await api("POST", "/auth/login", credentials);
-      return api<Id>("POST", "/me/person", { firstName: name, lastName: "Test", birthDate: "2000-01-01" }, 201);
+      return api<Id>("POST", "/me/person", { privacyAcknowledged: true, firstName: name, lastName: "Test", birthDate: "2000-01-01" }, 201);
     }
     await register(admin, "Správce");
     await admin("POST", "/club/setup", { token });

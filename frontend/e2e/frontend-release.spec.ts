@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
@@ -37,14 +38,23 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
     await expect(page.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" })).toBeVisible();
     await page.getByLabel("Jméno", { exact: true }).fill(firstName);
     await page.getByLabel("Příjmení", { exact: true }).fill(lastName);
+    await page.getByLabel("E-mail (nepovinný)", { exact: true }).fill("member@example.test");
     const csrf = page.waitForResponse((response) => response.url().endsWith("/auth/csrf"));
     const save = page.waitForResponse((response) => response.url().endsWith("/me/person") && response.request().method() === "POST");
+    await page.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }).check();
     await page.getByRole("button", { name: "Uložit osobní údaje" }).click();
     const [csrfResponse, saveResponse] = await Promise.all([csrf, save]);
     expect(saveResponse.status()).toBe(201);
     const token = (await csrfResponse.json()).token;
     expect(await saveResponse.request().headerValue("x-csrf-token") === token).toBe(true);
     await expect(page.getByRole("heading", { name: `${firstName} ${lastName}` })).toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Stáhnout údaje profilu (JSON)" }).click();
+    const file = await download;
+    expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual({
+      firstName, lastName, birthDate: null, email: "member@example.test", phone: null,
+    });
+    await file.delete();
     return token;
   }
 

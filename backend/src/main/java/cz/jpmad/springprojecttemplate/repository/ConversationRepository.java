@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
 @RequiredArgsConstructor
 public class ConversationRepository {
     private final NamedParameterJdbcTemplate jdbc;
@@ -53,7 +54,7 @@ public class ConversationRepository {
     private static final String CONVERSATION_SELECT =
             TEAM_SELECT
                     + """
-                             , c.id,
+                             , c.id, c.roster_title,
                             CASE WHEN c.roster_title THEN (
                                 SELECT CASE count(*)
                                     WHEN 0 THEN 'Konverzace bez dalších účastníků'
@@ -85,11 +86,13 @@ public class ConversationRepository {
                 ORDER BY m.sent_at DESC LIMIT 1), c.created_at) DESC, c.id
             """;
     private static final RowMapper<Team> TEAM = (r, i) -> team(r);
-    private static final RowMapper<Conversation> CONVERSATION =
+    private final MessageCipher titles = new MessageCipher(MessageCipher.Field.TITLE);
+    private final RowMapper<Conversation> CONVERSATION =
             (r, i) ->
                     new Conversation(
                             id(r, "id"),
-                            r.getString("title"),
+                            r.getBoolean("roster_title") ? r.getString("title")
+                                    : titles.decrypt(id(r, "id"), r.getString("title")),
                             team(r),
                             id(r, "created_by"),
                             time(r, "created_at"),
@@ -100,12 +103,12 @@ public class ConversationRepository {
     private static final RowMapper<Participant> PARTICIPANT =
             (r, i) ->
                     new Participant(id(r, "id"), r.getString("display_name"), time(r, "joined_at"));
-    private final MessageCipher cipher = new MessageCipher();
+    private final MessageCipher cipher = new MessageCipher(MessageCipher.Field.MESSAGES);
 
     @jakarta.annotation.PostConstruct
     void verifyMessageKey() {
-        jdbc.getJdbcTemplate().query("SELECT id,body FROM messages LIMIT 1", (org.springframework.jdbc.core.RowCallbackHandler)
-                row -> cipher.decrypt(row.getObject(1, UUID.class), row.getString(2)));
+        cipher.verify(jdbc.getJdbcTemplate());
+        titles.verify(jdbc.getJdbcTemplate());
     }
 
     private final RowMapper<Message> MESSAGE =
@@ -234,7 +237,7 @@ public class ConversationRepository {
                 VALUES (:conversation,:title,:team,:actor,:now,:rosterTitle)
                 """,
                 conversation(id)
-                        .addValue("title", request.title().strip())
+                        .addValue("title", titles.encrypt(id, request.title().strip()))
                         .addValue("rosterTitle", Boolean.TRUE.equals(request.rosterTitle()))
                         .addValue("team", request.teamSeasonId())
                         .addValue("actor", actor)

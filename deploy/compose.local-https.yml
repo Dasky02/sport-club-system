@@ -1,0 +1,27 @@
+services:
+  backend:
+    environment:
+      SESSION_COOKIE_SECURE: 'true'
+      SERVER_SERVLET_SESSION_TIMEOUT: ${CLUB_SESSION_TIMEOUT:-30m}
+      CORS_ALLOWED_ORIGINS: https://localhost:${CLUB_TLS_PORT:-8443}
+    ports: !reset []
+  frontend:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: /api
+    ports: !reset []
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      PUBLIC_HOST: localhost
+      ACME_EMAIL: local@example.invalid
+    ports:
+      - "127.0.0.1:${CLUB_TLS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - local-caddy-data:/data
+    depends_on:
+      frontend:
+        condition: service_healthy
+volumes:
+  local-caddy-data:

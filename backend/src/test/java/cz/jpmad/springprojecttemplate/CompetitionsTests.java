@@ -740,7 +740,7 @@ class CompetitionsTests {
         ok(a.post("/auth/register", credentials), 201);
         ok(a.post("/auth/login", credentials), 200);
         if (complete) {
-            ok(a.post("/me/person", Map.of("firstName", "Test", "lastName", "Account")), 201);
+            ok(a.post("/me/person", Map.of("privacyAcknowledged", true, "firstName", "Test", "lastName", "Account")), 201);
         }
         return a;
     }

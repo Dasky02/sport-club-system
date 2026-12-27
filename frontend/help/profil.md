@@ -14,7 +14,7 @@ section: Účet a orientace
 
 ## Klub mě ještě neeviduje
 
-Vyplňte jméno a příjmení. Datum narození, e-mail a telefon můžete doplnit. Zvolte **Uložit osobní údaje**. Dokončením profilu získáte vlastní osobní záznam. Hráčský profil, členství a rodičovské zastupování přidává správce samostatně.
+Vyplňte jméno a příjmení. Datum narození, e-mail a telefon můžete doplnit. Přečtěte si [zásady zpracování osobních údajů](/privacy-policy), zaškrtněte souhlas se zpracováním údajů pro založení profilu a zvolte **Uložit osobní údaje**. Dokončením profilu získáte vlastní osobní záznam. Hráčský profil, členství a rodičovské zastupování přidává správce samostatně.
 
 ## Co funguje při čekání
 

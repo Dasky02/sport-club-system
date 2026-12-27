@@ -138,3 +138,6 @@ Doporučený postup: krátké větve, PR, alespoň jedno schválení kolegou a p
 Backend a API klient vycházejí z `petrsafrata/Spring-project-template`, commit `32dded5e33b83f038655199eb81044fa3d4c66a8`. Zachovány jsou vrstvy a Java package šablony, User/UserRepository/UserService, DTO records, handler chyb, InfoController/InfoService/OpenApiConfig, Maven Wrapper, PostgreSQL a Testcontainers. Přehled cílených úprav je v [NOTICE](NOTICE) a dokumentaci. [LICENSE](LICENSE) včetně původního oznámení Petr Šafrata je zachována.
 
 Nový veřejný repozitář má vlastní Git historii a neobsahuje privátní `.env` soubory šablony. Publikování proběhlo po kontrole připraveného obsahu. Původní privátní repozitář nebyl upraven. Výsledky automatických kontrol jsou v [GitHub Actions](https://github.com/Dasky02/sport-club-system/actions/workflows/ci.yml).
+
+
+Pro nové instalace viz [oddělené role PostgreSQL, lokální HTTPS, klíče a zálohy](docs/security-operations.md).

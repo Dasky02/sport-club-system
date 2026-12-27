@@ -116,8 +116,8 @@ Table persons {
   first_name varchar(100) [not null]
   last_name varchar(100) [not null]
   birth_date date
-  email varchar(254)
-  phone varchar(40) [note: 'V24 persons_phone_format, NULL nebo + a 7 až 15 číslic bez mezer, po +420 devět číslic']
+  email text [note: 'V25 AES-256-GCM, volitelný kontakt']
+  phone text [note: 'V25 AES-256-GCM, formát čísla kontroluje API']
   Note: 'Osobní údaje hráčů, trenérů a zástupců. Hráč musí mít datum narození; kontroluje backend. Jména ani rodinné kontakty nejsou jedinečné.'
 }
 
@@ -666,7 +666,7 @@ Table fee_payments {
 Table conversations {
   roster_title boolean [not null, default: false]
   id uuid [pk]
-  title varchar(160) [not null]
+  title text [not null, note: 'V25 AES-256-GCM']
   team_season_id uuid [not null, ref: > team_seasons.id]
   created_by uuid [not null, ref: > users.id]
   created_at timestamptz [not null]

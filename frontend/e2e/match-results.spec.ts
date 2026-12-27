@@ -23,7 +23,7 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   const account = { username: "vysledky-" + randomUUID().slice(0, 8), password: randomUUID() };
   await post("/auth/register", account);
   await post("/auth/login", account, 200);
-  await post("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await post("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await post("/club/setup", { token }, 200);
   const sport = await post("/sports", { code: "FOOTBALL", name: "Fotbal" });
   const now = Date.now();

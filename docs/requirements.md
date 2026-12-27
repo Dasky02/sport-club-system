@@ -94,3 +94,6 @@ Relativní doporučený harmonogram ODT (2 týdny návrh, 5 implementace, 2 test
 Příspěvky podporují serverové filtrování při zachování rozsahu správce, člena a rodiče. Zprávy používají hranice historie podle členství a viditelnosti zprávy. Distribuce obsahuje obnovitelné vydání a kontrolu dvojice obrazů pro společný origin. Beze změny tabulek a oprávnění. Stav ověření uvádí [protokol](verification.md). O přijetí klubem rozhodne [pilot](demo.md#pilot).
 
 R02, R08, R10, R11, T14 – soupiska zobrazuje období ve společném sezónním týmu, schránka umožňuje odvolat mazání, správce publikuje veřejné sdělení při přihlášení. Text zpráv je v databázi šifrován serverem. Kontaktní telefon používá mezinárodní zápis.
+
+
+R02, R11 a T12 doplňuje V25, profilový export a [provozní postup](security-operations.md). Aktivace oddělených rolí a lokálního HTTPS vyžaduje příslušné Compose soubory. Úplná akceptace vyžaduje ověření konkrétního nasazení a doplnění zásad provozovatelem.

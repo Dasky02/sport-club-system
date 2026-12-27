@@ -99,7 +99,7 @@ class ConversationUpgradeTests {
 
     private static void createLegacyUser(JdbcTemplate db, UUID id, String username) {
         UUID person = UUID.randomUUID();
-        db.update("INSERT INTO persons(id,first_name,last_name) VALUES (?,'Legacy','User')", person);
+        db.update("INSERT INTO persons(id,first_name,last_name,email,phone) VALUES (?,'Legacy','User','old@example.test','+420777123456')", person);
         db.update("""
                 INSERT INTO users(id,person_id,username,password_hash,role,created_at,updated_at)
                 VALUES (?,?,?,?,'USER',now(),now())
@@ -113,6 +113,12 @@ class ConversationUpgradeTests {
                 WHERE success AND version IN ('15','16','17') ORDER BY installed_rank
                 """, String.class)).containsExactly("15", "16", "17");
 
+        for (String column : new String[]{"email", "phone"}) {
+            assertThat(db.queryForObject("SELECT " + column + " FROM persons LIMIT 1", String.class))
+                    .startsWith("g1:").doesNotContain("old@example.test", "777123456");
+        }
+        assertThat(db.queryForObject("SELECT title FROM conversations WHERE id=?", String.class, CONVERSATION))
+                .startsWith("g1:").doesNotContain("Legacy conversation");
         var owner = new Browser();
         var returning = new Browser();
         assertThat(owner.post("/auth/login", Map.of("username", "legacy-owner", "password", PASSWORD), 200)

@@ -436,7 +436,7 @@ class GuardiansAndChildAccountsTests {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='PERSON_LINK_REQUESTED'",
                         Long.class)).isEqualTo(1);
         assertThat(json(a.get("/admin/users/" + id)).path("personLinkRequestState").asText()).isEqualTo("REQUESTED");
-        error(pending.post("/me/person", Map.of("firstName", "Duplicate", "lastName", "Profile")),
+        error(pending.post("/me/person", Map.of("privacyAcknowledged", true, "firstName", "Duplicate", "lastName", "Profile")),
                 409, "PERSON_LINK_REQUEST_PENDING");
         error(pending.get("/players/" + player), 403, "PROFILE_INCOMPLETE");
         ok(a.post("/admin/users/" + id + "/person-link", with("personId", person)), 200);
@@ -492,7 +492,7 @@ class GuardiansAndChildAccountsTests {
         assertThat(json(denied).path("personLinkRequestState").asText()).isEqualTo("DECLINED");
         assertThat(json(pending.get(request)).path("requestState").asText()).isEqualTo("DECLINED");
         error(pending.get("/events"), 403, "PROFILE_INCOMPLETE");
-        ok(pending.post("/me/person", Map.of("firstName", "New", "lastName", "Member")), 201);
+        ok(pending.post("/me/person", Map.of("privacyAcknowledged", true, "firstName", "New", "lastName", "Member")), 201);
         assertThat(json(pending.get(request)).path("linked").asBoolean()).isTrue();
         assertThat(json(pending.get(request)).path("requestState").isNull()).isTrue();
     }
@@ -768,6 +768,7 @@ class GuardiansAndChildAccountsTests {
                     b.post(
                             "/me/person",
                             Map.of(
+                                    "privacyAcknowledged", true,
                                     "firstName",
                                     "Test",
                                     "lastName",

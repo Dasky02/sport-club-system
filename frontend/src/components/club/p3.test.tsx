@@ -105,6 +105,8 @@ describe("P3 formuláře a omezení", () => {
   });
   it("dítě má osobní údaje pouze ke čtení bez setup linku a bez finančních dotazů", async () => {
     identity = { ...child }; context = { ...userContext, accountType: "CHILD", ownPlayerId: "player" }; mock.onGet("/me/person").reply(200, childPerson); view(<PersonProfile />);
+    expect(await screen.findByRole("button", { name: "Stáhnout údaje profilu (JSON)" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Jak chránit své údaje" })).toHaveAttribute("href", "/help/bezpecnost");
     await screen.findByRole("heading", { name: "Eliška Testovací" }); expect(screen.queryByRole("textbox")).not.toBeInTheDocument(); expect(screen.queryByRole("link", { name: "Nastavení klubu" })).not.toBeInTheDocument(); expect(mock.history.get.every(request => !/fee|payment|finance/.test(request.url ?? ""))).toBe(true);
   });
   it("dětský dashboard nabízí vlastní sportovní profil a nemá rodičovskou ani správní navigaci", async () => {

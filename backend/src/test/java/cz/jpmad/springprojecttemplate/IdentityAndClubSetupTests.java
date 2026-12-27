@@ -56,15 +56,30 @@ class IdentityAndClubSetupTests {
     }
 
     @Test
+    void profileRequiresPrivacyAcknowledgementBeforeWritingPersonOrAudit() throws Exception {
+        var browser = account(false);
+        assertError(browser.post("/me/person", Map.of("firstName", "Jan", "lastName", "Test")),
+                400, "VALIDATION_ERROR");
+        assertError(browser.post("/me/person", Map.of("firstName", "Jan", "lastName", "Test",
+                "privacyAcknowledged", false)), 400, "VALIDATION_ERROR");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM persons", Long.class)).isZero();
+        assertThat(browser.post("/me/person", personBody()).statusCode()).isEqualTo(201);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action='PROFILE_PRIVACY_ACKNOWLEDGED'",
+                Long.class)).isEqualTo(1);
+    }
+
+    @Test
     void phoneIsValidatedByHttpAndDatabase() throws Exception {
         var browser = account(false);
         for (String invalid : java.util.List.of("777122536", "+420 123", "+420 777 abc 123", "+012345678")) {
-            assertError(browser.post("/me/person", Map.of("firstName", "Jan", "lastName", "Test", "phone", invalid)),
+            assertError(browser.post("/me/person", Map.of("privacyAcknowledged", true, "firstName", "Jan", "lastName", "Test", "phone", invalid)),
                     400, "VALIDATION_ERROR");
         }
         var result = browser.post("/me/person",
-                Map.of("firstName", "Jan", "lastName", "Test", "phone", "+420 777 12 25 36"));
+                Map.of("privacyAcknowledged", true, "firstName", "Jan", "lastName", "Test", "phone", "+420 777 12 25 36"));
         assertThat(json(result).path("phone").asText()).isEqualTo("+420777122536");
+        assertThat(jdbc.queryForObject("SELECT phone FROM persons WHERE id=?::uuid", String.class,
+                json(result).path("id").asText())).startsWith("g1:").doesNotContain("777122536");
         for (String invalid : java.util.List.of("777122536", "+42012345678", "+420 777 12 25 36", "+012345678")) {
             org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                     jdbc.update("UPDATE persons SET phone=? WHERE id=?::uuid", invalid, json(result).path("id").asText()))
@@ -92,7 +107,7 @@ class IdentityAndClubSetupTests {
         var person =
                 browser.post(
                         "/me/person",
-                        Map.of("firstName", "  Petr  ", "lastName", " Novák ", "phone", " "));
+                        Map.of("privacyAcknowledged", true, "firstName", "  Petr  ", "lastName", " Novák ", "phone", " "));
         assertThat(person.statusCode()).as(person.body()).isEqualTo(201);
         var data = json(person);
         assertThat(data.path("firstName").asText()).isEqualTo("Petr");
@@ -122,6 +137,7 @@ class IdentityAndClubSetupTests {
                 browser.post(
                         "/me/person",
                         Map.of(
+                                "privacyAcknowledged", true,
                                 "firstName",
                                 " ",
                                 "lastName",
@@ -135,13 +151,14 @@ class IdentityAndClubSetupTests {
         assertError(
                 browser.post(
                         "/me/person",
-                        Map.of("firstName", "A", "lastName", "B", "birthDate", "2999-01-01")),
+                        Map.of("privacyAcknowledged", true, "firstName", "A", "lastName", "B", "birthDate", "2999-01-01")),
                 400,
                 "VALIDATION_ERROR");
         assertError(
                 browser.post(
                         "/me/person",
                         Map.of(
+                                "privacyAcknowledged", true,
                                 "firstName",
                                 "A",
                                 "lastName",
@@ -162,6 +179,7 @@ class IdentityAndClubSetupTests {
                 browser.post(
                         "/me/person",
                         Map.of(
+                                "privacyAcknowledged", true,
                                 "firstName",
                                 "A",
                                 "lastName",
@@ -484,8 +502,8 @@ class IdentityAndClubSetupTests {
         }
     }
 
-    private Map<String, String> personBody() {
-        return Map.of("firstName", "Petr", "lastName", "Novák");
+    private Map<String, Object> personBody() {
+        return Map.of("privacyAcknowledged", true, "firstName", "Petr", "lastName", "Novák");
     }
 
     private Browser account(boolean complete) throws Exception {

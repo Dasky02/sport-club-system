@@ -19,7 +19,7 @@ async function check(identity: UserResponse | null, context: AccountContext, top
   render(<Help />);
   const nav = await screen.findByRole("navigation", { name: "Obsah nápovědy" });
   expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href")))
-    .toEqual([...topics, "potize"].map((id) => `/help/${id}`));
+    .toEqual([...topics, "bezpecnost", "potize"].map((id) => `/help/${id}`));
 }
 
 const team = { teamSeasonId: "team", capabilities: [] as "READ_TEAM"[], coach: true };

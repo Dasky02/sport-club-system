@@ -6,6 +6,8 @@ section: Zprávy a příspěvky
 
 # Týmové konverzace a zprávy
 
+[Jak portál chrání zprávy a kdo je může číst](/help/bezpecnost)
+
 ## Vyhledat a přečíst konverzaci
 
 V [Zprávách](/messages) hledejte podle názvu konverzace, týmu nebo sezóny. Zprávy ostatních se označí jako přečtené, jakmile se zobrazí ve viditelné části otevřené konverzace. Volba **Načíst starší zprávy** zachová místo, kde čtete. V záhlaví lze použít **Obnovit zprávy**.

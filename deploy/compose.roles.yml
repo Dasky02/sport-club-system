@@ -1,0 +1,54 @@
+services:
+  roles:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-sport_club}
+      PGDATABASE: ${POSTGRES_DB:-sport_club}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set admin password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set unique app password}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Set unique migration password}
+    volumes:
+      - ./deploy/roles.sql:/roles.sql:ro
+    command: ["psql", "-X", "-f", "/roles.sql"]
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sport_club}
+      POSTGRES_USER: club_migration
+      POSTGRES_PASSWORD: ${MIGRATION_DB_PASSWORD:?Set unique migration password}
+    command: ["migrate"]
+    volumes:
+      - message-keys:/home/app/.sport-club
+      - ./deploy/prepare-keys.sh:/prepare-keys.sh:ro
+    depends_on:
+      roles:
+        condition: service_completed_successfully
+  grants:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: club_migration
+      PGDATABASE: ${POSTGRES_DB:-sport_club}
+      PGPASSWORD: ${MIGRATION_DB_PASSWORD:?Set unique migration password}
+    volumes:
+      - ./deploy/grants.sql:/grants.sql:ro
+    command: ["psql", "-X", "-f", "/grants.sql"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  backend:
+    environment:
+      POSTGRES_USER: club_app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?Set unique app password}
+      SPRING_FLYWAY_ENABLED: 'false'
+    volumes:
+      - message-keys:/home/app/.sport-club:ro
+    depends_on:
+      grants:
+        condition: service_completed_successfully

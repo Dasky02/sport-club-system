@@ -23,7 +23,7 @@ test("P7: správce vystaví předpis, zaúčtuje a stornuje úhrady a vlastník 
   const admin = { username: "spravce-" + randomUUID().slice(0, 8), password: randomUUID() };
   await mutate("/auth/register", admin);
   await mutate("/auth/login", admin, 200);
-  await mutate("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await mutate("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await mutate("/club/setup", { token }, 200);
   const season = await mutate("/seasons", { name: "Sezóna příspěvků", startsOn: "2020-01-01", endsOn: "2030-01-01" });
   const player = await mutate("/players", { person: { firstName: "Testovací", lastName: "Dítě", birthDate: "2010-01-01" } });

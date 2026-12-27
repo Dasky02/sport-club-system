@@ -5,6 +5,19 @@ import { expect, test } from "@playwright/test";
 const appVersion = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080/api";
 
+test("host otevře zásady z patičky a přejde na postup podání žádosti", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByRole("link", { name: "Jak zpracováváme osobní údaje" })).toHaveCount(0);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Ochrana osobních údajů" }).click();
+  await expect(page).toHaveURL(/\/privacy-policy$/);
+  await page.getByText("Obsah zásad", { exact: true }).click();
+  const contents = page.getByRole("navigation", { name: "Obsah zásad" });
+  await contents.getByRole("link", { name: /Jak podat žádost/ }).click();
+  await expect(page.getByRole("heading", { name: /Jak podat žádost/ })).toBeInViewport();
+  await expect(page.getByRole("link", { name: /Jak podat stížnost/ })).toHaveAttribute("href", /^https:\/\/uoou\.gov\.cz\//);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test("přihlašovací formuláře bez JavaScriptu neodesílají hesla a přihlášení má odkaz na obnovu", async ({ browser, baseURL, page }) => {
   const anonymous = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {

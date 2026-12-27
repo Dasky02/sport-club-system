@@ -23,7 +23,7 @@ test("P5: navigace, plánování tréninku, kalendář a přečtení oznámení"
   const account = { username: "kalendar-" + randomUUID().slice(0, 8), password: "E2e-calendar-test-password" };
   await post("/auth/register", account);
   await post("/auth/login", account, 200);
-  const person = await post("/me/person", { firstName: "Testovací", lastName: "Správce", birthDate: "1990-01-01" });
+  const person = await post("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce", birthDate: "1990-01-01" });
   await post("/club/setup", { token }, 200);
   const now = Date.now();
   const startsAt = new Date(now + 86_400_000).toISOString();

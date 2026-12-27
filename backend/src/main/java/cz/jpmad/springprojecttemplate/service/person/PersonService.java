@@ -2,7 +2,6 @@ package cz.jpmad.springprojecttemplate.service.person;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.person.dto.*;
-import cz.jpmad.springprojecttemplate.model.person.Person;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.model.user.enums.AccountType;
 import cz.jpmad.springprojecttemplate.model.user.enums.PersonLinkRequestState;
@@ -24,7 +23,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PersonService {
     private final ClubRepository clubs;
-    private final PersonRepository persons;
     private final CurrentAccountService accounts;
     private final AuditRepository audit;
     private final Clock clock;
@@ -38,11 +36,11 @@ public class PersonService {
         if (user.getPersonId() == null) {
             throw new NoSuchElementException("Osobní údaje zatím nebyly doplněny.");
         }
-        return PersonResponse.from(persons.findById(user.getPersonId()).orElseThrow());
+        return teamData.person(user.getPersonId());
     }
 
     @Transactional
-    public PersonResponse onboard(UUID actorId, PersonRequest request) {
+    public PersonResponse onboard(UUID actorId, OnboardingRequest request) {
         clubs.lockForWrite();
         var user = accounts.requireUsable(actorId);
         requireUnlinked(user);
@@ -55,18 +53,15 @@ public class PersonService {
                         .isAfter(LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague"))))) {
             throw ApiException.invalidField("birthDate", "Datum narození nesmí být v budoucnosti.");
         }
-        var person = new Person();
-        person.setFirstName(request.firstName().strip());
-        person.setLastName(request.lastName().strip());
-        person.setBirthDate(request.birthDate());
-        person.setEmail(optional(request.email()));
-        person.setPhone(cz.jpmad.springprojecttemplate.service.person.Phone.normalize(request.phone()));
-        persons.saveAndFlush(person);
-        user.setPersonId(person.getId());
+        UUID id = UUID.randomUUID();
+        teamData.insertPerson(id, request.firstName().strip(), request.lastName().strip(),
+                request.birthDate(), optional(request.email()), Phone.normalize(request.phone()));
+        user.setPersonId(id);
         user.setPersonLinkRequestState(null);
-        audit.record(actorId, "PERSON_CREATED", "persons", person.getId());
+        audit.record(actorId, "PERSON_CREATED", "persons", id);
+        audit.record(actorId, "PROFILE_PRIVACY_ACKNOWLEDGED", "persons", id);
         audit.record(actorId, "USER_PERSON_LINKED", "users", actorId);
-        return PersonResponse.from(person);
+        return teamData.person(id);
     }
 
     @Transactional

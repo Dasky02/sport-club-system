@@ -18,6 +18,7 @@ import java.util.*;
 
 /** Scope i počty jsou součástí SQL dotazu, nikoli filtrování již načtených osob. */
 @Repository
+@org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
 @RequiredArgsConstructor
 public class TeamDomainRepository {
     private final NamedParameterJdbcTemplate jdbc;
@@ -92,15 +93,23 @@ public class TeamDomainRepository {
                             date(r, "starts_on"),
                             date(r, "ends_on"),
                             r.getBoolean("archived"));
-    private static final RowMapper<PersonResponse> PERSON =
+    private final MessageCipher emails = new MessageCipher(MessageCipher.Field.EMAIL);
+    private final MessageCipher phones = new MessageCipher(MessageCipher.Field.PHONE);
+    @jakarta.annotation.PostConstruct
+    void verifyContactKeys() {
+        emails.verify(jdbc.getJdbcTemplate());
+        phones.verify(jdbc.getJdbcTemplate());
+    }
+
+    private final RowMapper<PersonResponse> PERSON =
             (r, n) ->
                     new PersonResponse(
                             id(r, "id"),
                             r.getString("first_name"),
                             r.getString("last_name"),
                             date(r, "birth_date"),
-                            r.getString("email"),
-                            r.getString("phone"));
+                            emails.decrypt(id(r, "id"), r.getString("email")),
+                            phones.decrypt(id(r, "id"), r.getString("phone")));
 
     private static final String PLAYER =
             "SELECT pp.id,p.id person_id,p.first_name,p.last_name,p.birth_date"
@@ -450,8 +459,8 @@ public class TeamDomainRepository {
                         .addValue("f", first)
                         .addValue("l", last)
                         .addValue("dob", dob)
-                        .addValue("email", email)
-                        .addValue("phone", phone));
+                        .addValue("email", emails.encrypt(id, email))
+                        .addValue("phone", phones.encrypt(id, phone)));
     }
 
     public void updatePerson(
@@ -464,8 +473,8 @@ public class TeamDomainRepository {
                         .addValue("f", first)
                         .addValue("l", last)
                         .addValue("dob", dob)
-                        .addValue("email", email)
-                        .addValue("phone", phone));
+                        .addValue("email", emails.encrypt(id, email))
+                        .addValue("phone", phones.encrypt(id, phone)));
     }
 
     public Optional<UUID> ownPlayer(UUID person) {

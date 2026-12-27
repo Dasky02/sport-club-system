@@ -30,7 +30,7 @@ Username má 3–50 znaků, nové heslo alespoň 6 Unicode znaků a nejvýše 72
 | UI / metoda a cesta | Payload a výsledek |
 | --- | --- |
 | `/profile`: `GET /me/person` | 200 vlastní PersonResponse; 404, pokud osoba zatím není doplněná |
-| `/profile`: `POST /me/person` | `{firstName,lastName,birthDate?,email?,phone?}` → 201 PersonResponse; pouze vlastní STANDARD PENDING účet, vytvoření a propojení pod zámkem |
+| `/profile`: `POST /me/person` | `{firstName,lastName,birthDate?,email?,phone?,privacyAcknowledged:true}` → 201 PersonResponse; pouze vlastní STANDARD PENDING účet, vytvoření a propojení pod zámkem |
 | `GET /me/context` | 200 AccountContext; i PENDING má prázdné capabilities, ownPlayerId=null a prázdné teamContexts/children |
 | `/setup`: `GET /club/setup-status` | COMPLETE STANDARD → 200 `{completed,available,clubName}`; PENDING → 403 PROFILE_INCOMPLETE |
 | `/setup`: `POST /club/setup` | `{token}` → 200 nový UserResponse s ADMIN; dokončený enabled STANDARD, nakonfigurovaný správný token, nedokončený setup a žádný dosavadní ADMIN |

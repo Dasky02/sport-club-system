@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/api/api";
+import { PrivacyPolicy } from "@/app/privacy-policy/PrivacyPolicy";
 import { AuthProvider } from "@/context/AuthContext";
 import { AuthForm } from "./AuthForm";
 import { Dashboard } from "./Dashboard";
@@ -29,10 +30,26 @@ beforeEach(() => {
 afterEach(() => { mock.restore(); });
 
 describe("Czech UI integration", () => {
+  it("host může načíst zásady i po výpadku API", async () => {
+    mock.onGet("/info/privacy-policy").replyOnce(503);
+    mock.onGet("/info/privacy-policy").reply(200, {
+      content: "<h1>Ochrana údajů</h1><h2>Kontakty</h2><ul><li>Telefon</li></ul><p>Text</p><script>bad()</script>",
+    });
+    render(<AuthProvider><PrivacyPolicy /></AuthProvider>);
+    await userEvent.click(await screen.findByRole("button", { name: "Zkusit znovu" }));
+    expect(await screen.findByRole("heading", { name: "Ochrana údajů", level: 1 })).toBeVisible();
+    await userEvent.click(screen.getByText("Obsah zásad"));
+    expect(screen.getByRole("link", { name: "Kontakty" })).toHaveAttribute("href", "#kapitola-1");
+    expect(screen.getByRole("heading", { name: "Kontakty" })).toHaveAttribute("id", "kapitola-1");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Telefon");
+    expect(screen.queryByText("bad()")).toBeNull();
+  });
+
   it("registruje pouze username/password a navede na login bez předstírání aktivní session", async () => {
     mock.onPost("/auth/register").reply(201, user);
     const actor = userEvent.setup();
     render(<AuthProvider><AuthForm mode="register" /></AuthProvider>);
+    expect(screen.queryByRole("link", { name: "Jak zpracováváme osobní údaje" })).toBeNull();
     const username = screen.getByLabelText("Uživatelské jméno");
     expect(username.closest("form")).toHaveAttribute("method", "post");
     expect(username).toBeDisabled();

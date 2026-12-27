@@ -22,3 +22,8 @@
 *.key
 *.p12
 *.jks
+
+**/*.gpg
+**/*.partial
+**/*.dump
+**/*.crt
