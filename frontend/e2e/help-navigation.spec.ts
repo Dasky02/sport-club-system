@@ -8,7 +8,7 @@ test("stará záložka otevře kapitolu a Zpět vrátí návštěvníka na půvo
   await page.goto("/login");
   await page.goto("/help#prihlaseni");
 
-  await expect(page).toHaveURL(/\/help\/prihlaseni$/);
+  await page.waitForURL(/\/help\/prihlaseni$/);
   await expect(page.getByRole("article", { name: "Registrace a přihlášení" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/login$/);
