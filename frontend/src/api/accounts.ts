@@ -17,8 +17,9 @@ export const createAccount = (body: CreateAccountRequest) => mutateWithCsrf<Admi
 export const linkAccountPerson = (userId: string, personId: string, reason: string) => mutateWithCsrf<AdminAccount, { personId: string; reason: string }>("POST", `/admin/users/${id(userId)}/person-link`, { personId, reason });
 export const declineAccountPersonLink = (userId: string, reason: string) =>
   mutateWithCsrf<AdminAccount, { reason: string }>("POST", `/admin/users/${id(userId)}/person-link-request/decline`, { reason });
-export const resetAccountPassword = (userId: string, newPassword: string, reason: string) =>
-  mutateWithCsrf<void, { newPassword: string; reason: string }>("POST", `/admin/users/${id(userId)}/password-reset`, { newPassword, reason });
+export async function resetAccountPassword(userId: string, newPassword: string, reason: string): Promise<void> {
+  await mutateWithCsrf<void, { newPassword: string; reason: string }>("POST", `/admin/users/${id(userId)}/password-reset`, { newPassword, reason });
+}
 export const setAccountRole = (userId: string, role: UserRole, reason: string) => mutateWithCsrf<AdminAccount, { role: UserRole; reason: string }>("PATCH", `/admin/users/${id(userId)}/role`, { role, reason });
 export const setAccountType = (userId: string, accountType: AccountType, reason: string) => mutateWithCsrf<AdminAccount, { accountType: AccountType; reason: string }>("PATCH", `/admin/users/${id(userId)}/account-type`, { accountType, reason });
 export const setAccountEnabled = (userId: string, enabled: boolean, reason: string) => mutateWithCsrf<AdminAccount, { enabled: boolean; reason: string }>("PATCH", `/admin/users/${id(userId)}/enabled`, { enabled, reason });

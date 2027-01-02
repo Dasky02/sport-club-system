@@ -83,6 +83,10 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
       passwordDialog.getByRole("button", { name: "Nastavit nové heslo" }).click(),
     ]);
     expect(reset.status()).toBe(204);
+    await expect(passwordDialog).toBeHidden();
+    await expect(row).toBeVisible();
+    await openAccount();
+    await expect(card).toBeVisible();
     expect((await memberPage.request.get(apiUrl + "/auth/me")).status()).toBe(401);
     const restored = await post("/auth/login", { ...member, password: newPassword }, 200, memberPage.request);
     expect(restored.id).toBe(memberAccount.id);
