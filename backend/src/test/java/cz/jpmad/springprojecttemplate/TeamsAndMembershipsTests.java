@@ -334,6 +334,11 @@ class TeamsAndMembershipsTests {
         ok(latest, 200);
         ok(earlier, 200);
         assertThat(json(latest).path("totalElements").asText()).isEqualTo("2");
+        var beyond = admin.get("/seasons?page=2&size=1");
+        ok(beyond, 200);
+        assertThat(json(beyond).path("items").size()).isZero();
+        assertThat(json(beyond).path("totalElements").asText()).isEqualTo("2");
+        assertThat(json(beyond).path("totalPages").asInt()).isEqualTo(2);
         assertThat(json(latest).path("items").get(0).path("id").asText()).isEqualTo(f.season());
         var archived = json(earlier).path("items").get(0);
         assertThat(archived.path("id").asText()).isEqualTo(oldSeason);
