@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.NoSuchElementException;
-import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -30,17 +29,8 @@ class TeamQueries {
             int page,
             int size,
             RowMapper<T> mapper) {
-        long count =
-                Objects.requireNonNull(
-                        jdbc.queryForObject(
-                                "SELECT count(*) FROM (" + sql + ") scoped", p, Long.class));
-        p.addValue("limit", size).addValue("offset", (long) page * size);
-        return new Page<>(
-                jdbc.query(sql + " ORDER BY " + order + " LIMIT :limit OFFSET :offset", p, mapper),
-                page,
-                size,
-                Long.toString(count),
-                (int) ((count + size - 1) / size));
+        var result = JdbcPage.fetch(jdbc, sql, p, order, page, size, mapper);
+        return new Page<>(result.items(), page, size, result.totalElements(), result.totalPages());
     }
 
     boolean exists(String sql, MapSqlParameterSource p) {
