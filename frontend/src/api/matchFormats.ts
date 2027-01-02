@@ -22,9 +22,5 @@ export async function getMatchFormats(page = 0, size = 20, sportId?: string): Pr
   const { data } = await apiClient.get<PageResponse<MatchFormatResponse>>("/match-formats", { params: { page, size, sportId } });
   return data;
 }
-export const getMatchFormat = async (id: string): Promise<MatchFormatResponse> => {
-  const { data } = await apiClient.get<MatchFormatResponse>(`/match-formats/${encodeURIComponent(id)}`);
-  return data;
-};
 export const createMatchFormat = (body: MatchFormatRequest) => mutateWithCsrf<MatchFormatResponse, MatchFormatRequest>("POST", "/match-formats", body);
 export const updateMatchFormat = (id: string, body: MatchFormatUpdate) => mutateWithCsrf<MatchFormatResponse, MatchFormatUpdate>("PUT", `/match-formats/${encodeURIComponent(id)}`, body);
