@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.result;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
@@ -28,7 +30,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.NoSuchElementException;
 import java.util.ArrayList;
@@ -40,7 +41,6 @@ import java.util.UUID;
 @Transactional
 @RequiredArgsConstructor
 public class MatchResultService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final Clock clock;
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
@@ -332,7 +332,7 @@ public class MatchResultService {
     }
 
     private static LocalDate date(OffsetDateTime time) {
-        return time.atZoneSameInstant(CLUB_ZONE).toLocalDate();
+        return ClubTime.date(time.toInstant());
     }
 
     private static ApiException conflict(String code, String message) {

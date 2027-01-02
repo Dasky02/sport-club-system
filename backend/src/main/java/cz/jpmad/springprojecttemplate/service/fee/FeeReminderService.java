@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.fee;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import cz.jpmad.springprojecttemplate.repository.ClubRepository;
 import cz.jpmad.springprojecttemplate.repository.FeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,14 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FeeReminderService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private static final int NOTICE_DAYS = 7;
     private final ClubRepository clubs;
     private final FeeRepository fees;
@@ -32,7 +32,7 @@ public class FeeReminderService {
     public void deliver() {
         clubs.lockForWrite();
         var now = clock.instant();
-        var today = now.atZone(CLUB_ZONE).toLocalDate();
+        var today = ClubTime.date(now);
         fees.deliverReminders(today, today.plusDays(NOTICE_DAYS), now.atOffset(ZoneOffset.UTC));
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

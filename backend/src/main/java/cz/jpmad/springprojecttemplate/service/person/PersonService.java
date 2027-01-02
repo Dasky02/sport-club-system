@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.person;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.person.dto.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
@@ -50,7 +52,7 @@ public class PersonService {
         }
         if (request.birthDate() != null
                 && request.birthDate()
-                        .isAfter(LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague"))))) {
+                        .isAfter(ClubTime.date(clock.instant()))) {
             throw ApiException.invalidField("birthDate", "Datum narození nesmí být v budoucnosti.");
         }
         UUID id = UUID.randomUUID();
@@ -131,7 +133,7 @@ public class PersonService {
             return new ContextResponse(
                     user.getAccountType(), capabilities, null, List.of(), List.of());
         }
-        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague")));
+        LocalDate today = ClubTime.date(clock.instant());
         var coached = java.util.Set.copyOf(teamData.currentCoachTeamIds(actorId, today));
         var teams =
                 teamData.currentTeamIds(user.getId(), user.getPersonId(), today).stream()

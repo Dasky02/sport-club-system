@@ -1,5 +1,6 @@
 "use client";
 
+import { clubZone } from "@/components/events/clubTime";
 import { phoneError } from "../phone";
 
 import Dialog from "@mui/material/Dialog";
@@ -145,7 +146,7 @@ async function loadAccounts() {
 }
 
 const accessStatus = (enabled: boolean) => enabled ? "Povolený" : "Zakázaný";
-const createdDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: "Europe/Prague" });
+const createdDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: clubZone });
 
 function AccountsContent() {
   const { user, context, refreshUser } = useAuth();

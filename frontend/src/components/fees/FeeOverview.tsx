@@ -1,5 +1,6 @@
 "use client";
 
+import { clubToday } from "@/components/events/clubTime";
 import Link from "next/link";
 import type { UserResponse } from "@/api/types";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,6 @@ import { ResourceView, useResource } from "@/components/club/Resource";
 import { useSaveNotice } from "@/components/SaveNotice";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxRefresh } from "../useInboxRefresh";
-import { clubToday } from "../club/Fields";
 import { FeeForm, moneyPattern, readAmount } from "./FeeForm";
 
 export const feeStatus: Record<FeeStatus, string> = {

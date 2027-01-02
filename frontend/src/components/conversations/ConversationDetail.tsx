@@ -1,5 +1,6 @@
 "use client";
 
+import { clubZone } from "@/components/events/clubTime";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -19,7 +20,7 @@ import { CandidatePage } from "./CandidatePage";
 import { ChatAvatar, useReloadConversations } from "./ConversationList";
 import styles from "./ConversationViews.module.css";
 
-const dayLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long", timeZone: "Europe/Prague" });
+const dayLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long", timeZone: clubZone });
 
 function MessageHistory({ id, readOnly, refreshDetail, refresh }: { id: string; readOnly: boolean; refreshDetail: () => void; refresh: number }) {
   const { user } = useAuth();

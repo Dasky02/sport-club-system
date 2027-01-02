@@ -1,5 +1,6 @@
 "use client";
 
+import { clubToday } from "@/components/events/clubTime";
 import { phoneError } from "../phone";
 
 import Link from "next/link";
@@ -9,7 +10,7 @@ import type { PersonRequest, PersonResponse } from "@/api/types";
 import { mapFieldErrors } from "@/api/errorMapper";
 import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
-import { clubToday, FormError, PersonFields, personFromForm, personRequest, SelectField } from "./Fields";
+import { FormError, PersonFields, personFromForm, personRequest, SelectField } from "./Fields";
 import { ResourceView, useResource } from "./Resource";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { DataTable, GridValidationError, type GridValues, type TableColumn } from "./DataTable";

@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.fee;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
@@ -20,7 +22,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Currency;
 import java.util.NoSuchElementException;
@@ -31,7 +32,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional
 public class FeeService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
     private final FeeRepository fees;
@@ -65,7 +65,7 @@ public class FeeService {
     public Overview searchCoached(UUID actor, Search search) {
         reader(actor);
         validatePage(search.page(), search.size());
-        return fees.search(null, search, LocalDate.now(clock.withZone(CLUB_ZONE)), actor);
+        return fees.search(null, search, ClubTime.date(clock.instant()), actor);
     }
 
     public Overview searchMember(UUID actor, UUID player, Search search) {
@@ -76,7 +76,7 @@ public class FeeService {
 
     private Overview searchFor(UUID person, Search search) {
         validatePage(search.page(), search.size());
-        return fees.search(person, search, LocalDate.now(clock.withZone(CLUB_ZONE)));
+        return fees.search(person, search, ClubTime.date(clock.instant()));
     }
 
     private Overview overviewFor(UUID person, int page, int size) {
@@ -180,7 +180,7 @@ public class FeeService {
         checkVersion(assessment, request.assessmentVersion());
         requireOpen(assessment);
         requirePositive(amount);
-        if (request.paidOn().isAfter(LocalDate.now(clock.withZone(CLUB_ZONE)))) {
+        if (request.paidOn().isAfter(ClubTime.date(clock.instant()))) {
             throw ApiException.invalidField(
                     "paidOn", "Datum přijetí platby nesmí být v budoucnosti.");
         }

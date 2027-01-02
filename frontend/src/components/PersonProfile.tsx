@@ -1,5 +1,6 @@
 "use client";
 
+import { clubToday, clubZone } from "@/components/events/clubTime";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { getClubSetupStatus, createMyPerson, getMyPerson, getPersonLinkStatus, requestPersonLink, withdrawPersonLink, type PersonLinkStatus } from "@/api/club";
@@ -19,7 +20,7 @@ function OnboardingForm({ link, refreshLink }: { link: PersonLinkStatus; refresh
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
+  const today = clubToday();
 
   async function changeLinkRequest() {
     setPending(true);
@@ -160,7 +161,7 @@ function ExistingPerson() {
     {resource.state === "loading" && <p role="status">Načítám osobní údaje…</p>}
     {resource.state === "error" && <ResourceError error={resource.error} onRetry={retry} />}
     {resource.state === "ready" && <article className="personal-details"><dl>
-      <div><dt>Datum narození</dt><dd>{resource.person.birthDate ? new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague" }).format(new Date(`${resource.person.birthDate}T12:00:00Z`)) : "Neuvedeno"}</dd></div>
+      <div><dt>Datum narození</dt><dd>{resource.person.birthDate ? new Intl.DateTimeFormat("cs-CZ", { timeZone: clubZone }).format(new Date(`${resource.person.birthDate}T12:00:00Z`)) : "Neuvedeno"}</dd></div>
       <div><dt>E-mail</dt><dd>{resource.person.email ?? "Neuvedeno"}</dd></div>
       <div><dt>Telefon</dt><dd>{resource.person.phone ?? "Neuvedeno"}</dd></div>
     </dl>
