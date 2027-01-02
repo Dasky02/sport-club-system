@@ -1,26 +1,18 @@
 "use client";
 
 import { clubToday } from "@/components/events/clubTime";
-import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
+import { type ReactNode, type SelectHTMLAttributes } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
-import { FormField } from "../FormField";
+import { FieldLayout, FormField } from "../FormField";
 import { normalizePhone } from "../phone";
-import { HelpTip } from "../HelpTip";
 import { ErrorNotice } from "../SaveNotice";
 import type { PersonRequest } from "@/api/types";
 
 export function SelectField({ name, label, children, hint, help, error, ...input }: { name: string; label: string; children: ReactNode; hint?: string; help?: string; error?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = useId();
-  const describedBy = [input["aria-describedby"], hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
-  return <div className="field">
-    <div className="field-label">
-      <label htmlFor={id}>{label}</label>
-      {help && <HelpTip label={`Nápověda pro pole ${label}`}>{help}</HelpTip>}
-    </div>
-    {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
-    <select {...input} id={id} name={name} aria-invalid={error ? true : input["aria-invalid"]} aria-describedby={describedBy || undefined}>{children}</select>
-    {error && <span id={`${id}-error`} className="field-error">{error}</span>}
-  </div>;
+  return <FieldLayout label={label} hint={hint} help={help} error={error} describedBy={input["aria-describedby"]}>
+    {(id, description) => <select {...input} id={id} name={name}
+      aria-invalid={error ? true : input["aria-invalid"]} aria-describedby={description}>{children}</select>}
+  </FieldLayout>;
 }
 
 export function FormError({ error, fieldErrors = {} }: { error: unknown; fieldErrors?: Record<string, string> }) {
