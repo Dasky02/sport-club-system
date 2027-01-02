@@ -96,19 +96,6 @@ public class FeeRepository {
         return search(person, new Search(page, size, false, null, null, true, null), null);
     }
 
-    private static String folded(String expression) {
-        return "translate(lower(" + expression + "), 'áčďéěíňóřšťúůýž', 'acdeeinorstuuyz')";
-    }
-
-    // Only fixed SQL expressions enter the query. A percent sign in a name is literal.
-    private static void contains(StringBuilder where, MapSqlParameterSource params,
-                                 String key, String expression, String value) {
-        if (value == null || value.isBlank()) return;
-        params.addValue(key, value.strip());
-        where.append(" AND strpos(").append(folded(expression)).append(", ")
-                .append(folded(":" + key)).append(") > 0");
-    }
-
     public Overview search(UUID person, Search search, LocalDate today) {
         return search(person, search, today, null);
     }
@@ -133,38 +120,7 @@ public class FeeRepository {
                     )
                     """;
         }
-        var where = new StringBuilder(" WHERE true");
-        if (Boolean.TRUE.equals(search.overdue())) {
-            where.append(" AND due_on < :today AND balance > 0");
-            params.addValue("today", today);
-        }
-        String name = "person_name || ' ' || season_name";
-        String date = "to_char(due_on, 'FMDD. FMMM. YYYY')";
-        String amount = "replace(amount::text, '.', ',') || ' ' || currency";
-        String paid = "replace(paid::text, '.', ',') || ' ' || currency";
-        String balance = "replace(balance::text, '.', ',') || ' ' || currency";
-        var filters = search.filters();
-        if (filters != null) {
-            contains(where, params, "title", "title", filters.title());
-            contains(where, params, "personName", name, filters.person());
-            contains(where, params, "due", date, filters.dueOn());
-            contains(where, params, "amount", amount, filters.amount());
-            contains(where, params, "paid", paid, filters.paid());
-            contains(where, params, "balance", balance, filters.balance());
-            if (filters.status() != null) {
-                where.append(" AND status=:status");
-                params.addValue("status", filters.status().name());
-            }
-        }
-        if (search.query() != null && !search.query().isBlank()) {
-            String status = "CASE status WHEN 'PAID' THEN 'Zaplaceno' WHEN 'UNPAID' THEN 'Nezaplaceno' "
-                    + "WHEN 'PARTIALLY_PAID' THEN 'Částečně zaplaceno' ELSE 'Zrušeno' END";
-            String all = "concat_ws(' ', title, " + String.join(", ", name, date, amount, paid, balance, status) + ")";
-            int index = 0;
-            for (String term : search.query().strip().split("\\s+")) {
-                contains(where, params, "word" + index++, all, term);
-            }
-        }
+        String where = FeeFilters.where(search, today, params);
         String direction = Boolean.TRUE.equals(search.descending()) ? " DESC" : " ASC";
         String order = switch (search.sort() == null ? "" : search.sort()) {
             case "title" -> "lower(title)" + direction;

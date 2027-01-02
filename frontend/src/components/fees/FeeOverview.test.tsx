@@ -115,3 +115,23 @@ it.each([0, 1])("trenér začíná na týmech a osobní odkaz závisí na počtu
     expect(screen.queryAllByRole("link", { name: "Moje příspěvky" })).toHaveLength(count);
   } finally { roles.coach = false; }
 });
+
+it("hledá částku se skupinami tisíců i bez nich a zachová měnu", async () => {
+  const items = [
+    { ...fee("large", "Kemp", "UNPAID"), amount: "1234.50" },
+    fee("small", "Trénink", "UNPAID"),
+  ];
+  vi.mocked(getFeeOverview).mockResolvedValue({
+    assessments: { items, page: 0, size: 20, totalPages: 1, totalElements: "2" }, totals: [],
+  });
+  render(<SaveNoticeProvider><FeeOverview administrator /></SaveNoticeProvider>);
+  const grid = await screen.findByRole("grid", { name: "Předpisy" });
+  const actor = userEvent.setup();
+  await actor.click(screen.getByRole("button", { name: /^Filtrovat sloupec Předepsáno/ }));
+  const input = within(await screen.findByRole("dialog")).getByLabelText("Předepsáno");
+  for (const value of ["1 234,50", "1\u00a0234,50 CZK", "1234.50", "1234,50"]) {
+    fireEvent.change(input, { target: { value } });
+    expect(within(grid).getAllByRole("rowheader", { hidden: true })).toHaveLength(1);
+    expect(within(grid).getByText("Kemp")).toBeInTheDocument();
+  }
+});

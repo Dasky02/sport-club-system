@@ -20,6 +20,10 @@ export const feeStatus: Record<FeeStatus, string> = {
 };
 const feeStatusOptions = Object.entries(feeStatus).map(([value, label]) => ({ value, label }));
 
+function moneySearch(text: string) {
+  return text.replace(/(\d)\s+(?=\d)/g, "$1").replaceAll(".", ",");
+}
+
 export function feeMoney(value: string, currency: string) {
   const [whole, fraction = "00"] = value.split(".");
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")},${fraction.padEnd(2, "0")}\u00a0${currency}`;
@@ -154,10 +158,10 @@ function FeeList({ showOwn, administrator = false, playerId, initialOverdue = fa
       cell: (fee) => <div title={fee.personName + " · " + fee.seasonName}>{fee.personName}<small className="cell-meta">{fee.seasonName}</small></div> },
     { id: "dueOn", label: "Splatnost", value: (fee) => feeDate(fee.dueOn), sortValue: (fee) => fee.dueOn, minWidth: 98,
       edit: { label: "Splatnost", initial: (fee) => fee?.dueOn ?? "", type: "date", when: canEdit } },
-    { id: "amount", label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 114,
+    { id: "amount", normalizeSearch: moneySearch, label: "Předepsáno", value: (fee) => feeMoney(fee.amount, fee.currency), sortValue: (fee) => feeMoneySort(fee.amount, fee.currency), align: "right", minWidth: 114,
       edit: { label: "Částka předpisu", initial: (fee) => fee?.amount.replace(".", ",") ?? "", maxLength: 15, inputMode: "decimal", when: canEdit } },
-    { id: "paid", label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 114 },
-    { id: "balance", label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 114 },
+    { id: "paid", normalizeSearch: moneySearch, label: "Uhrazeno", value: (fee) => feeMoney(fee.paidAmount, fee.currency), sortValue: (fee) => feeMoneySort(fee.paidAmount, fee.currency), align: "right", minWidth: 114 },
+    { id: "balance", normalizeSearch: moneySearch, label: "Zůstatek", value: (fee) => feeMoney(fee.balance, fee.currency), sortValue: (fee) => feeMoneySort(fee.balance, fee.currency), align: "right", minWidth: 114 },
     { id: "status", label: "Stav", value: (fee) => feeStatus[fee.status], minWidth: 151,
       filterSelect: { value: (fee) => fee.status, options: feeStatusOptions },
       cell: (fee) => <span className="fee-status" data-status={fee.status}>{feeStatus[fee.status]}</span> },

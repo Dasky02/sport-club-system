@@ -510,6 +510,20 @@ class FeeTests {
     }
 
     @Test
+    void monetaryColumnFiltersAcceptDisplayedAndUnformattedAmounts() throws Exception {
+        UUID payer = person("Člen");
+        create(payer, "1234.50", "CZK", "2026-12-08");
+        create(payer, "234.50", "CZK", "2026-12-08");
+        for (String value : java.util.List.of("1 234,50", "1\u00a0234,50 CZK", "1234.50", "1234,50")) {
+            var result = admin.post("/fees/search", Map.of(
+                    "page", 0, "size", 20, "filters", Map.of("amount", value, "balance", value)), 200);
+            assertThat(result.path("assessments").path("totalElements").asText()).isEqualTo("1");
+            assertThat(result.path("assessments").path("items").get(0).path("amount").asText())
+                    .isEqualTo("1234.50");
+        }
+    }
+
+    @Test
     void deletedRemindersStayHiddenForOneRecipientAcrossRepeatedDelivery() throws Exception {
         Browser member = account(person("Člen"), "USER", "STANDARD");
         String fee = create(member.person, "100", "CZK", "2026-12-08");
