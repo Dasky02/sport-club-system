@@ -510,6 +510,34 @@ class FeeTests {
     }
 
     @Test
+    void deletedRemindersStayHiddenForOneRecipientAcrossRepeatedDelivery() throws Exception {
+        Browser member = account(person("Člen"), "USER", "STANDARD");
+        String fee = create(member.person, "100", "CZK", "2026-12-08");
+        clock.at("2026-12-01T10:00:00Z");
+        reminders.deliver();
+        String path = "/notifications/" + member.get("/notifications", 200)
+                .path("items").get(0).path("id").asText();
+        member.post(path + "/delete", Map.of(), 204);
+        member.get(path, 404);
+        reminders.deliver();
+        reminders.deliver();
+        member.get(path, 404);
+        assertThat(unread(member)).isZero();
+        assertThat(member.get("/notifications", 200).path("totalElements").asLong()).isZero();
+        admin.get(path, 200);
+        assertThat(unread(admin)).isOne();
+
+        clock.at("2026-12-09T10:00:00Z");
+        reminders.deliver();
+        assertThat(remindedFees(member, "FEE_OVERDUE")).containsExactly(fee);
+        member.post("/notifications/delete-all", Map.of(), 204);
+        reminders.deliver();
+        assertThat(unread(member)).isZero();
+        assertThat(remindedFees(member, "FEE_OVERDUE")).isEmpty();
+        assertThat(remindedFees(admin, "FEE_OVERDUE")).containsExactly(fee);
+    }
+
+    @Test
     void remindsAtPragueDateDeduplicatesAndCatchesUpAfterDowntime() throws Exception {
         Browser parent = account(person("Příjemce"), "USER", "STANDARD");
         Browser otherParent = account(person("Druhý zástupce"), "USER", "STANDARD");
