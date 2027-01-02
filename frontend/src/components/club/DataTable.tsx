@@ -39,6 +39,7 @@ export type TableColumn<Row> = {
   id: string;
   label: string;
   value?: (row: Row) => string;
+  normalizeSearch?: (text: string) => string;
   filterSelect?: { value: (row: Row) => string; options: { value: string; label: string }[] };
   sortValue?: (row: Row) => string;
   cell?: (row: Row) => ReactNode;
@@ -113,8 +114,8 @@ export function DataTable<Row extends { id: string }>({
   const [sort, setSort] = useState<GridSortModel>(() => start?.sort ? [{ field: start.sort, sort: start.descending ? "desc" : "asc" }] : []);
   const api = useGridApiRef();
   const filterId = useId();
-  const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, filterSelect }) =>
-    value ? [{ id, label, value, filterSelect }] : []), [columns]);
+  const searchColumns = useMemo(() => columns.flatMap(({ id, label, value, normalizeSearch, filterSelect }) =>
+    value ? [{ id, label, value, normalizeSearch, filterSelect }] : []), [columns]);
   const canBrowse = searchColumns.length > 0;
   const canSearch = !hideFilters && canBrowse && (!!server || rows.length > 0);
   const showActions = canSearch || toolbar != null || create;
@@ -167,7 +168,7 @@ export function DataTable<Row extends { id: string }>({
   const searchTerms = useMemo(() => searchText(query).split(" ").filter(Boolean), [query]);
   const activeFilters = useMemo(() => searchColumns.flatMap((column) => {
     const filter = columnFilters[column.id] ?? "";
-    const text = column.filterSelect ? filter : searchText(filter);
+    const text = column.filterSelect ? filter : searchText(column.normalizeSearch?.(filter) ?? filter);
     return text ? [{ ...column, text }] : [];
   }), [columnFilters, searchColumns]);
   const openFilter = searchColumns.find(({ id }) => id === filterTarget?.field);
@@ -200,12 +201,14 @@ export function DataTable<Row extends { id: string }>({
     if (search) return records;
     if (!activeFilters.length && !searchTerms.length) return records;
     return records.filter(({ source }) => {
-      if (!activeFilters.every(({ filterSelect, value, text }) => filterSelect
+      if (!activeFilters.every(({ filterSelect, value, text, normalizeSearch }) => filterSelect
         ? filterSelect.value(source) === text
-        : searchText(value(source)).includes(text))) return false;
+        : searchText((normalizeSearch ?? String)(value(source))).includes(text))) return false;
       if (!searchTerms.length) return true;
-      const cells = searchColumns.map(({ value }) => searchText(value(source)));
-      return searchTerms.every((term) => cells.some((cell) => cell.includes(term)));
+      const cells = searchColumns.map(({ value, normalizeSearch = String }) => ({
+        text: searchText(normalizeSearch(value(source))), normalizeSearch,
+      }));
+      return searchTerms.every((term) => cells.some((cell) => cell.text.includes(cell.normalizeSearch(term))));
     });
   }, [records, activeFilters, searchTerms, searchColumns, search]);
 
