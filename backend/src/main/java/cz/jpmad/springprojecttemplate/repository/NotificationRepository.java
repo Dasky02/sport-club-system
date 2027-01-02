@@ -31,7 +31,7 @@ public class NotificationRepository {
             JOIN users u ON u.id=d.recipient_id
             LEFT JOIN events e ON e.id=n.event_id
             LEFT JOIN fee_assessments f ON f.id=n.fee_assessment_id
-            WHERE d.recipient_id=:actor AND (
+            WHERE d.recipient_id=:actor AND d.deleted_at IS NULL AND (
                 (e.id IS NOT NULL AND (%s))
                 OR (f.id IS NOT NULL AND :standard AND
                     (:admin OR (n.type IN ('FEE_DUE_SOON','FEE_OVERDUE') AND (%s))))
@@ -82,7 +82,8 @@ public class NotificationRepository {
 
     public void delete(User user, LocalDate today, UUID id, OffsetDateTime through) {
         jdbc.update("""
-                DELETE FROM notification_deliveries WHERE recipient_id=:actor AND notification_id IN (
+                UPDATE notification_deliveries SET deleted_at=CURRENT_TIMESTAMP
+                WHERE recipient_id=:actor AND notification_id IN (
                     SELECT d.notification_id
                 """ + NOTIFICATIONS + (through == null ? "" : " AND d.delivered_at<=:through")
                     + (id == null ? ")" : " AND n.id=:id)"),
@@ -103,7 +104,7 @@ public class NotificationRepository {
         jdbc.update(
                 """
                 UPDATE notification_deliveries SET read_at=GREATEST(:now,delivered_at)
-                WHERE notification_id=:id AND recipient_id=:actor AND read_at IS NULL
+                WHERE notification_id=:id AND recipient_id=:actor AND read_at IS NULL AND deleted_at IS NULL
                 """,
                 new MapSqlParameterSource("id", id).addValue("actor", user).addValue("now", now));
     }
