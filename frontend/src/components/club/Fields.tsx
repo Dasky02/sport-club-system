@@ -1,5 +1,6 @@
 "use client";
 
+import { clubToday } from "@/components/events/clubTime";
 import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
 import { FormField } from "../FormField";
@@ -44,7 +45,6 @@ export function personRequest(read: (field: keyof PersonRequest) => string): Per
   };
 }
 
-export function clubToday(): string { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date()); }
 export function intervalLabel(from: string, to: string | null): string { return `${from} → ${to ?? "konec sezóny"} (konec vyloučen)`; }
 
 export function intervalError(from: string, to: string | null, start: string, end: string): string | null {

@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.conversation;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
@@ -21,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
@@ -32,7 +33,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional
 public class ConversationService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
     private final ConversationRepository conversations;
@@ -45,7 +45,7 @@ public class ConversationService {
         else clubs.lockForRead();
         accounts.requireComplete(actor);
         var now = clock.instant();
-        return new Access(actor,now.atZone(CLUB_ZONE).toLocalDate(),now.atOffset(ZoneOffset.UTC));
+        return new Access(actor,ClubTime.date(now),now.atOffset(ZoneOffset.UTC));
     }
 
     public Page<Team> teams(UUID actor, int page, int size) {

@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.team;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonRequest;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonResponse;
@@ -32,7 +34,7 @@ public class TeamDomainService {
     private final Clock clock;
 
     private LocalDate today() {
-        return LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague")));
+        return ClubTime.date(clock.instant());
     }
 
     private boolean admin(User u) {

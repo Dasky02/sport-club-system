@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.event;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.event.EventDtos.*;
 import org.springframework.http.HttpStatus;
@@ -9,12 +11,11 @@ import java.time.*;
 import java.util.*;
 
 final class EventRules {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
 
     private EventRules() {}
 
     static LocalDate date(OffsetDateTime time) {
-        return time.atZoneSameInstant(CLUB_ZONE).toLocalDate();
+        return ClubTime.date(time.toInstant());
     }
 
     static ApiException conflict(String message) {
@@ -60,8 +61,8 @@ final class EventRules {
         if (!end.isAfter(start)) {
             throw ApiException.invalidField("schedule.endsAt", "Konec musí následovat po začátku.");
         }
-        if (start.isBefore(season.startsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())
-                || end.isAfter(season.endsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())) {
+        if (start.isBefore(season.startsOn().atStartOfDay(ClubTime.ZONE).toOffsetDateTime())
+                || end.isAfter(season.endsOn().atStartOfDay(ClubTime.ZONE).toOffsetDateTime())) {
             throw ApiException.invalidField(
                     "schedule.startsAt", "Celý termín musí být uvnitř vybrané sezóny.");
         }

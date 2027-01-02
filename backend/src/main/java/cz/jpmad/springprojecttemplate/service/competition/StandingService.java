@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.competition;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
@@ -22,7 +24,6 @@ import java.util.*;
 @Transactional
 @RequiredArgsConstructor
 public class StandingService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
     private final TeamDomainRepository teams;
@@ -149,7 +150,7 @@ public class StandingService {
                 config.restartHeadToHeadOnSubgroup(),admin && snapshot.hasOfficialResults(),rows,ties,snapshot.ranking().steps());
     }
 
-    private LocalDate today() { return LocalDate.ofInstant(clock.instant(), CLUB_ZONE); }
+    private LocalDate today() { return ClubTime.date(clock.instant()); }
 
     private static ApiException conflict(String code, String message) {
         return new ApiException(HttpStatus.CONFLICT,code,message);

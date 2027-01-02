@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.statistic;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
 
 import cz.jpmad.springprojecttemplate.api.ApiException;
@@ -21,7 +23,6 @@ import java.util.*;
 @Transactional
 @RequiredArgsConstructor
 public class StatisticService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
     private final SportRepository sports;
@@ -150,7 +151,7 @@ public class StatisticService {
     }
 
     private LocalDate today() {
-        return LocalDate.ofInstant(clock.instant(), CLUB_ZONE);
+        return ClubTime.date(clock.instant());
     }
 
     private OffsetDateTime now() {

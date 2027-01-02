@@ -1,7 +1,7 @@
-const zone = "Europe/Prague";
-const wall = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-const full = new Intl.DateTimeFormat("cs-CZ", { timeZone: zone, dateStyle: "medium", timeStyle: "short" });
-const time = new Intl.DateTimeFormat("cs-CZ", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+export const clubZone = "Europe/Prague";
+const wall = new Intl.DateTimeFormat("sv-SE", { timeZone: clubZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const full = new Intl.DateTimeFormat("cs-CZ", { timeZone: clubZone, dateStyle: "medium", timeStyle: "short" });
+const time = new Intl.DateTimeFormat("cs-CZ", { timeZone: clubZone, hour: "2-digit", minute: "2-digit" });
 const monthFormat = new Intl.DateTimeFormat("cs-CZ", { timeZone: "UTC", year: "numeric", month: "long" });
 
 function wallTime(value: Date) {
@@ -27,7 +27,8 @@ function dateAt(month: string, shift = 0) {
   const [year, number] = month.split("-").map(Number);
   return new Date(Date.UTC(year, number - 1 + shift, 1));
 }
-export const currentMonth = () => clubDateKey(new Date()).slice(0, 7);
+export const clubToday = () => clubDateKey(new Date());
+export const currentMonth = () => clubToday().slice(0, 7);
 export const displayMonth = (month: string) => monthFormat.format(dateAt(month));
 export const changeMonth = (month: string, shift: number) => dateAt(month, shift).toISOString().slice(0, 7);
 export function monthRange(month: string) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { clubToday } from "@/components/events/clubTime";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getTeamCandidates, createConversation } from "@/api/conversations";
@@ -11,7 +12,6 @@ import { useAuth } from "@/context/AuthContext";
 import { AccessGate } from "../AccessGate";
 import { ClubIcon } from "../ClubIcon";
 import { FormField } from "../FormField";
-import { clubToday } from "./Fields";
 import { TeamCompetitions } from "./CompetitionStandings";
 import { SportStatistics } from "./SportStatistics";
 import { EmptyState, Pagination, ResourceView, useResource } from "./Resource";

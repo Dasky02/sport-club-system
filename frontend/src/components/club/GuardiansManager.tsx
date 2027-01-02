@@ -1,5 +1,6 @@
 "use client";
 
+import { clubZone } from "@/components/events/clubTime";
 import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
 import { getGuardians, grantGuardian, revokeGuardian } from "@/api/accounts";
@@ -12,7 +13,7 @@ import { DataTable } from "./DataTable";
 import { FormError, ReasonField, SelectField } from "./Fields";
 import { ResourceView, useResource } from "./Resource";
 
-const dateLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: "Europe/Prague" });
+const dateLabel = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeZone: clubZone });
 const guardianStatus = (revokedAt: string | null) => revokedAt ? "Odvolaná vazba" : "Schválená vazba";
 
 function GuardiansContent({ playerId }: { playerId: string }) {

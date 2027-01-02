@@ -1,5 +1,6 @@
 "use client";
 
+import { clubZone } from "@/components/events/clubTime";
 import Link from "next/link";
 import { getEvents, getNotifications, type ClubEvent } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
@@ -51,7 +52,7 @@ function NextEvent({ event }: { event?: ClubEvent }) {
     </div>
     {event && <time className="next-event-date" dateTime={event.schedule.startsAt} aria-hidden="true">
       <strong>{Number(clubDateKey(event.schedule.startsAt).slice(-2))}</strong>
-      {new Intl.DateTimeFormat("cs-CZ", { month: "short", timeZone: "Europe/Prague" }).format(new Date(event.schedule.startsAt))}
+      {new Intl.DateTimeFormat("cs-CZ", { month: "short", timeZone: clubZone }).format(new Date(event.schedule.startsAt))}
     </time>}
   </section>;
 }
