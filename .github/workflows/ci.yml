@@ -51,6 +51,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check_public_content.py
+      - name: Check Linux script line endings for Windows checkouts
+        run: |
+          git ls-files --eol backend/mvnw 'scripts/*.sh' 'deploy/*.sh' |
+            awk '!/i\/lf[[:space:]].*eol=lf/ {print; bad=1} END {exit bad || !NR}'
       - run: docker compose --env-file .env.example config --quiet
       - run: docker compose --env-file .env.example -f docker-compose.dev.yml config --quiet
       - run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.prod.yml config --quiet
