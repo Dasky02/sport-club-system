@@ -30,7 +30,9 @@ test.beforeAll(async ({ request }, info) => {
     "Vyžaduje prázdnou izolovanou databázi a instalační token.");
   await post(request, "/auth/register", admin);
   await post(request, "/auth/login", admin, 200);
-  personId = (await post(request, "/me/person", { firstName: "Testovací", lastName: "Správce", birthDate: "1990-01-01" })).id;
+  personId = (await post(request, "/me/person", {
+    privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce", birthDate: "1990-01-01",
+  })).id;
   await post(request, "/club/setup", { token }, 200);
   session = await request.storageState();
   const sport = await post(request, "/sports", { name: "Florbal", code: "FLOORBALL" });
