@@ -36,6 +36,27 @@ public class FeeController {
         return service.child(user.getId(), playerId, page, size);
     }
 
+    @PostMapping("/fees/search")
+    public Overview search(@AuthenticationPrincipal User user, @Valid @RequestBody Search search) {
+        return service.search(user.getId(), search);
+    }
+
+    @PostMapping("/me/coached/fees/search")
+    public Overview coached(@AuthenticationPrincipal User user, @Valid @RequestBody Search search) {
+        return service.searchCoached(user.getId(), search);
+    }
+
+    @PostMapping("/me/fees/search")
+    public Overview searchOwn(@AuthenticationPrincipal User user, @Valid @RequestBody Search search) {
+        return service.searchMember(user.getId(), null, search);
+    }
+
+    @PostMapping("/me/children/{playerId}/fees/search")
+    public Overview searchChild(@AuthenticationPrincipal User user, @PathVariable UUID playerId,
+                                @Valid @RequestBody Search search) {
+        return service.searchMember(user.getId(), playerId, search);
+    }
+
     @GetMapping("/fees/{id}")
     public Detail detail(@AuthenticationPrincipal User user, @PathVariable UUID id) {
         return service.detail(user.getId(), id);

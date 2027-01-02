@@ -10,7 +10,7 @@ P1 vyžaduje pro nové převzetí správy soukromý `CLUB_SETUP_TOKEN` pouze v b
 
 V1 se nepřepisuje. V2 zachová účty/hashe/UUID/časy a přidá persons/club/audit/sports; person_id je přechodně nullable. Starý USER či bývalý COACH/PLAYER/PARENT se přihlásí a nejprve doplní vlastní osobu, žádná jména nebo vztahy se negenerují z loginu. Existující ADMIN zůstane a V2 uzavře bootstrap, takže nový token nemůže převzít už spravovanou instalaci. I tento ADMIN dokončí vlastní osobu před správou sportů. V4 při upgradu zakáže všechny dosavadní CHILD účty a zvýší jejich autorizační revizi. Nevytváří jim vymyšlenou osobu ani rodiče. P3 umožní správci ověřit existující identitu, vlastní hráčský profil a aktivního STANDARD rodiče a dítě samostatně aktivovat.
 
-Před upgradem zálohujte databázi a nasazujte odpovídající backend i frontend společně. Po startu ověřte vlastní onboarding, aktuální kontext, dostupnost setupu a ADMIN sporty. Úspěšný výsledek patří do verification, nikoli se neodvozuje z existence návodu. P2 automaticky aplikuje V3 se sedmi novými tabulkami a rozšířením btree_gist. PostgreSQL účet musí smět nainstalovat toto rozšíření; případně jej provozovatel připraví před upgradem. V1/V2 se nepřepisují. Ověřte také zachování osob/sportů, založení sezóny a obou sportovních týmů, offline hráče, intervaly a scoped čtení. P3 aplikuje V4 bez nové tabulky: users.auth_revision a guardian/user guardy. Po upgradu ověřte ADMIN účty/person-link, rodičovské vazby, Moje děti, samostatnou aktivaci CHILD a jeho sportovní čtení. Ztráta posledního aktivního rodiče musí dítě zakázat; regrant nebo povolení rodiče je nesmí automaticky zapnout. Stará session musí zůstat neplatná i po reaktivaci. Posledního povoleného dokončeného STANDARD ADMIN nelze odebrat. Úplná akceptace E1 ani projekt nejsou uzavřené: finance, události, výsledky/statistiky, schránka a komunikace čekají na další balíčky.
+Před upgradem zálohujte databázi a nasazujte odpovídající backend i frontend společně. Po startu ověřte vlastní onboarding, aktuální kontext, dostupnost setupu a ADMIN sporty. Úspěšný výsledek patří do verification, nikoli se neodvozuje z existence návodu. P2 automaticky aplikuje V3 se sedmi novými tabulkami a rozšířením btree_gist. PostgreSQL účet musí smět nainstalovat toto rozšíření; případně jej provozovatel připraví před upgradem. V1/V2 se nepřepisují. Ověřte také zachování osob/sportů, založení sezóny a obou sportovních týmů, offline hráče, intervaly a scoped čtení. P3 aplikuje V4 bez nové tabulky: users.auth_revision a guardian/user guardy. Po upgradu ověřte ADMIN účty/person-link, rodičovské vazby, Moje děti, samostatnou aktivaci CHILD a jeho sportovní čtení. Ztráta posledního aktivního rodiče musí dítě zakázat; regrant nebo povolení rodiče je nesmí automaticky zapnout. Stará session musí zůstat neplatná i po reaktivaci. Posledního povoleného dokončeného STANDARD ADMIN nelze odebrat. Při nasazení zkontrolujte také finance, události, výsledky, statistiky, schránku a komunikaci.
 
 ## HTTPS produkce
 
@@ -28,6 +28,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d --
 Override zabuduje `https://PUBLIC_HOST/api` do frontendu, nastaví přesný CORS origin a Secure cookie. Caddy předává `/api/*` beze změny do Springu (Spring už má `/api`), vše ostatní do Next.js. Backend a frontend host porty zůstávají pouze na loopback; DB nemá host port. Caddy je jediný veřejný vstup. Backend forward headers přijímá z důvěryhodné proxy v Docker síti; neotevírejte jeho port do internetu. TLS data v caddy-data volume uchovejte mezi restarty.
 
 4. Ověřte HTTPS redirect, platnost certifikátu a `/api/actuator/health`. V prohlížeči projděte registraci/login/refresh/logout; cookie musí být HttpOnly, Secure, SameSite=Lax a Path=/api. Chybný CSRF nebo cizí origin musí selhat. Lokální integrační testy nenahrazují tento produkční smoke test.
+5. Caddy certifikát automaticky obnovuje. Zachovejte DNS, dostupnost portů a svazek `caddy-data`. Po obnově ověřte z externí sítě nový konec platnosti, správnou doménu a důvěryhodný řetězec. Při chybě zkontrolujte záznamy služby `proxy`. Pro [lokální ověření s vlastní autoritou](security-operations.md) veřejnou doménu nepotřebujete.
 
 Next.js přidává dokumentům `Cache-Control: private, no-store` a vlastní `Content-Security-Policy`. Produkční skripty spuštěné při vykreslení dokumentu používají nonce vytvořený pro konkrétní požadavek. CSP zakazuje vkládání portálu do rámců, omezuje síťová připojení na stejný origin a nakonfigurované API a kvůli komponentám MUI povoluje inline styly. Caddy nad HTTPS přidává HSTS. Při kontrole nasazení ověřte, že dopředná proxy zachová CSP i cache hlavičky a statické soubory mají své vlastní cache hlavičky.
 
@@ -49,20 +50,7 @@ Příkaz si vyžádá přihlašovací jméno a dvakrát nové heslo se skrytým 
 
 ## Aktualizace, záloha a obnova
 
-Před změnou verze zazálohujte DB. Příklad z kořene (dump je soukromý provozní artefakt mimo Git):
-
-```sh
-mkdir -p .verification/backups
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > .verification/backups/sport-club.dump
-```
-
-Obnovu nejdříve procvičte na samostatné testovací DB/volume. Příklad pro cílovou DB bez provozních dat:
-
-```sh
-docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < .verification/backups/sport-club.dump
-```
-
-Obnova s `--clean` nahrazuje tabulky v cílové DB; nikdy ji nespouštějte nad živými daty bez schváleného obnovovacího postupu. Provozní zálohy kopírujte šifrovaně mimo server a pravidelně ověřujte jejich obnovitelnost. Zahoditelné lokální `.verification` úložiště z příkladu nenahrazuje produkční zálohovací službu.
+Před změnou verze zazálohujte databázi i odpovídající verze klíčů odděleně podle [provozního postupu](security-operations.md). Samotný pg_dump -Fc zálohu nešifruje. Obnovu ověřte v nové izolované databázi včetně čitelnosti zpráv a kontaktů. Starší instalace před V25 nemají všechny čtyři soubory klíčů. Pro ně před nasazením zvlášť zabezpečte původní messages.key a šifrovaný dump. Po nasazení ihned vytvořte nový pár záloh.
 
 Po reviewed změně: checkout schváleného commitu/release, rebuild `up --build -d --wait`, ověření health a browser flow. Flyway migrace se aplikují při startu; existující migrace nepřepisujte. Návrat starého image nemusí umět nové DB schéma — změny navrhujte kompatibilně nebo obnovte ověřenou zálohu. Nepoužívejte `down -v` na produkci.
 
@@ -94,3 +82,9 @@ section: Sport a účast
 Skupiny jsou `all` (všichni), `guest` (host), `pending` (chybí profil), `member` (hotový profil), `standard` (běžný účet s profilem), `setup` (dostupné první nastavení), `admin`, `coach`, `player`, `guardian` a `child`. Dítě s hráčským profilem patří také do skupiny `player`. Všechny návody jsou veřejné texty. Výběr v rozhraní slouží orientaci uživatele. Do souborů nepatří soukromé údaje ani přístupové informace.
 
 Test `bash scripts/check_help_container.sh` používá vlastní dočasný adresář a jeden běžící kontejner. Pro kontrolu v prohlížeči nastavte `E2E_HELP_DIR` na dočasnou kopii kapitol připojenou k izolované testovací sestavě a spusťte ve `frontend` příkaz `npm run test:e2e -- help-runtime.spec.ts --project=desktop`.
+
+## Kontrola provozu a vydání
+
+Každých 15 minut lze na hostiteli spouštět `python scripts/club_health.py sport-club-system .verification/backups/sport-club.dump`. Jméno projektu přizpůsobte instalaci. Nenulový návratový kód předejte do místního dohledu. Kontrola používá stav tří kontejnerů, dobu odezvy health včetně docker exec, chyby centrálního handleru a dokončení připomínek za 75 minut, počet výzev bez adresáta za den a katalog archivu mladšího než 24 hodin. Přehled zachycuje jen události dostupné v logu aktuálního backendu. U chyb proxy a frontendu sledujte zvlášť stavové kódy a dobu odezvy bez ukládání obsahu požadavků. U výzev ověřte v administraci kontakt a aktivaci účtu. Čitelnost katalogu sama nedokládá obnovitelnost.
+
+Před vydáním porovnejte migrace se zavedenou verzí, na kopii vyzkoušejte obnovu a návrat staré verze. Uchovejte čas zálohy, SHA a oba digesty. Při přerušení zopakujte Release se stejnou volbou publikace na témže SHA hlavní větve. Workflow odmítá změnu existujícího tagu. Pro GHCR je výchozí adresa `/api`. Při explicitní adrese HTTPS pro jiné umístění API proveďte kontrolu přihlášení, profilu, nápovědy a odhlášení v cílové testovací instalaci. Automatická kontrola za lokální proxy platí pro společný origin.

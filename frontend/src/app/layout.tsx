@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { AuthProvider } from "@/context/AuthContext";
@@ -26,6 +27,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <a className="skip-link" href="#main">Přejít na obsah</a>
             <SiteHeader />
             <main id="main" className="page-shell" tabIndex={-1}>{children}</main>
+            <footer className="site-privacy">
+              <Link href="/privacy-policy">Ochrana osobních údajů</Link>
+            </footer>
           </SessionNoticeProvider>
         </AuthProvider>
       </body>

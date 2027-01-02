@@ -19,3 +19,7 @@ section: Správa klubu
 ## Opravit jméno nebo kontakty
 
 V horní části [Hráči a osoby](/admin/players) přepněte na **Hráči** nebo **Osoby**. Vyhledejte správný řádek a použijte **Upravit**. Po ověření opravte údaje a potvrďte **Uložit změny**. Hráč zůstane svázaný se stejnou osobou a s dosavadní historií.
+
+## Telefon osoby
+
+Použijte mezinárodní předvolbu včetně +. Mezery mezi číslicemi portál odstraní. [Příklady zápisu telefonu](/help/profil).

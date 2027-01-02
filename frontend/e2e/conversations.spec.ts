@@ -21,6 +21,8 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   }
 
   async function signInAs(credentials: { username: string; password: string }) {
+    // Stop inbox polling before changing the session shared with page.request.
+    await page.goto("about:blank");
     await mutate("/auth/logout", {}, 200);
     await mutate("/auth/login", credentials, 200);
   }
@@ -32,7 +34,7 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   const admin = credentials("spravce");
   await mutate("/auth/register", admin);
   await mutate("/auth/login", admin, 200);
-  await mutate("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await mutate("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await mutate("/club/setup", { token }, 200);
   const sport = await mutate("/sports", { code: "FOOTBALL", name: "Fotbal" });
   const now = Date.now();
@@ -124,6 +126,10 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   }
   await page.getByRole("button", { name: "Obnovit zprávy" }).click();
   await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
+  await expect(history.getByRole("listitem")).toHaveCount(22);
+  // Start with just the most recent page to exercise the history cursor.
+  await page.reload();
+  await expect(history.getByRole("listitem")).toHaveCount(20);
   await history.evaluate((element) => { element.scrollTop = 0; });
   const firstVisible = history.getByText("Zpráva 1", { exact: true });
   const previousTop = await firstVisible.evaluate((element) => element.getBoundingClientRect().top);
@@ -151,7 +157,7 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   await mutate(`/seasons/${season.id}/archive`, {}, 200);
   await signInAs(parentLogin);
   await page.goto(detail);
-  await expect(page.getByText("Konverzace sezóny je pouze ke čtení.")).toBeVisible();
+  await expect(page.getByText("Zprávy můžete jen číst.")).toBeVisible();
   await expect(history.getByText("Zpráva 20", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Odeslat zprávu" })).toHaveCount(0);
   await page.getByRole("button", { name: "Účastníci konverzace" }).click();

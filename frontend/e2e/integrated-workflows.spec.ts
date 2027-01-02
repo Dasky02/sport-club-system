@@ -25,7 +25,7 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
   const member = { username: "clen-" + randomUUID().slice(0, 8), password: randomUUID() };
   await post("/auth/register", admin);
   await post("/auth/login", admin, 200);
-  await post("/me/person", { firstName: "Testovací", lastName: "Správce" });
+  await post("/me/person", { privacyAcknowledged: true, firstName: "Testovací", lastName: "Správce" });
   await post("/club/setup", { token }, 200);
   const player = await post("/players", { person: {
     firstName: "Testovací", lastName: "Hráč", birthDate: "2010-01-01",
@@ -75,13 +75,18 @@ test("propojí evidovaného hráče, obnoví přístup a uzavře neodehraný zá
     const newPassword = randomUUID();
     await openAccount();
     await card.getByText("Obnovit heslo", { exact: true }).click();
-    await card.getByLabel("Nové heslo", { exact: true }).fill(newPassword);
-    await card.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
+    const passwordDialog = page.getByRole("dialog", { name: "Obnovit heslo" });
+    await passwordDialog.getByLabel("Nové heslo", { exact: true }).fill(newPassword);
+    await passwordDialog.getByLabel("Odůvodnění obnovy hesla", { exact: true }).fill("Člen doložil totožnost");
     const [reset] = await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/password-reset") && response.request().method() === "POST"),
-      card.getByRole("button", { name: "Nastavit nové heslo" }).click(),
+      passwordDialog.getByRole("button", { name: "Nastavit nové heslo" }).click(),
     ]);
     expect(reset.status()).toBe(204);
+    await expect(passwordDialog).toBeHidden();
+    await expect(row).toBeVisible();
+    await openAccount();
+    await expect(card).toBeVisible();
     expect((await memberPage.request.get(apiUrl + "/auth/me")).status()).toBe(401);
     const restored = await post("/auth/login", { ...member, password: newPassword }, 200, memberPage.request);
     expect(restored.id).toBe(memberAccount.id);

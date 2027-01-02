@@ -1,2 +1,4 @@
-/mvnw text eol=lf
+/backend/mvnw text eol=lf
+/scripts/*.sh text eol=lf
+/deploy/*.sh text eol=lf
 *.cmd text eol=crlf

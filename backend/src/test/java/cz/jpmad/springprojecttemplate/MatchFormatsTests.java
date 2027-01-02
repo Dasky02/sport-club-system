@@ -460,7 +460,7 @@ class MatchFormatsTests {
         ok(r, 200);
         b.id = json(r).path("id").asText();
         if (complete) {
-            ok(b.post("/me/person", Map.of("firstName", "Test", "lastName", "Account")), 201);
+            ok(b.post("/me/person", Map.of("privacyAcknowledged", true, "firstName", "Test", "lastName", "Account")), 201);
         }
         return b;
     }

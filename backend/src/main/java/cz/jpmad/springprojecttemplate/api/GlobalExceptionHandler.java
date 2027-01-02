@@ -147,16 +147,19 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IOException.class)
     public ResponseEntity<Map<String, Object>> handleIO(IOException ex) {
-        log.error("Application resource I/O failure ({})", ex.getClass().getSimpleName());
-        return ResponseEntity.internalServerError()
-                .body(error("INTERNAL_SERVER_ERROR", "Failed to read application resource"));
+        return internalFailure(ex, "Failed to read application resource");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleOther(Exception ex) {
-        log.error("Unexpected request failure ({})", ex.getClass().getSimpleName());
-        return ResponseEntity.internalServerError()
-                .body(error("INTERNAL_SERVER_ERROR", "Unexpected error"));
+        return internalFailure(ex, "Unexpected error");
+    }
+
+    private ResponseEntity<Map<String, Object>> internalFailure(Exception ex, String message) {
+        String operation = java.util.UUID.randomUUID().toString();
+        log.error("HTTP 500 operation={} exception={}", operation, ex.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().header("X-Operation-Id", operation)
+                .body(error("INTERNAL_SERVER_ERROR", message));
     }
 
     private static Map<String, Object> withFields(

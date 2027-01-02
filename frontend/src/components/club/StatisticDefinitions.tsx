@@ -74,7 +74,7 @@ function DefinitionForm({ definition, sports, saved, close }: { definition?: Sta
         <FormField name="minValue" label="Nejnižší hodnota" help="Nechte prázdné, pokud hodnotu nechcete zdola omezit. Pro počet gólů nastavte 0." disabled={locked} maxLength={22} defaultValue={old?.minValue ?? ""} />
         <FormField name="maxValue" label="Nejvyšší hodnota" help="Nechte prázdné, pokud hodnota nemá horní hranici. Pro hodnocení od 1 do 5 sem zadejte 5." disabled={locked} maxLength={22} defaultValue={old?.maxValue ?? ""} />
       </div>}
-      <div className="actions"><button type="submit" className="button">{definition ? "Uložit verzi" : "Přidat definici"}</button><button type="button" className="text-button" onClick={close}>Zrušit</button></div>
+      <div className="actions"><button type="submit" className="button">{definition ? "Uložit verzi" : "Přidat definici"}</button><button type="button" className="text-button" data-drawer-cancel onClick={close}>Zrušit</button></div>
     </fieldset>
     <FormError error={error} />
   </form>;

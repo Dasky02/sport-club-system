@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/api/api";
+import { PrivacyPolicy } from "@/app/privacy-policy/PrivacyPolicy";
 import { AuthProvider } from "@/context/AuthContext";
 import { AuthForm } from "./AuthForm";
 import { Dashboard } from "./Dashboard";
@@ -29,10 +30,26 @@ beforeEach(() => {
 afterEach(() => { mock.restore(); });
 
 describe("Czech UI integration", () => {
+  it("host může načíst zásady i po výpadku API", async () => {
+    mock.onGet("/info/privacy-policy").replyOnce(503);
+    mock.onGet("/info/privacy-policy").reply(200, {
+      content: "<h1>Ochrana údajů</h1><h2>Kontakty</h2><ul><li>Telefon</li></ul><p>Text</p><script>bad()</script>",
+    });
+    render(<AuthProvider><PrivacyPolicy /></AuthProvider>);
+    await userEvent.click(await screen.findByRole("button", { name: "Zkusit znovu" }));
+    expect(await screen.findByRole("heading", { name: "Ochrana údajů", level: 1 })).toBeVisible();
+    await userEvent.click(screen.getByText("Obsah zásad"));
+    expect(screen.getByRole("link", { name: "Kontakty" })).toHaveAttribute("href", "#kapitola-1");
+    expect(screen.getByRole("heading", { name: "Kontakty" })).toHaveAttribute("id", "kapitola-1");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Telefon");
+    expect(screen.queryByText("bad()")).toBeNull();
+  });
+
   it("registruje pouze username/password a navede na login bez předstírání aktivní session", async () => {
     mock.onPost("/auth/register").reply(201, user);
     const actor = userEvent.setup();
     render(<AuthProvider><AuthForm mode="register" /></AuthProvider>);
+    expect(screen.queryByRole("link", { name: "Jak zpracováváme osobní údaje" })).toBeNull();
     const username = screen.getByLabelText("Uživatelské jméno");
     expect(username.closest("form")).toHaveAttribute("method", "post");
     expect(username).toBeDisabled();
@@ -123,7 +140,32 @@ describe("Czech UI integration", () => {
     expect(refreshed.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
   });
 
-  it("obnoví seznam tréninků i odpovědi a zachová vybraný trénink", async () => {
+  it("na přehledu uloží omluvu jen pro vybrané dítě a oddělí koncept od programu", async () => {
+    mock.onGet("/auth/me").reply(200, user);
+    mock.onGet("/me/context").reply(200, { ...userContext, children: [{ playerId: "a" }, { playerId: "b" }] });
+    const event = { id: "training", type: "MATCH", status: "PUBLISHED",
+      schedule: { title: "Trénink U15", startsAt: new Date(Date.now() + 86_400_000).toISOString() } };
+    const children = ["a", "b"].map((id) => ({
+      name: "Dítě " + id, playerId: id, canAnswer: true, availability: null, version: "2",
+    }));
+    mock.onGet("/events").reply(200, { totalPages: 1, items: [
+      { ...event, id: "draft", status: "DRAFT", schedule: { ...event.schedule, title: "Koncept" } }, event,
+    ] });
+    mock.onGet("/events/training").reply(200, { event, participants: children });
+    mock.onPut("/events/training/participants/b/availability").reply(200, { ...children[1], availability: "UNAVAILABLE", version: "3" });
+    render(<AuthProvider><Dashboard /></AuthProvider>);
+    const second = within(await screen.findByRole("region", { name: "Dítě b" }));
+    expect(screen.getByRole("link", { name: "Detail akce" })).toHaveAttribute("href", "/events/training");
+    fireEvent.click(second.getByRole("button", { name: "Odpovědět" }));
+    fireEvent.click(second.getByRole("button", { name: "Nemohu" }));
+    fireEvent.click(second.getByRole("button", { name: "Uložit odpověď" }));
+    await waitFor(() => expect(second.getByRole("status")).toHaveTextContent("Nemohu"));
+    expect(within(screen.getByRole("region", { name: "Dítě a" })).getByRole("status")).toHaveTextContent("Bez odpovědi");
+    expect(mock.history.put).toHaveLength(1);
+    expect(JSON.parse(mock.history.put[0].data as string)).toMatchObject({ version: "2", availability: "UNAVAILABLE" });
+  });
+
+  it("obnoví seznam tréninků i počty hráčů a zachová vybraný trénink", async () => {
     mock.onGet("/auth/me").reply(200, { ...user, role: "ADMIN" });
     render(<AuthProvider><Dashboard /></AuthProvider>);
     await screen.findByText(/nemáte žádné zveřejněné tréninky/);
@@ -140,16 +182,16 @@ describe("Czech UI integration", () => {
     const panel = within(await screen.findByRole("region", { name: "Účast na tréninku" }));
     const select = await panel.findByRole("combobox", { name: "Trénink" });
     fireEvent.change(select, { target: { value: "second" } });
-    expect((await panel.findByText("Bez odpovědi")).parentElement).toHaveTextContent("Bez odpovědi1");
+    expect(await panel.findByText(/na soupisce \(1\)/)).toBeVisible();
 
-    mock.onGet("/events/second").reply(200, { event: second, participants: [{ availability: "AVAILABLE" }] });
+    mock.onGet("/events/second").reply(200, { event: second, participants: [{}, {}] });
     fireEvent.focus(window);
-    await waitFor(() => expect(panel.getByText("Přijdou").parentElement).toHaveTextContent("Přijdou1"));
+    await waitFor(() => expect(panel.getByText(/na soupisce \(2\)/)).toBeVisible());
     expect(select).toHaveValue("second");
     mock.onGet("/events").reply(200, { totalPages: 1, items: [first] });
     fireEvent.focus(window);
     await waitFor(() => expect(select).toHaveValue("first"));
-    expect(await panel.findByText(/zatím nemá žádné účastníky/)).toBeVisible();
+    expect(await panel.findByText(/na soupisce \(0\)/)).toBeVisible();
   });
 
   it("zobrazí chybu odhlášení i po obnovení obsahu přehledu", async () => {
@@ -177,6 +219,7 @@ describe("Czech UI integration", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Odhlášení nebylo potvrzeno.");
     fireEvent.click(button);
     await screen.findByRole("heading", { name: "Pro přístup se přihlaste." });
+    expect(replace).toHaveBeenLastCalledWith("/login");
     expect(mock.history.post.map(({ url }) => url)).toEqual(["/auth/logout", "/auth/logout"]);
     expect(screen.queryByRole("heading", { name: `${person.firstName} ${person.lastName}` })).not.toBeInTheDocument();
   });

@@ -7,11 +7,11 @@ import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import cz.jpmad.springprojecttemplate.repository.AuditRepository;
 import cz.jpmad.springprojecttemplate.repository.ClubRepository;
 import cz.jpmad.springprojecttemplate.repository.EventRepository;
+import cz.jpmad.springprojecttemplate.repository.NotificationRepository;
 import cz.jpmad.springprojecttemplate.repository.MatchResultRepository;
 import cz.jpmad.springprojecttemplate.service.user.CurrentAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,20 +19,22 @@ import java.time.*;
 import java.util.*;
 
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
+import static cz.jpmad.springprojecttemplate.service.event.EventRules.*;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class EventService {
-    private static final ZoneId CLUB_ZONE = ZoneId.of("Europe/Prague");
     private final Clock clock;
     private final ClubRepository clubs;
     private final CurrentAccountService accounts;
     private final EventRepository data;
+    private final EventTeamSelection teamSelection;
+    private final NotificationRepository notifications;
     private final AuditRepository audit;
     private final MatchResultRepository results;
 
-    private record Access(User user, OffsetDateTime now) {
+    record Access(User user, OffsetDateTime now) {
         LocalDate day() {
             return date(now);
         }
@@ -55,40 +57,6 @@ public class EventService {
         return new Access(accounts.requireComplete(id), clock.instant().atOffset(ZoneOffset.UTC));
     }
 
-    private static LocalDate date(OffsetDateTime time) {
-        return time.atZoneSameInstant(CLUB_ZONE).toLocalDate();
-    }
-
-    private static ApiException conflict(String message) {
-        return new ApiException(HttpStatus.CONFLICT, "STATE_CONFLICT", message);
-    }
-
-    private static void version(String received, String actual) {
-        if (!received.equals(actual)) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "OPTIMISTIC_LOCK_CONFLICT",
-                    "Záznam byl mezitím změněn. Obnovte údaje.");
-        }
-    }
-
-    private static void allowed(boolean condition) {
-        if (!condition) {
-            throw new AccessDeniedException("Access denied");
-        }
-    }
-
-    private static String clean(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
-    }
-
-    private static String reason(String value) {
-        if (clean(value) == null) {
-            throw ApiException.invalidField("reason", "Uveďte důvod opravy.");
-        }
-        return value.strip();
-    }
-
     private Season season(UUID id) {
         return data.season(id).orElseThrow(NoSuchElementException::new);
     }
@@ -108,7 +76,8 @@ public class EventService {
                 event(a, id),
                 data.eventTeams(id),
                 data.match(id).orElse(null),
-                data.participants(a.user(), a.day(), id, null));
+                data.participants(a.user(), a.day(), id, null),
+                data.publishedLineup(a.user(), a.day(), id));
     }
 
     private Event manage(Access a, UUID id, String expected) {
@@ -125,134 +94,6 @@ public class EventService {
                 .orElseThrow(NoSuchElementException::new);
     }
 
-    private Schedule schedule(Season season, Schedule value) {
-        if (season.archived()) {
-            throw conflict("Sezóna je archivovaná.");
-        }
-        OffsetDateTime start = value.startsAt().withOffsetSameInstant(ZoneOffset.UTC);
-        OffsetDateTime end = value.endsAt().withOffsetSameInstant(ZoneOffset.UTC);
-        OffsetDateTime deadline =
-                value.availabilityDeadline() == null
-                        ? null
-                        : value.availabilityDeadline().withOffsetSameInstant(ZoneOffset.UTC);
-        if (!end.isAfter(start)) {
-            throw ApiException.invalidField("schedule.endsAt", "Konec musí následovat po začátku.");
-        }
-        if (start.isBefore(season.startsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())
-                || end.isAfter(season.endsOn().atStartOfDay(CLUB_ZONE).toOffsetDateTime())) {
-            throw ApiException.invalidField(
-                    "schedule.startsAt", "Celý termín musí být uvnitř vybrané sezóny.");
-        }
-        if (deadline != null && deadline.isAfter(start)) {
-            throw ApiException.invalidField(
-                    "schedule.availabilityDeadline",
-                    "Uzávěrka může být nejpozději při začátku akce.");
-        }
-        return new Schedule(
-                value.title().strip(),
-                clean(value.description()),
-                start,
-                end,
-                clean(value.location()),
-                deadline);
-    }
-
-    private Team team(UUID id, UUID season) {
-        Team team = data.team(id).orElseThrow(NoSuchElementException::new);
-        if (!team.seasonId().equals(season)) {
-            throw ApiException.invalidField(
-                    "teamSeasonIds", "Všechny týmy musí patřit vybrané sezóně.");
-        }
-        return team;
-    }
-
-    private Set<UUID> validateTeamSelection(Access a, List<UUID> teams) {
-        if (teams == null) {
-            throw ApiException.invalidField("teamSeasonIds", "Vyberte alespoň jeden klubový tým.");
-        }
-        var assigned = new HashSet<>(teams);
-        if (assigned.size() != teams.size()) {
-            throw ApiException.invalidField("teamSeasonIds", "Každý tým vyberte jednou.");
-        }
-        if (!a.admin()) {
-            allowed(!assigned.isEmpty());
-            for (UUID id : assigned) {
-                allowed(data.coaches(a.user(), a.day(), id));
-            }
-        }
-        return assigned;
-    }
-
-    private void validateNonMatch(Access a, Create request) {
-        var assigned = validateTeamSelection(a, request.teamSeasonIds());
-        for (UUID id : assigned) {
-            if (!team(id, request.seasonId()).clubTeam()) {
-                throw ApiException.invalidField(
-                        "teamSeasonIds", "Součástí akce mohou být pouze klubové týmy.");
-            }
-        }
-        if (request.match() != null) {
-            throw ApiException.invalidField("match", "Údaje o zápasu patří pouze k zápasu.");
-        }
-        if (assigned.isEmpty()) {
-            throw ApiException.invalidField("teamSeasonIds", "Vyberte alespoň jeden klubový tým.");
-        }
-    }
-
-    private Create resolveMatch(Access a, Create request) {
-        MatchInput match = request.match();
-        if (match == null) {
-            throw ApiException.invalidField("match", "Vyberte strany zápasu.");
-        }
-        if (match.homeTeamSeasonId().equals(match.awayTeamSeasonId())) {
-            throw ApiException.invalidField(
-                    "match.awayTeamSeasonId", "Domácí a hostující tým musí být různé.");
-        }
-        Team home = team(match.homeTeamSeasonId(), request.seasonId());
-        Team away = team(match.awayTeamSeasonId(), request.seasonId());
-        List<UUID> clubSides =
-                List.of(home, away).stream().filter(Team::clubTeam).map(Team::id).toList();
-        List<UUID> selection =
-                request.teamSeasonIds() == null ? clubSides : request.teamSeasonIds();
-        Set<UUID> assigned = validateTeamSelection(a, selection);
-        if (assigned.size() != clubSides.size() || !assigned.containsAll(clubSides)) {
-            throw ApiException.invalidField(
-                    "teamSeasonIds", "Týmy akce musí odpovídat klubovým stranám zápasu.");
-        }
-        if (!home.sportId().equals(away.sportId())) {
-            throw ApiException.invalidField(
-                    "match.awayTeamSeasonId", "Strany musí hrát stejný sport.");
-        }
-        UUID format = resolveMatchFormat(match, request.seasonId(), home.sportId());
-        return new Create(
-                request.seasonId(),
-                request.type(),
-                request.schedule(),
-                clubSides,
-                new MatchInput(match.competitionSeasonId(), format, home.id(), away.id()));
-    }
-
-    private UUID resolveMatchFormat(MatchInput match, UUID season, UUID sport) {
-        UUID requested = match.matchFormatId();
-        if (requested != null && data.formatSport(requested).filter(sport::equals).isEmpty()) {
-            throw ApiException.invalidField(
-                    "match.matchFormatId", "Formát musí patřit sportu zápasu.");
-        }
-        if (match.competitionSeasonId() != null) {
-            return data.competitionMatchFormat(match, season)
-                    .filter(format -> requested == null || requested.equals(format))
-                    .orElseThrow(
-                            () -> ApiException.invalidField(
-                                    "match.competitionSeasonId",
-                                    "Vyberte ročník s oběma týmy a jeho formátem."));
-        }
-        if (requested == null) {
-            throw ApiException.invalidField(
-                    "match.matchFormatId", "Vyberte formát přátelského zápasu.");
-        }
-        return requested;
-    }
-
     private void notify(
             Access a,
             UUID id,
@@ -261,7 +102,7 @@ public class EventService {
             boolean all,
             List<UUID> selected) {
         Event e = event(a, id);
-        data.notify(
+        notifications.deliverEvent(
                 id,
                 type,
                 e.schedule().title(),
@@ -305,9 +146,9 @@ public class EventService {
     public EventDetails create(UUID user, Create request) {
         Access a = actor(user, true);
         if (request.type() == Type.MATCH) {
-            request = resolveMatch(a, request);
+            request = teamSelection.resolveMatch(a, request);
         } else {
-            validateNonMatch(a, request);
+            teamSelection.validateNonMatch(a, request);
         }
         Schedule schedule = schedule(season(request.seasonId()), request.schedule());
         UUID id = UUID.randomUUID();
@@ -344,7 +185,7 @@ public class EventService {
         if (request.match() != null && (e.type() != Type.MATCH || e.status() != Status.DRAFT)) {
             throw conflict("Strany, soutěž nebo formát lze měnit pouze u konceptu zápasu.");
         }
-        Create replacement = request.match() == null ? null : resolveMatch(a,
+        Create replacement = request.match() == null ? null : teamSelection.resolveMatch(a,
                 new Create(e.seasonId(), e.type(), value, null, request.match()));
         boolean matchChanged = replacement != null && data.match(id).filter(current ->
                 Objects.equals(current.competitionSeasonId(), replacement.match().competitionSeasonId())
@@ -533,30 +374,14 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
-        var visible = new HashMap<UUID, Participant>();
-        for (Participant p : data.participants(a.user(), a.day(), id, null)) {
-            visible.put(p.playerId(), p);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
         }
-        var seen = new HashSet<UUID>();
-        boolean changed = false;
-        for (NominationEntry entry : request.entries()) {
-            if (!seen.add(entry.playerId())) {
-                throw ApiException.invalidField(
-                        "entries", "Každý hráč smí být v požadavku jen jednou.");
-            }
-            Participant p =
-                    Optional.ofNullable(visible.get(entry.playerId()))
-                            .orElseThrow(NoSuchElementException::new);
-            version(entry.version(), p.version());
-            if (p.withdrawn()) {
-                throw conflict("Vyřazeného hráče nelze nominovat.");
-            }
-            if (entry.nomination() != p.nomination()) {
-                data.nominate(id, entry.playerId(), user, a.now(), entry.nomination());
-                changed = true;
-            }
+        var changes = nominationChanges(data.participants(a.user(), a.day(), id, null), request);
+        for (NominationEntry entry : changes) {
+            data.nominate(id, entry.playerId(), user, a.now(), entry.nomination());
         }
-        if (changed) {
+        if (!changes.isEmpty()) {
             data.bump(id);
             audit(a, "EVENT_NOMINATION_STAGED", id);
         }
@@ -567,6 +392,9 @@ public class EventService {
         Access a = actor(user, true);
         Event e = manage(a, id, request.version());
         upcoming(e, a);
+        if (e.type() != Type.MATCH) {
+            throw conflict("Nominace patří pouze k zápasům.");
+        }
         List<UUID> changed = data.publishNomination(id, a.now());
         if (!changed.isEmpty()) {
             boolean first = e.nominationPublishedAt() == null;
@@ -591,26 +419,7 @@ public class EventService {
         allowed(p.canManage());
         open(e.seasonId());
         version(request.version(), p.version());
-        if (p.withdrawn()
-                || (e.status() != Status.PUBLISHED && e.status() != Status.COMPLETED)
-                || a.now().isBefore(e.schedule().startsAt())) {
-            throw conflict(
-                    "Docházku lze zapsat až od začátku zveřejněné akce pro aktivní účastníky.");
-        }
-        String correction = null;
-        if (e.status() == Status.COMPLETED) {
-            allowed(a.admin());
-            correction = reason(request.reason());
-        }
-        if (request.played() != null && e.type() != Type.MATCH) {
-            throw ApiException.invalidField("played", "Nastoupení lze nastavit pouze pro zápas.");
-        }
-        if (Boolean.TRUE.equals(request.played())
-                && request.attendance() != Attendance.PRESENT
-                && request.attendance() != Attendance.LATE) {
-            throw ApiException.invalidField(
-                    "played", "Nastoupení vyžaduje přítomnost nebo pozdní příchod.");
-        }
+        String correction = attendanceCorrection(e, p, request, a.now(), a.admin());
         data.attendance(
                 id,
                 player,

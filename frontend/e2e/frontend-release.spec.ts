@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 const api = process.env.E2E_API_URL ?? "http://localhost:8080/api";
@@ -34,17 +35,26 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   async function completeProfile(firstName: string, lastName: string) {
     await page.goto("/profile");
-    await expect(page.getByRole("main").getByRole("button", { name: "Odhlásit se" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" })).toBeVisible();
     await page.getByLabel("Jméno", { exact: true }).fill(firstName);
     await page.getByLabel("Příjmení", { exact: true }).fill(lastName);
+    await page.getByLabel("E-mail (nepovinný)", { exact: true }).fill("member@example.test");
     const csrf = page.waitForResponse((response) => response.url().endsWith("/auth/csrf"));
     const save = page.waitForResponse((response) => response.url().endsWith("/me/person") && response.request().method() === "POST");
+    await page.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }).check();
     await page.getByRole("button", { name: "Uložit osobní údaje" }).click();
     const [csrfResponse, saveResponse] = await Promise.all([csrf, save]);
     expect(saveResponse.status()).toBe(201);
     const token = (await csrfResponse.json()).token;
     expect(await saveResponse.request().headerValue("x-csrf-token") === token).toBe(true);
     await expect(page.getByRole("heading", { name: `${firstName} ${lastName}` })).toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Stáhnout údaje profilu (JSON)" }).click();
+    const file = await download;
+    expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual({
+      firstName, lastName, birthDate: null, email: "member@example.test", phone: null,
+    });
+    await file.delete();
     return token;
   }
 
@@ -87,9 +97,9 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
 
   const otherTab = await context.newPage();
   await otherTab.goto("/profile");
-  await otherTab.getByRole("main").getByRole("button", { name: "Odhlásit se" }).click();
+  await otherTab.getByRole("navigation", { name: "Účet" }).getByRole("button", { name: "Odhlásit se" }).click();
   const signIn = (tab: Page) => tab.getByRole("heading", { name: "Pro přístup se přihlaste." });
-  await expect(signIn(otherTab)).toBeVisible();
+  await expect(otherTab).toHaveURL(/\/login$/);
   await expect(signIn(page)).toBeVisible();
   await expect(page.getByText(label, { exact: false })).toHaveCount(0);
   await otherTab.close();
@@ -100,7 +110,7 @@ test("HTTPS chrání přihlášený obsah, profil, přepnutí účtu a vypršen�
   await completeProfile("Jiný", "Člen");
   await expect(page.getByText(label, { exact: false })).toHaveCount(0);
   await page.goto("/admin/accounts");
-  await expect(page.getByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Na tuto stránku nemáte přístup." })).toBeVisible();
   expect((await page.request.get(`${api}/admin/users`)).status()).toBe(403);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Jiný Člen" })).toBeVisible();

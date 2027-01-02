@@ -1,5 +1,5 @@
-import Link from "next/link";
+import { SportError } from "@/components/SportError";
 
-export default function NotFound() {
-  return <section className="state-card"><h1>Stránka tu není.</h1><Link className="button" href="/">Zpět na úvod</Link></section>;
+export default function PageError() {
+  return <SportError code={404} />;
 }

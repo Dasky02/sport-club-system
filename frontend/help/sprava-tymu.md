@@ -8,13 +8,17 @@ section: Správa klubu
 
 ## Založit tým nebo externího soupeře
 
-1. V [Týmech a členství](/admin/teams) zvolte **Nový tým**. Vyberte aktivní sport a typ **Klubový tým** nebo **Externí soupeř**.
-2. V části sezónních týmů použijte **Zařadit do sezóny**, vyberte otevřenou sezónu a zadejte sezónní název. Pozdější změna základního názvu sama sezónní název nepřepíše. Každý tým lze do stejné sezóny zařadit jednou.
-3. U klubového týmu otevřete **Spravovat členství**. Externí soupeř slouží pro zápasy a nemá klubovou soupisku.
+V [Týmech a členství](/admin/teams) zvolte **Nový tým**. Vyberte aktivní sport a typ **Klubový tým** nebo **Externí soupeř**.
+
+## Zařadit tým do sezóny
+
+V části sezónních týmů použijte **Zařadit do sezóny**, vyberte otevřenou sezónu a zadejte sezónní název. Pozdější změna základního názvu sama sezónní název nepřepíše. Každý tým lze do stejné sezóny zařadit jednou.
+
+U klubového týmu otevřete **Spravovat členství**. Externí soupeř slouží pro zápasy a nemá klubovou soupisku.
 
 ## Přidat hráče nebo trenéra
 
-Zvolte **Přidat hráče** nebo **Přidat trenéra** a vyberte záznam. Trenér musí mít povolený běžný účet s dokončeným profilem. Vybrat lze i vlastní správcovský účet. Zadejte začátek a případně konec příslušného intervalu. Prázdný konec znamená konec sezóny a uvedený koncový den se už do členství nepočítá.
+Zvolte **Přidat hráče** nebo **Přidat trenéra** a vyberte záznam. Pokud tým čeká liga, [přihlaste ho do ročníku](/help/souteze#krok-prihlasit-tymy). Trenér musí mít povolený běžný účet s dokončeným profilem. Vybrat lze i vlastní správcovský účet. Zadejte začátek a případně konec příslušného intervalu. Prázdný konec znamená konec sezóny a uvedený koncový den se už do členství nepočítá.
 
 ## Upravit interval nebo zařídit přestup
 

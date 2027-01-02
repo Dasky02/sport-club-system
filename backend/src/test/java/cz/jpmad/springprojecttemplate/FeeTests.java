@@ -321,6 +321,16 @@ class FeeTests {
         create(parent.person, "2.20", "EUR", "2026-12-05");
         String fee = create(childPerson, "8.55", "CZK", "2026-12-05");
         String foreign = create(foreignPerson, "42", "CZK", "2026-12-05");
+        var search = Map.of("page", 0, "size", 1);
+        var coached = coach.post("/me/coached/fees/search", search, 200);
+        assertThat(coached.path("assessments").path("totalElements").asInt()).isOne();
+        assertThat(coached.path("totals").get(0).path("balance").asText()).isEqualTo("8.55");
+        assertThat(parent.post("/me/coached/fees/search", search, 200).path("totals").size()).isZero();
+        parent.post("/fees/search", search, 403);
+        assertThat(parent.post("/me/fees/search", search, 200).path("assessments").path("totalElements").asText()).isEqualTo("2");
+        parent.post("/me/children/" + otherChild + "/fees/search", search, 404);
+        assertThat(parent.post("/me/children/" + childPlayer + "/fees/search", search, 200)
+                .path("assessments").path("items").get(0).path("amount").asText()).isEqualTo("8.55");
         UUID payment = UUID.randomUUID();
         admin.post(fee + "/payments", payment(payment, "1.15", "0"), 201);
         var overview = parent.get("/me/fees?size=1", 200);
@@ -359,6 +369,12 @@ class FeeTests {
         admin.post(partlyPaid + "/payments", payment(UUID.randomUUID(), "1.15", "0"), 201);
         admin.post(cancelled + "/cancel", Map.of("assessmentVersion", "0"), 200);
 
+        var filtered = admin.post("/fees/search", Map.of(
+                "page", 0, "size", 1, "query", "clen", "sort", "balance",
+                "filters", Map.of("status", "PARTIALLY_PAID")), 200);
+        assertThat(filtered.path("assessments").path("totalElements").asText()).isEqualTo("1");
+        assertThat(filtered.path("assessments").path("items").get(0).path("balance").asText()).isEqualTo("8.95");
+        assertThat(filtered.path("totals").size()).isEqualTo(2);
         var first = admin.get("/fees?size=1", 200);
         var second = admin.get("/fees?page=1&size=1", 200);
         var third = admin.get("/fees?page=2&size=1", 200);
@@ -491,6 +507,48 @@ class FeeTests {
             assertThat(notice.path("feeAssessmentId").asText()).isEqualTo(fee.toString());
         });
         assertThat(unread(member)).isEqualTo(notices.size());
+    }
+
+    @Test
+    void monetaryColumnFiltersAcceptDisplayedAndUnformattedAmounts() throws Exception {
+        UUID payer = person("Člen");
+        create(payer, "1234.50", "CZK", "2026-12-08");
+        create(payer, "234.50", "CZK", "2026-12-08");
+        for (String value : java.util.List.of("1 234,50", "1\u00a0234,50 CZK", "1234.50", "1234,50")) {
+            var result = admin.post("/fees/search", Map.of(
+                    "page", 0, "size", 20, "filters", Map.of("amount", value, "balance", value)), 200);
+            assertThat(result.path("assessments").path("totalElements").asText()).isEqualTo("1");
+            assertThat(result.path("assessments").path("items").get(0).path("amount").asText())
+                    .isEqualTo("1234.50");
+        }
+    }
+
+    @Test
+    void deletedRemindersStayHiddenForOneRecipientAcrossRepeatedDelivery() throws Exception {
+        Browser member = account(person("Člen"), "USER", "STANDARD");
+        String fee = create(member.person, "100", "CZK", "2026-12-08");
+        clock.at("2026-12-01T10:00:00Z");
+        reminders.deliver();
+        String path = "/notifications/" + member.get("/notifications", 200)
+                .path("items").get(0).path("id").asText();
+        member.post(path + "/delete", Map.of(), 204);
+        member.get(path, 404);
+        reminders.deliver();
+        reminders.deliver();
+        member.get(path, 404);
+        assertThat(unread(member)).isZero();
+        assertThat(member.get("/notifications", 200).path("totalElements").asLong()).isZero();
+        admin.get(path, 200);
+        assertThat(unread(admin)).isOne();
+
+        clock.at("2026-12-09T10:00:00Z");
+        reminders.deliver();
+        assertThat(remindedFees(member, "FEE_OVERDUE")).containsExactly(fee);
+        member.post("/notifications/delete-all", Map.of(), 204);
+        reminders.deliver();
+        assertThat(unread(member)).isZero();
+        assertThat(remindedFees(member, "FEE_OVERDUE")).isEmpty();
+        assertThat(remindedFees(admin, "FEE_OVERDUE")).containsExactly(fee);
     }
 
     @Test

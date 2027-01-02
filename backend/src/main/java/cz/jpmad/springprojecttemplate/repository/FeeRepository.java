@@ -93,30 +93,59 @@ public class FeeRepository {
     }
 
     public Overview overview(UUID person, int page, int size) {
+        return search(person, new Search(page, size, false, null, null, true, null), null);
+    }
+
+    public Overview search(UUID person, Search search, LocalDate today) {
+        return search(person, search, today, null);
+    }
+
+    public Overview search(UUID person, Search search, LocalDate today, UUID coach) {
+        int page = search.page();
+        int size = search.size();
+        var params = new MapSqlParameterSource("person", person)
+                .addValue("limit", size).addValue("offset", (long) page * size);
         String scope = person == null ? "" : " WHERE f.person_id=:person";
-        var params =
-                new MapSqlParameterSource("person", person)
-                        .addValue("limit", size)
-                        .addValue("offset", (long) page * size);
-        long count =
-                jdbc.queryForObject(
-                        "SELECT count(*) FROM fee_assessments f" + scope, params, Long.class);
-        var items =
-                jdbc.query(
-                        SELECT_ASSESSMENT
-                                + ASSESSMENTS
-                                + scope
-                                + " ORDER BY f.due_on DESC, f.id LIMIT :limit OFFSET :offset",
-                        params,
-                        ASSESSMENT);
+        if (coach != null) {
+            params.addValue("coach", coach).addValue("today", today);
+            scope = """
+                    WHERE NOT s.archived AND s.starts_on<=:today AND s.ends_on>:today AND EXISTS (
+                        SELECT 1 FROM player_profiles pp
+                        JOIN player_team_memberships pm ON pm.player_id=pp.id
+                        JOIN team_seasons ts ON ts.id=pm.team_season_id
+                        JOIN coach_team_memberships cm ON cm.team_season_id=ts.id
+                        WHERE pp.person_id=f.person_id AND ts.season_id=f.season_id AND cm.coach_user_id=:coach
+                        AND cm.valid_from<=:today AND (cm.valid_to IS NULL OR cm.valid_to>:today)
+                        AND pm.valid_from<=:today AND (pm.valid_to IS NULL OR pm.valid_to>:today)
+                    )
+                    """;
+        }
+        String where = FeeFilters.where(search, today, params);
+        String direction = Boolean.TRUE.equals(search.descending()) ? " DESC" : " ASC";
+        String order = switch (search.sort() == null ? "" : search.sort()) {
+            case "title" -> "lower(title)" + direction;
+            case "person" -> "lower(person_name)" + direction;
+            case "amount", "balance", "paid" -> "currency" + direction + ", " + search.sort() + direction;
+            case "status" -> "status" + direction;
+            case "dueOn" -> "due_on" + direction;
+            default -> "due_on DESC";
+        };
+        String rows = " FROM (" + SELECT_ASSESSMENT + ASSESSMENTS + scope + ") scoped" + where;
+        // Count and page share a scan. An out-of-range page has no window row to carry its count.
+        record Counted(Assessment item, long count) {}
+        var pageRows = jdbc.query("SELECT *, count(*) OVER () AS match_count" + rows
+                        + " ORDER BY " + order + ", id LIMIT :limit OFFSET :offset",
+                params, (r, i) -> new Counted(ASSESSMENT.mapRow(r, i), r.getLong("match_count")));
+        long count = !pageRows.isEmpty() ? pageRows.get(0).count()
+                : page == 0 ? 0L : jdbc.queryForObject("SELECT count(*)" + rows, params, Long.class);
+        var items = pageRows.stream().map(Counted::item).toList();
         var totals =
                 jdbc.query(
                         """
                         SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(pay.balance) AS balance
                         """
                                 + ASSESSMENTS
-                                + " WHERE NOT f.cancelled"
-                                + (person == null ? "" : " AND f.person_id=:person")
+                                + scope + (scope.isEmpty() ? " WHERE " : " AND ") + "NOT f.cancelled"
                                 + " GROUP BY f.currency ORDER BY f.currency",
                         params,
                         (r, i) ->

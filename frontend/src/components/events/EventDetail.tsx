@@ -1,239 +1,27 @@
 "use client";
 
+import { useConfirmation } from "../ConfirmDialog";
+
 import Link from "next/link";
 import { ErrorNotice, useSaveNotice } from "../SaveNotice";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ApiError } from "@/api/api";
-import {
-  addEventParticipant, cancelEvent, changeParticipation, discardEventDraft, eventAction, getEligibleEventParticipants, getEvent, getParticipantSideChoices,
-  publishMatch, saveAttendance, saveAvailability, saveNomination,
-  type Attendance, type Availability, type ClubEvent, type EventDetails, type EventTeam, type Nomination, type Participant,
-} from "@/api/events";
+import { useCallback, useEffect, useState } from "react";
+import { cancelEvent, discardEventDraft, eventAction, getEvent, getParticipantSideChoices, publishMatch, type ClubEvent, type EventDetails, type EventTeam, type Participant } from "@/api/events";
 import { useAuth } from "@/context/AuthContext";
 import type { AttendanceIssue } from "@/api/matchResults";
 import { ReasonField } from "@/components/club/Fields";
 import { ResourceView, useResource } from "@/components/club/Resource";
-import { DataTable, type TableColumn } from "@/components/club/DataTable";
 import { RecordDrawer } from "@/components/club/RecordDrawer";
 import { ClubIcon } from "../ClubIcon";
 import { clubDateKey, displayDateTime, displayTime } from "./clubTime";
 import { DraftMatchForm, EventForm, eventError } from "./EventForm";
-import { attendanceLabels, availabilityLabels, nominationLabels, statusLabels, typeLabels } from "./labels";
-import { attendanceIssueText, MatchResults } from "./MatchResults";
-import { TrainingAttendance } from "./TrainingAttendance";
+import { availabilityLabels, nominationLabels, statusLabels, typeLabels } from "./labels";
+import { MatchResults } from "./MatchResults";
+import { NominationEditor } from "./NominationEditor";
+import { EventSheet } from "./EventSheet";
+import { AvailabilityChart, TrainingAttendance } from "./TrainingAttendance";
 import { useInboxRefresh } from "../useInboxRefresh";
-
-type Run = (operation: () => Promise<unknown>, message: string) => Promise<void>;
-const notRecorded = "Bez záznamu";
-
-function Values<T extends string>({ labels, value, change }: { labels: Record<T, string>; value: T | ""; change: (next: T | "") => void }) {
-  return <select required value={value} onChange={(e) => change(e.target.value as T | "")}>
-    <option value="">Vyberte odpověď</option>
-    {(Object.keys(labels) as T[]).map((key) => <option key={key} value={key}>{labels[key]}</option>)}
-  </select>;
-}
-
-function ParticipationForm({ children, submit, busy, text, submitDisabled }: {
-  children: ReactNode; submit: (data: FormData) => void; busy: boolean; text: string; submitDisabled?: boolean;
-}) {
-  const handle = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!submitDisabled) submit(new FormData(e.currentTarget));
-  };
-  return <form className="event-part-form" onSubmit={handle} aria-busy={busy}>
-    <fieldset disabled={busy} className="event-fieldset">
-      {children}
-      <button type="submit" className="button button-secondary button-small" disabled={submitDisabled}>{text}</button>
-    </fieldset>
-  </form>;
-}
-
-function AvailabilityForm({ event, p, correction, busy, run }: { event: ClubEvent; p: Participant; correction: boolean; busy: boolean; run: Run }) {
-  const [selection, choose] = useState<Availability | "">(p.availability ?? "");
-  return <ParticipationForm busy={busy} text={correction ? "Opravit dostupnost" : "Uložit dostupnost"} submit={(data) => {
-    if (selection) void run(() => saveAvailability(event.id, p.playerId, {
-      version: p.version, availability: selection, availabilityComment: String(data.get("comment") ?? ""), reason: String(data.get("reason") ?? "") || undefined,
-    }), "Dostupnost uložena.");
-  }}>
-    <label className="field">Odpověď<Values labels={availabilityLabels} value={selection} change={choose} /></label>
-    <label className="field">Poznámka k dostupnosti<input name="comment" maxLength={500} defaultValue={p.availabilityComment ?? ""} /></label>
-    {correction && <label className="field">Důvod opravy<input name="reason" maxLength={500} required /></label>}
-  </ParticipationForm>;
-}
-
-function NominationForm({ event, p, busy, run }: { event: ClubEvent; p: Participant; busy: boolean; run: Run }) {
-  const [selection, choose] = useState<Nomination | "">(p.nomination ?? "");
-  return <ParticipationForm busy={busy} text="Uložit návrh nominace" submit={() => {
-    if (selection) void run(() => saveNomination(event.id, event.version, [{ playerId: p.playerId, version: p.version, nomination: selection }]), "Návrh nominace uložen.");
-  }}>
-    <label className="field">Návrh nominace<Values labels={nominationLabels} value={selection} change={choose} /></label>
-  </ParticipationForm>;
-}
-
-type AttendanceDraft = { version: string; attendance: Attendance | ""; played: string; comment: string };
-
-function AttendanceForm({ event, p, busy, run, onSaved }: {
-  event: ClubEvent; p: Participant; busy: boolean; run: Run; onSaved: (participant: Participant) => void;
-}) {
-  const [draft, setDraft] = useState<AttendanceDraft | null>(null);
-  const current: AttendanceDraft = {
-    version: p.version, attendance: p.attendance ?? "", played: p.played === null ? "" : String(p.played),
-    comment: p.attendanceComment ?? "",
-  };
-  const values = draft ?? current;
-  const conflict = values.version !== p.version;
-  return <ParticipationForm busy={busy} submitDisabled={conflict}
-    text={event.status === "COMPLETED" ? "Opravit docházku" : "Uložit docházku"} submit={(data) => {
-    if (!values.attendance) return;
-    const body = {
-      version: values.version, attendance: values.attendance, attendanceComment: values.comment,
-      played: values.played === "" ? null : values.played === "true", reason: String(data.get("reason") ?? "") || undefined,
-    };
-    void run(async () => onSaved(await saveAttendance(event.id, p.playerId, body)), "Docházka uložena.");
-  }}>
-    {conflict && <div>
-      <p role="status">Záznam byl mezitím změněn. Aktuální stav: {p.attendance ? attendanceLabels[p.attendance] : notRecorded}.
-        {p.played !== null && (p.played ? " Nastoupil(a)." : " Nenastoupil(a).")}
-        {p.attendanceComment && <> Poznámka: {p.attendanceComment}</>}
-      </p>
-      <div className="event-actions">
-        <button type="button" className="text-button" onClick={() => setDraft(null)}>Použít uložené údaje</button>
-        <button type="button" className="text-button" onClick={() => setDraft({ ...values, version: p.version })}>Ponechat moje úpravy</button>
-      </div>
-    </div>}
-    <label className="field">Stav docházky<Values labels={attendanceLabels} value={values.attendance} change={(attendance) => {
-      const played = values.played === "true" && attendance !== "PRESENT" && attendance !== "LATE" ? "" : values.played;
-      setDraft({ ...values, attendance, played });
-    }} /></label>
-    {event.type === "MATCH" && <label className="field">Nastoupil(a)<select value={values.played} onChange={(e) => setDraft({ ...values, played: e.target.value })}>
-      <option value="">Bez záznamu</option><option value="true" disabled={values.attendance !== "PRESENT" && values.attendance !== "LATE"}>Ano</option><option value="false">Ne</option>
-    </select></label>}
-    <label className="field">Poznámka k docházce<input maxLength={500} value={values.comment} onChange={(e) => setDraft({ ...values, comment: e.target.value })} /></label>
-    {event.status === "COMPLETED" && <label className="field">Důvod opravy<input name="reason" maxLength={500} required /></label>}
-  </ParticipationForm>;
-}
-
-function AddParticipantForm({ event, teams, admin, busy, run, close }: { event: ClubEvent; teams: EventTeam[]; admin: boolean; busy: boolean; run: Run; close: () => void }) {
-  const [team, setTeam] = useState(teams[0].id);
-  const [player, setPlayer] = useState("");
-  const load = useCallback(() => getEligibleEventParticipants(event.id, team), [event.id, team]);
-  const eligible = useResource(load, event.version);
-  return <section className="club-form" aria-label="Přidat účastníka" aria-busy={busy}>
-    <label className="field">Tým<select value={team} disabled={busy} onChange={(e) => { setTeam(e.target.value); setPlayer(""); }}>
-      {teams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </select></label>
-    <ResourceView {...eligible}>{(players) => players.length
-      ? <ParticipationForm busy={busy} text="Přidat hráče" submit={() => {
-        if (player) void run(() => addEventParticipant(event.id, { version: event.version, playerId: player, teamSeasonId: team }), "Hráč přidán k akci.");
-      }}><label className="field">Hráč<select required value={player} onChange={(e) => setPlayer(e.target.value)}>
-        <option value="">Vyberte hráče</option>{players.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label></ParticipationForm>
-      : <div className="event-prerequisite">
-        <p>V tomto týmu nejsou další hráči s platným členstvím v den akce.</p>
-        {admin && <Link href={`/admin/teams/${team}#pridat-hrace`}>Zkontrolovat členství hráčů</Link>}
-      </div>}
-    </ResourceView>
-    <button className="text-button" type="button" disabled={busy} onClick={close}>Zrušit</button>
-  </section>;
-}
-
-function participationActions(event: ClubEvent, p: Participant, admin: boolean, now: number) {
-  const published = event.status === "PUBLISHED";
-  const started = now >= Date.parse(event.schedule.startsAt);
-  const deadline = Date.parse(event.schedule.availabilityDeadline ?? event.schedule.startsAt);
-  const canAnswer = published && p.canAnswer && now <= deadline;
-  const correction = !canAnswer && admin && (published || event.status === "COMPLETED");
-  return {
-    correction,
-    availability: !p.withdrawn && (canAnswer || correction),
-    nominate: !p.withdrawn && event.canManage && published && !started,
-    attendance: !p.withdrawn && p.canManage && started && (published || (admin && event.status === "COMPLETED")),
-    change: p.canManage && published && !started && (p.withdrawn ? admin : p.attendance === null),
-  };
-}
-
-function ParticipantEditor({ event, p, current, admin, now, busy, run, saveAttendanceRun, onAttendanceSaved, close }: {
-  event: ClubEvent; p: Participant; current: Participant; admin: boolean; now: number; busy: boolean;
-  run: Run; saveAttendanceRun: Run; onAttendanceSaved: (participant: Participant) => void; close: () => void;
-}) {
-  const actions = participationActions(event, current, admin, now);
-  return <>
-    <div className="event-part-columns">
-      {actions.availability && <section aria-label={`Dostupnost hráče ${p.name}`}>
-        <h3>Dostupnost</h3><AvailabilityForm event={event} p={p} correction={actions.correction} busy={busy} run={run} />
-      </section>}
-      {actions.nominate && <section aria-label={`Nominace hráče ${p.name}`}>
-        <h3>Nominace</h3><NominationForm event={event} p={p} busy={busy} run={run} />
-      </section>}
-      {actions.attendance && <section aria-label={`Docházka hráče ${p.name}`}>
-        <h3>Docházka</h3><AttendanceForm event={event} p={current} busy={busy} run={saveAttendanceRun} onSaved={onAttendanceSaved} />
-      </section>}
-      {actions.change && <details className="event-expand">
-        <summary>{p.withdrawn ? "Obnovit účast" : "Vyřadit z akce"}</summary>
-        <ParticipationForm busy={busy} text={p.withdrawn ? "Obnovit účast" : "Vyřadit z akce"} submit={(data) => {
-          void run(() => changeParticipation(event.id, p.playerId, p.withdrawn ? "restore" : "withdraw", p.version, String(data.get("reason"))), "Účast upravena.");
-        }}><label className="field">Důvod změny<input name="reason" maxLength={500} required /></label></ParticipationForm>
-      </details>}
-    </div>
-    <button className="text-button" type="button" disabled={busy} onClick={close}>Zavřít úpravu účasti</button>
-  </>;
-}
-
-type ParticipantRow = Participant & { id: string; team: string; actions: ReturnType<typeof participationActions> };
-
-function ParticipantsTable({ event, participants, teams, admin, now, busy, run, reload, onAttendanceSaved, hasConfirmedResult, issues }: {
-  event: ClubEvent; participants: Participant[]; teams: EventTeam[]; admin: boolean; now: number; busy: boolean; run: Run;
-  reload: () => void; onAttendanceSaved: (participant: Participant) => void; hasConfirmedResult: boolean;
-  issues: AttendanceIssue[];
-}) {
-  const issueByPlayer = new Map(issues.map((issue) => [issue.playerId, attendanceIssueText(issue)]));
-  const canAdd = event.canManage && event.status === "PUBLISHED" && teams.length > 0
-    && (now < Date.parse(event.schedule.startsAt) || (event.type === "MATCH" && !hasConfirmedResult));
-  const rows = participants.map((p): ParticipantRow => {
-    return { ...p, id: p.playerId, team: teams.find((team) => team.id === p.teamSeasonId)?.name ?? "", actions: participationActions(event, p, admin, now) };
-  });
-  const columns: TableColumn<ParticipantRow>[] = [
-    { id: "player", label: "Hráč", value: (p) => `${p.name} ${p.team}`, sortValue: (p) => p.name, minWidth: 170,
-      cell: (p) => <>{p.name}{p.team && <span className="cell-meta">{p.team}</span>}
-      {p.withdrawn && <span className="pill pill-inactive">Vyřazen z akce</span>}</> },
-    { id: "availability", label: "Dostupnost", value: (p) => p.availability ? availabilityLabels[p.availability] : notRecorded,
-      cell: (p) => <>{p.availability ? availabilityLabels[p.availability] : <span className="cell-meta">{notRecorded}</span>}
-      {p.availabilityComment && <span className="cell-meta">{p.availabilityComment}</span>}</> },
-  ];
-  if (event.type === "MATCH" || participants.some((p) => p.publishedNomination !== null || p.nomination !== null)) {
-    columns.push({ id: "nomination", label: "Nominace", value: (p) => p.publishedNomination ? nominationLabels[p.publishedNomination] : "Bez zveřejněné nominace" });
-  }
-  columns.push({ id: "attendance", label: "Docházka", value: (p) => p.attendance ? attendanceLabels[p.attendance] : notRecorded,
-    cell: (p) => <>{p.attendance ? attendanceLabels[p.attendance] : <span className="cell-meta">{notRecorded}</span>}
-    {p.played !== null && <span className="cell-meta">{p.played ? "Nastoupil(a)" : "Nenastoupil(a)"}</span>}
-    {p.attendanceComment && <span className="cell-meta">{p.attendanceComment}</span>}
-    {issueByPlayer.has(p.playerId) && <strong className="cell-meta attendance-issue">{issueByPlayer.get(p.playerId)}</strong>}</> });
-  return <DataTable title="Účastníci" rows={rows} columns={columns} empty="Žádné dostupné záznamy účastníků."
-    create={canAdd ? { id: "pridat-ucastnika", label: "Přidat účastníka", disabled: busy } : undefined}
-    detail={{ panelTitle: (p) => p ? p.name : "Přidat účastníka", canOpen: (p, field) => {
-      const { availability, nominate, attendance, change } = p.actions;
-      if (busy) return false;
-      if (field === "availability") return availability;
-      if (field === "nomination") return nominate;
-      if (field === "attendance") return attendance;
-      return field === "player" && (availability || nominate || attendance || change);
-    }, render: (p, close) => {
-      const saveAndClose: Run = (operation, message) => run(async () => { await operation(); close(); }, message);
-      const saveAttendanceAndClose: Run = (operation, message) => saveAndClose(async () => {
-        try { await operation(); }
-        catch (error) {
-          if (error instanceof ApiError && error.status === 409) reload();
-          throw error;
-        }
-      }, message);
-      if (!p) return canAdd && <AddParticipantForm event={event} teams={teams} admin={admin} busy={busy} run={saveAndClose} close={close} />;
-      const current = rows.find(({ id }) => id === p.id);
-      return current && <ParticipantEditor key={p.id} event={event} p={p} current={current} admin={admin} now={now} busy={busy}
-        run={saveAndClose} saveAttendanceRun={saveAttendanceAndClose} onAttendanceSaved={onAttendanceSaved} close={close} />;
-    } }}
-  />;
-}
+import { AvailabilityForm, ParticipantsTable, type Run } from "./EventParticipants";
 
 function PublishMatchForm({ event, teams, busy, run }: { event: ClubEvent; teams: EventTeam[]; busy: boolean; run: Run }) {
   const load = useCallback(() => getParticipantSideChoices(event.id), [event.id]);
@@ -271,6 +59,7 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
   const busy = saving || (refreshing && !background);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
+  const { confirm, dialog } = useConfirmation();
   const [cancellingLate, setCancellingLate] = useState(false);
   const [editing, setEditing] = useState(false);
   const [attendanceIssues, setAttendanceIssues] = useState<AttendanceIssue[]>([]);
@@ -283,9 +72,15 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
   const published = event.status === "PUBLISHED";
   const draft = event.status === "DRAFT";
   const managedParticipants = event.canManage ? participants : participants.filter((p) => p.canManage);
+  const myReplies = published && now <= Date.parse(schedule.availabilityDeadline ?? schedule.startsAt)
+    ? participants.filter(p => p.canAnswer && !p.withdrawn).sort((a, b) =>
+      Number(b.playerId === context?.ownPlayerId) - Number(a.playerId === context?.ownPlayerId))
+    : [];
+  const printable = (published || event.status === "COMPLETED") && (event.type === "TRAINING" ||
+    (event.type === "MATCH" && now > Date.parse(schedule.availabilityDeadline ?? schedule.startsAt)));
   const canManageAttendance = event.canManage || managedParticipants.length > 0;
   useInboxRefresh(() => {
-    if (!saving && !refreshing && started && canManageAttendance && (published || (admin && event.status === "COMPLETED"))) {
+    if (!saving && !editing && !refreshing && (published || (admin && event.status === "COMPLETED"))) {
       refreshInBackground();
     }
   });
@@ -301,7 +96,6 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
     finally { setSaving(false); }
   };
   const discard = async () => {
-    if (!window.confirm("Zahodit koncept akce?")) return;
     setSaving(true); setError("");
     try { await discardEventDraft(event.id, event.version); router.push(calendarHref); }
     catch (failure) { setError(eventError(failure)); setSaving(false); }
@@ -310,12 +104,16 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
   const closeEditor = () => setEditing(false);
   const saveEditor = () => { closeEditor(); reload("Údaje akce uloženy."); };
   return <>
+    {dialog}
     <header className="event-heading event-detail-heading">
       <div>
         <p className="event-state">{typeLabels[event.type]} · {statusLabels[event.status]}</p>
         <h1>{schedule.title}</h1>
       </div>
-      {canEdit && <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(true)}>Upravit údaje akce</button>}
+      <div className="actions">
+        {printable && <EventSheet details={details} participants={managedParticipants} />}
+        {canEdit && <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(true)}>Upravit údaje akce</button>}
+      </div>
     </header>
     <div className="event-summary">
       {match && <p className="event-match"><strong>{match.homeTeamName} – {match.awayTeamName}</strong><br />
@@ -328,16 +126,24 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
         {!!teams.length && <div><dt>Klubové týmy</dt><dd>{teams.map((team) => team.name).join(", ")}</dd></div>}
         <div><dt>Uzávěrka dostupnosti</dt><dd>{schedule.availabilityDeadline
           ? displayDateTime(schedule.availabilityDeadline) : "Do začátku akce"}</dd></div>
-        {event.nominationPublishedAt && <div><dt>Poslední zveřejnění nominace</dt><dd>{displayDateTime(event.nominationPublishedAt)}</dd></div>}
+        {event.type === "MATCH" && event.nominationPublishedAt && <div><dt>Poslední zveřejnění nominace</dt><dd>{displayDateTime(event.nominationPublishedAt)}</dd></div>}
       </dl>
       {schedule.description && <p className="event-description">{schedule.description}</p>}
       {event.canManage && <div className="event-actions">
         {draft && !started && (event.type === "MATCH" && teams.length > 1
           ? <PublishMatchForm event={event} teams={teams} busy={busy} run={run} />
           : <button className="button" type="button" disabled={busy} onClick={() => action("publish", "Akce zveřejněna.")}>Zveřejnit akci</button>)}
-        {draft && <button className="button button-secondary" type="button" disabled={busy} onClick={() => void discard()}>Zahodit koncept</button>}
+        {draft && <button className="button button-secondary" type="button" disabled={busy} onClick={() => confirm({
+          title: "Zahodit koncept akce?", description: schedule.title + " · Koncept už nepůjde obnovit.",
+          accept: "Zahodit koncept", cancel: "Ponechat koncept", action: discard,
+        })}>Zahodit koncept</button>}
         {published && !started && <button className="button button-secondary" type="button" disabled={busy} onClick={() => {
-          if (window.confirm("Zrušit tuto akci a upozornit účastníky?")) void run(() => cancelEvent(event.id, event.version), "Akce zrušena.");
+          confirm({
+            title: "Zrušit akci „" + schedule.title + "“?",
+            description: displayDateTime(schedule.startsAt) + " · Účastníci dostanou oznámení o zrušení.",
+            accept: "Zrušit a upozornit", cancel: "Ponechat akci",
+            action: () => void run(() => cancelEvent(event.id, event.version), "Akce zrušena."),
+          });
         }}>Zrušit akci</button>}
         {published && started && !match?.hasConfirmedResult && <button className="button button-secondary" type="button"
           disabled={busy} aria-expanded={cancellingLate} onClick={() => setCancellingLate((shown) => !shown)}>
@@ -347,6 +153,16 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
         {published && ended && match && !match.hasConfirmedResult && <a className="back-link" href="#vysledek">Před dokončením potvrďte výsledek</a>}
       </div>}
     </div>
+    {myReplies.length > 0 && <section className="reply-first" aria-label="Vaše dostupnost">
+      <header><h2>{event.type === "TRAINING" ? "Přijdete na trénink?" : event.type === "MATCH" ? "Přijdete na zápas?" : "Přijdete na klubovou akci?"}</h2>
+        <span>Odpověď můžete změnit do {displayDateTime(schedule.availabilityDeadline ?? schedule.startsAt)}</span>
+      </header>
+      {myReplies.map(p => <div key={p.playerId + ":" + p.version}>
+        <strong>{p.name}</strong> <span className="reply-state" data-answer={p.availability}>
+          {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</span>
+        <AvailabilityForm event={event} p={p} correction={false} busy={busy} run={run} />
+      </div>)}
+    </section>}
     {published && started && event.canManage && cancellingLate && <form className="detail-card club-form" onSubmit={(submission) => {
       submission.preventDefault();
       const reason = String(new FormData(submission.currentTarget).get("reason") ?? "").trim();
@@ -365,19 +181,42 @@ function EventContent({ details, reload, admin, refreshing, background, refreshI
     {match && ended && (published || event.status === "COMPLETED") && <MatchResults id={event.id} match={match}
       participationVersion={participationVersion} onChange={reload} participants={participants} teamCoach={teamCoach}
       onAttendanceIssues={setAttendanceIssues} />}
-    {event.type === "TRAINING" && (published || event.status === "COMPLETED") && managedParticipants.some((p) => !p.withdrawn) &&
-      <section className="detail-card" aria-labelledby="training-attendance-title">
-        <h2 id="training-attendance-title">{started ? "Docházka na trénink" : "Odpovědi na trénink"}</h2>
+    {(published || event.status === "COMPLETED") && managedParticipants.some(p => !p.withdrawn) &&
+      <section className="detail-card" aria-labelledby="team-attendance-title">
+        <h2 id="team-attendance-title">{event.type === "TRAINING" ? (started ? "Docházka na trénink" : "Účast na tréninku")
+          : event.type === "MATCH" ? "Účast na zápase" : "Účast na klubové akci"}</h2>
         {!event.canManage && <p className="subtle">Souhrn zahrnuje jen hráče vašich týmů.</p>}
-        <TrainingAttendance participants={managedParticipants} started={started} />
+        {started && <><TrainingAttendance participants={managedParticipants} /><h3>Odpovědi před akcí</h3></>}
+        <AvailabilityChart participants={managedParticipants} />
+        {!started && <p className="subtle">{event.type === "TRAINING"
+          ? `Počítá se se všemi hráči na soupisce (${managedParticipants.filter(p => !p.withdrawn).length}). `
+          : event.type === "MATCH" ? "Odpověď hráče nenahrazuje nominaci. " : ""}
+          Skutečnou docházku zapíšete po začátku akce.</p>}
       </section>}
     {!draft && <div className="event-participants" id="ucastnici" tabIndex={-1}>
-      {event.canManage && published && !started && pendingNomination && <div className="actions">
-        <button type="button" className="button" disabled={busy} onClick={() => action("nomination/publish", "Nominace zveřejněna.")}>Zveřejnit nominaci</button>
+      {event.type === "MATCH" && event.canManage && published && !started && <div className="actions">
+        <NominationEditor event={event} participants={participants} reload={reload} busy={busy} />
+        {pendingNomination && <button type="button" className="button" disabled={busy} onClick={() => confirm({
+          title: "Zveřejnit nominaci?",
+          description: participants.filter((p) => !p.withdrawn && p.nomination !== p.publishedNomination)
+            .map((p) => p.name + " · " + (p.nomination ? nominationLabels[p.nomination] : "Bez nominace")).join(", "),
+          accept: "Zveřejnit změny", cancel: "Ponechat návrh",
+          action: () => action("nomination/publish", "Nominace zveřejněna."),
+        })}>Zveřejnit nominaci</button>}
       </div>}
-      <ParticipantsTable hasConfirmedResult={match?.hasConfirmedResult ?? false} event={event} participants={participants}
+      {!!details.lineup?.length && <section className="detail-card">
+        <h2>{event.type === "MATCH" ? "Dostupnost a zveřejněná nominace týmu" : "Účastníci týmu"}</h2>
+        <table className="team-sheet"><thead><tr><th>Hráč</th><th>Odpověď</th>{event.type === "MATCH" && <th>Nominace</th>}</tr></thead>
+          <tbody>{details.lineup.map((p, index) => <tr key={index}><td>{p.name}</td>
+            <td><span className="reply-state" data-answer={p.availability}>
+              {p.availability ? availabilityLabels[p.availability] : "Bez odpovědi"}</span></td>
+            {event.type === "MATCH" && <td>{p.nomination ? nominationLabels[p.nomination] : "Bez zveřejněné nominace"}</td>}
+          </tr>)}</tbody>
+        </table>
+      </section>}
+      {(canManageAttendance || !myReplies.length || participants.some(p => p.withdrawn)) && <ParticipantsTable hasConfirmedResult={match?.hasConfirmedResult ?? false} event={event} participants={participants}
         teams={teams} admin={admin} now={now} busy={busy} run={run} reload={refreshInBackground} onAttendanceSaved={onAttendanceSaved}
-        issues={attendanceIssues} />
+        issues={attendanceIssues} />}
     </div>}
   </>;
 }

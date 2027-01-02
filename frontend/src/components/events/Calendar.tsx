@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { getEventOptions, getEvents, type ClubEvent, type EventType, type EventOptions } from "@/api/events";
 import { allPages, getTeamSeasons } from "@/api/teams";
 import { useAuth } from "@/context/AuthContext";
-import { EmptyState, Pagination, ResourceView, useResource } from "@/components/club/Resource";
+import { EmptyState, ResourceView, useResource } from "@/components/club/Resource";
 import { useInboxRefresh } from "../useInboxRefresh";
 import { clubDateKey, changeMonth, currentMonth, displayMonth, displayTime, monthDays, monthRange } from "./clubTime";
 import { statusLabels, typeLabels } from "./labels";
@@ -36,7 +36,7 @@ function MonthGrid({ month, events, returnQuery }: { month: string; events: Club
             <span className="calendar-day-number" aria-hidden="true">{Number(date.slice(-2))}.</span>
             <span className="calendar-full-date">{agendaDate.format(new Date(`${date}T00:00Z`))}</span>
           </time>
-          {daily.map(({ id, type, status, schedule }) => <Link key={id} href={`/events/${id}${returnQuery}`} className={`calendar-event calendar-${type.toLowerCase()}`}
+          {daily.map(({ id, type, status, schedule }) => <Link key={id} data-status={status} href={`/events/${id}${returnQuery}`} className={`calendar-event calendar-${type.toLowerCase()}`}
             title={`${typeLabels[type]} · ${schedule.title} · ${statusLabels[status]}`}>
             <span>{clubDateKey(schedule.startsAt) === date ? displayTime(schedule.startsAt) : "Pokračuje"} · {typeLabels[type]}</span>
             <strong>{schedule.title}</strong>
@@ -57,22 +57,28 @@ export function Calendar() {
   const selectedType = search.get("type") ?? "";
   const type = Object.hasOwn(typeLabels, selectedType) ? selectedType as EventType : "";
   const teamSeasonId = search.get("team") ?? "";
-  const selectedPage = Number(search.get("page"));
-  const page = Number.isInteger(selectedPage) && selectedPage > 0 && selectedPage <= 1000 ? selectedPage - 1 : 0;
-  const returnQuery = calendarQuery({ month, type, team: teamSeasonId, page: page ? String(page + 1) : undefined });
+  const returnQuery = calendarQuery({ month, type, team: teamSeasonId });
   const standard = user?.accountType === "STANDARD";
   const canListTeams = user?.role === "ADMIN" || !!context?.teamContexts.length;
   const options = useResource(standard ? getEventOptions : noOptions, user?.id);
   const loadTeams = useCallback(() => canListTeams ? allPages(getTeamSeasons) : Promise.resolve([]), [canListTeams]);
   const teams = useResource(loadTeams, user?.id);
-  const loadEvents = useCallback(() => getEvents({ ...monthRange(month), type: type || undefined, teamSeasonId: teamSeasonId || undefined, page, size: 60 }), [month, page, teamSeasonId, type]);
+  const loadEvents = useCallback(async () => {
+    const filters = { ...monthRange(month), type: type || undefined, teamSeasonId: teamSeasonId || undefined };
+    const byId = new Map<string, ClubEvent>();
+    for (let page = 0; ; page++) {
+      const result = await getEvents({ ...filters, page, size: 60 });
+      for (const event of result.items) byId.set(event.id, event);
+      if (page + 1 >= result.totalPages) return [...byId.values()];
+    }
+  }, [month, teamSeasonId, type]);
   const events = useResource(loadEvents, user?.id, true);
   useInboxRefresh(() => {
     if (events.resource.state === "ready" && !events.resource.refreshing) events.reload();
   });
   const setFilters = (changes: Record<string, string>) => {
     const next = new URLSearchParams(search);
-    if (!("page" in changes)) next.delete("page");
+    next.delete("page");
     Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key));
     const query = next.toString();
     window.history.pushState(null, "", query ? `/calendar?${query}` : "/calendar");
@@ -110,9 +116,8 @@ export function Calendar() {
         </div>
       </div>
       <ResourceView {...events}>{(result) => <>
-        <MonthGrid month={month} events={result.items} returnQuery={returnQuery} />
-        {!result.items.length && <EmptyState>{page ? "Na této stránce nejsou žádné akce." : "V tomto měsíci nejsou dostupné žádné akce."}</EmptyState>}
-        {(page > 0 || result.totalPages > 1) && <Pagination page={page} result={result} changePage={(value) => setFilters({ page: value ? String(value + 1) : "" })} />}
+        <MonthGrid month={month} events={result} returnQuery={returnQuery} />
+        {!result.length && <EmptyState>V tomto měsíci nejsou dostupné žádné akce.</EmptyState>}
       </>}</ResourceView>
     </div>
   </section>;

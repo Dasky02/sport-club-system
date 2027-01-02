@@ -45,6 +45,20 @@ class CompetitionServiceTests {
     }
 
     @Test
+    void scheduledMatchBlocksFormatReplacementBeforeAnyWrite() {
+        when(data.season(id)).thenReturn(new SeasonSummary(
+                id, id, "Competition", id, "Season", id, "Sport", id, "Format", "8", "0", null, false));
+        when(data.hasScheduledMatch(id, null)).thenReturn(true);
+        assertThatThrownBy(() -> service.updateSeason(
+                actor, id, new UpdateSeasonRequest("8", UUID.randomUUID(), null)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.code()).isEqualTo("CONFIGURATION_LOCKED"));
+        verify(data).hasScheduledMatch(id, null);
+        verify(data, never()).replaceRules(any(), any());
+        verifyNoInteractions(formats, validator, audit);
+    }
+
+    @Test
     void staleOrLockedSeasonCannotReachConfigurationOrEntryMutation() {
         when(data.season(id))
                 .thenReturn(

@@ -27,3 +27,5 @@ Každou bezpečnostní změnu stručně odůvodněte bez osobních údajů a hes
 ## Nastavit nové heslo
 
 Po ověření uživatele otevřete v jeho účtu **Obnovit heslo**, zadejte nové heslo a důvod a zvolte **Nastavit nové heslo**. Předejte jej soukromě. Tím skončí dosavadní přihlášení účtu.
+
+![V účtu člena zvolte Obnovit heslo. Nové heslo a důvod vyplňte do oddělených polí.](/guides/password.png)

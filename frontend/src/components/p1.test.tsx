@@ -6,13 +6,14 @@ import { apiClient } from "@/api/api";
 import type { AccountContext, SportResponse, UserResponse } from "@/api/types";
 import { AuthProvider } from "@/context/AuthContext";
 import { adminContext, adminUser, completeUser, pendingUser, person, userContext } from "@/test/fixtures";
+import { LoginNotice } from "./LoginNotice";
 import { PersonProfile } from "./PersonProfile";
 import { ClubSetup } from "./ClubSetup";
 import { SportsManager } from "./SportsManager";
 import { SaveNoticeProvider } from "./SaveNotice";
 import { SiteHeader } from "./SiteHeader";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/dashboard" }));
 
 let mock: MockAdapter;
 let identity: UserResponse;
@@ -31,6 +32,23 @@ beforeEach(() => {
 afterEach(() => { mock.restore(); vi.restoreAllMocks(); });
 
 describe("P1 person onboarding", () => {
+  it("odmítne krátký český telefon před odesláním a přijme různé skupiny číslic", async () => {
+    mock.onPost("/me/person").reply(201, person);
+    render(<AuthProvider><PersonProfile /></AuthProvider>);
+    const phone = await screen.findByLabelText("Telefon (nepovinný)");
+    fireEvent.change(screen.getByLabelText("Jméno"), { target: { value: "Jan" } });
+    fireEvent.change(screen.getByLabelText("Příjmení"), { target: { value: "Test" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }));
+    fireEvent.change(phone, { target: { value: "+420 777 12" } });
+    fireEvent.click(screen.getByText("Uložit osobní údaje"));
+    expect(screen.getByText(/musí být 9 číslic/)).toBeVisible();
+    expect(mock.history.post).toHaveLength(0);
+    fireEvent.change(phone, { target: { value: "+420 777 12 25 36" } });
+    fireEvent.click(screen.getByText("Uložit osobní údaje"));
+    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    expect(JSON.parse(mock.history.post[0].data).phone).toBe("+420777122536");
+  });
+
   it("uloží skutečnou vlastní osobu bez privilegovaných polí a obnoví profil i kontext", async () => {
     mock.onPost("/me/person").reply(() => { identity = completeUser; return [201, person]; });
     mock.onGet("/me/person").reply(200, person);
@@ -38,12 +56,21 @@ describe("P1 person onboarding", () => {
     render(<AuthProvider><PersonProfile /></AuthProvider>);
     await screen.findByRole("heading", { name: "Vaše osobní údaje" });
     expect(mock.history.get.filter((request) => request.url === "/me/person")).toHaveLength(0);
+    const checkbox = screen.getByRole("checkbox", { name: /Souhlasím se zpracováním/ });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeRequired();
+    const policy = screen.getByRole("link", { name: "Zásady zpracování osobních údajů" });
+    expect(policy).toHaveAttribute("href", "/privacy-policy");
+    expect(policy).toHaveAttribute("target", "_blank");
     await actor.type(screen.getByLabelText("Jméno", { exact: true }), "  Jan  ");
     await actor.type(screen.getByLabelText("Příjmení"), "Novák");
     await actor.click(screen.getByRole("button", { name: "Uložit osobní údaje" }));
+    expect(mock.history.post).toHaveLength(0);
+    await actor.click(screen.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }));
+    await actor.click(screen.getByRole("button", { name: "Uložit osobní údaje" }));
     await screen.findByRole("heading", { name: "Jan Novák" });
     expect(screen.queryByRole("button", { name: "Uložit osobní údaje" })).not.toBeInTheDocument();
-    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
+    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ privacyAcknowledged: true, firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
     expect(mock.history.get.filter((request) => request.url === "/auth/me")).toHaveLength(2);
     expect(mock.history.get.filter((request) => request.url === "/me/context")).toHaveLength(2);
   });
@@ -55,6 +82,7 @@ describe("P1 person onboarding", () => {
     await screen.findByRole("heading", { name: "Vaše osobní údaje" });
     await actor.type(screen.getByLabelText("Jméno", { exact: true }), "Jan");
     await actor.type(screen.getByLabelText("Příjmení"), "Novák");
+    await actor.click(screen.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }));
     await actor.click(screen.getByRole("button", { name: "Uložit osobní údaje" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Zkontrolujte označená pole.");
     expect(screen.getByLabelText("Jméno", { exact: true })).toHaveAttribute("aria-invalid", "true");
@@ -70,6 +98,7 @@ describe("P1 person onboarding", () => {
     await screen.findByRole("heading", { name: "Vaše osobní údaje" });
     await actor.type(screen.getByLabelText("Jméno", { exact: true }), "   ");
     await actor.type(screen.getByLabelText("Příjmení"), "Novák");
+    await actor.click(screen.getByRole("checkbox", { name: /Souhlasím se zpracováním/ }));
     await actor.click(screen.getByRole("button", { name: "Uložit osobní údaje" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Zkontrolujte označená pole.");
     expect(mock.history.post).toHaveLength(0);
@@ -160,8 +189,8 @@ describe("P1 safe club setup", () => {
 
 describe("P1 sports administration", () => {
   it.each([
-    { user: completeUser, ctx: userContext, heading: "Tato stránka vyžaduje oprávnění správce." },
-    { user: { ...completeUser, accountType: "CHILD" as const }, ctx: { ...adminContext, accountType: "CHILD" as const }, heading: "Tato stránka vyžaduje oprávnění správce." },
+    { user: completeUser, ctx: userContext, heading: "Na tuto stránku nemáte přístup." },
+    { user: { ...completeUser, accountType: "CHILD" as const }, ctx: { ...adminContext, accountType: "CHILD" as const }, heading: "Na tuto stránku nemáte přístup." },
     { user: { ...pendingUser, role: "ADMIN" as const }, ctx: adminContext, heading: "Nejprve doplňte osobní údaje." },
   ])("zabrání neoprávněnému načtení sportů pro $user.role/$user.accountType/$user.profileState", async ({ user, ctx, heading }) => {
     identity = user;
@@ -259,7 +288,7 @@ describe("P1 sports administration", () => {
     expect(screen.queryByLabelText("Kód sportu")).not.toBeInTheDocument();
     identity = completeUser; context = userContext;
     fireEvent.click(screen.getByRole("button", { name: "Obnovit ověření přístupu" }));
-    await screen.findByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." });
+    await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." });
     expect(mock.history.get.filter((request) => request.url === "/sports")).toHaveLength(1);
     expect(mock.history.post).toHaveLength(0);
   });
@@ -279,4 +308,20 @@ describe("P1 sports administration", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Přidat sport" })).toBeEnabled());
     expect(mock.history.post).toHaveLength(1);
   });
+});
+
+it("správce zveřejní a stáhne veřejné oznámení", async () => {
+  mock.onGet("/info/login-notice").reply(200, { text: "" });
+  mock.onPost("/admin/login-notice").reply(request => [200, JSON.parse(request.data)]);
+  render(<LoginNotice edit />);
+  expect(screen.getByRole("heading", { name: "Oznámení při přihlášení" })).toBeVisible();
+  const field = screen.getByLabelText("Veřejné oznámení");
+  await waitFor(() => expect(field).toBeEnabled());
+  fireEvent.change(field, { target: { value: "Odstávka" } });
+  expect(screen.getByRole("complementary", { name: "Oznámení klubu" })).toHaveTextContent("Odstávka");
+  expect(screen.getByText("Nezveřejněné změny")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Zveřejnit" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stáhnout oznámení" }));
+  await screen.findByText("Oznámení bylo staženo.");
+  expect(mock.history.post.map(r => JSON.parse(r.data).text)).toEqual(["Odstávka", ""]);
 });

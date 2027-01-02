@@ -45,10 +45,10 @@ describe("P1 API contracts", () => {
     mock.onPost("/me/person").reply(201, person);
     mock.onPost("/sports").reply(201, { id: "sport", code: "FOOTBALL", name: "Fotbal", active: true });
     mock.onPatch("/sports/sport").reply(200, { id: "sport", code: "FOOTBALL", name: "Fotbal mládež", active: false });
-    await createMyPerson({ firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
+    await createMyPerson({ privacyAcknowledged: true, firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
     await createSport({ code: "FOOTBALL", name: "Fotbal" });
     await updateSport("sport", { name: "Fotbal mládež" });
-    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
+    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ privacyAcknowledged: true, firstName: "Jan", lastName: "Novák", birthDate: null, email: null, phone: null });
     expect(JSON.parse(mock.history.patch[0].data as string)).toEqual({ name: "Fotbal mládež" });
   });
 
@@ -58,7 +58,7 @@ describe("P1 API contracts", () => {
       details: "secret-details", fieldErrors: [{ field: "firstName", code: "NotBlank", message: "secret-value", rejectedValue: "secret-value" }, { field: "password", message: "secret-password" }],
     });
     try {
-      await createMyPerson({ firstName: "", lastName: "Novák" });
+      await createMyPerson({ privacyAcknowledged: true, firstName: "", lastName: "Novák" });
       expect.fail("Request must reject");
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(ApiError);

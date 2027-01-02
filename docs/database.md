@@ -359,3 +359,27 @@ Pro PostgreSQL je navržen **pgBackRest**. Zálohy se ukládají mimo datový ad
 - Pravidelná zkušební obnova.
 
 Pro obnovu k určitému okamžiku je potřeba fyzická záloha a souvislá řada WAL; na logický dump nelze WAL přehrát. Lokální zálohy nechrání před ztrátou celého serveru. Vzdálená kopie ani detailní provozní postup nejsou součástí tohoto návrhu.
+
+## V21 a V22
+
+Java migrace V21 převádí messages.body na text a v transakci šifruje i existující zprávy pomocí AES-256-GCM. Formát g1 obsahuje v Base64 náhodný 12bajtový nonce, šifrovaný obsah a 16bajtový tag. Dodatečná ověřovaná data tvoří UUID zprávy. Při převodu je pod zámkem tabulky pozastaven pouze trigger p8_message_history. Počítejte s odstávkou podle objemu historie.
+
+Klíč v ~/.sport-club/messages.key se vytvoří při prvním spuštění. V Dockeru patří do samostatného svazku message-keys. Zálohujte jej odděleně a bezpečně ihned po migraci. Při obnově nebo přesunu obnovte stejný klíč před startem backendu. Ztráta klíče znamená ztrátu obsahu. Při startu backend ověřuje první dostupnou zprávu. Staré zálohy a transakční logy mohou obsahovat původní text.
+
+V22 přidává club.login_notice a odstraňuje mezery v rozpoznaných číslech persons.phone. Nejednoznačné staré údaje zachovává k ruční opravě.
+
+## V23 – názvy konverzací ze soupisky
+
+Příznak conversations.roster_title rozlišuje automaticky pojmenované konverzace. U dosavadních záznamů vychází z předpony „Rozhovor s hráčem · “. Původní text zůstává uložený. Zobrazený název se odvodí až při čtení podle aktuálních účastníků.
+
+## V24 – telefon osoby
+
+Formuláře i API odstraňují běžné, nezalomitelné i úzké nezalomitelné mezery. Prázdné pole se ukládá jako NULL. Omezení persons_phone_format v PostgreSQL vyžaduje u neprázdné hodnoty znak + a 7 až 15 číslic bez mezer, první číslice nesmí být nula. Po +420 se vyžaduje devět číslic. Kontrola ověřuje tvar, nikoli existenci čísla.
+
+Migrace normalizuje rozpoznatelné starší hodnoty. Pokud zůstanou neplatné údaje, omezení platí pro nové a změněné řádky. Po opravě starších hodnot dokončete kontrolu příkazem `ALTER TABLE persons VALIDATE CONSTRAINT persons_phone_format`.
+
+## V25 – kontakty a uložené názvy konverzací
+
+V25 převádí persons.email, persons.phone a conversations.title na text a v transakci zašifruje stávající hodnoty. NULL zůstává NULL. Tvar telefonu po V25 kontroluje API. Databáze už kontroluje tvar zašifrované hodnoty, nikoli délku předvolby. Tělo zprávy z V21 se nepřepisuje. Každý ze čtyř sloupců používá vlastní klíč AES-256-GCM. Prefix gN označuje verzi klíče, autentizace zahrnuje UUID řádku. Při startu backend ověří vzorek z každé použité verze v každém sloupci.
+
+Změna vyžaduje odstávku a zálohu před i po migraci. Kontakty se v SQL nepoužívají pro vyhledávání ani řazení. Jména, data narození pro hráčské kontroly, platby, důvody, texty oznámení, vazby a časy zůstávají čitelné. Pomocí [provozního postupu](security-operations.md) chraňte přístupy a zálohy. Starou verzi aplikace nepřipojujte k nové databázi.

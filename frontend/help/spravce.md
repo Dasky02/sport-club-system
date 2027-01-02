@@ -19,3 +19,9 @@ Otevřete [Administraci](/admin). Tlačítka se zobrazují podle oprávnění ú
 ## Běžný provoz
 
 Při změně trenéra nebo přestupu hráče upravte intervaly v týmech. Před koncem sezóny prověřte otevřené akce. Pro novou sezónu připravte navazující soupisky. Ve [správě příspěvků](/help/sprava-prispevku) vystavujte předpisy a zapisujte skutečně přijaté platby.
+
+## Oznámit odstávku nebo zrušení akcí
+
+V [Administraci](/admin) v části **Lidé a přístupy** otevřete [Oznámení při přihlášení](/admin/login-notice). Napište, koho se změna týká, od kdy platí a kdy čekat další informace. První řádek do 80 znaků slouží jako nadpis, pokud pod něj přidáte další text. V náhledu zkontrolujte výsledek a klikněte na **Zveřejnit**. Při úpravě lze porovnat návrh s původním textem a zvolit **Zveřejnit změny** nebo **Zahodit změny**. Text do 500 znaků uvidí i nepřihlášení návštěvníci. Po skončení použijte **Stáhnout oznámení**.
+
+Oznámení samo nemění [kalendář](/calendar). Akce zrušte také v jejich detailu. Při úplném výpadku portálu nebude přihlašovací stránka dostupná.

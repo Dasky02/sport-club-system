@@ -167,3 +167,7 @@ Každý balíček zaznamená ID požadavků, dodané API/UI, migrační dopad, k
 Před P9 zbývá doplnit provozní doménu, odpovědnou osobu, ACME kontakt a cílové prostředí. Jde o vstupy pro skutečné nasazení, ne překážku P1. ODT orientačně uvádí 2 týdny návrhu, 5 implementace a 2 testování/nasazení; konkrétní start a kapacita týmu nejsou stanovené. Testování probíhá v každé dodávce.
 
 Hotový projekt splní celou matici včetně obou sportů, dynamických statistik, tabulek, účasti, rodičů a CHILD, financí, notifikací, samostatných zpráv, historie a příručky všech čtyř klubových kontextů. Skutečné HTTPS nasazení a obnova musí mít uložený výsledek. Do té doby je projekt rozpracovaný, i kdyby první týmový průchod už fungoval.
+
+### Dokončování P7–P9
+
+Implementováno stránkování financí na serveru, průběžné načítání zpráv, izolované [demo](demo.md), ověření obnovy, prohlížečové úlohy CI a kontrola vydání přes Caddy. Beze změny migrací. Akceptace v konkrétní instalaci zahrnuje obnovu dat, kontrolu správce, přístupnosti a provozní pilot.

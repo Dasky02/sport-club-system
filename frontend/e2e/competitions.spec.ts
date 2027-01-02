@@ -1,3 +1,4 @@
+import { setupAdmin } from "./setupAdmin";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { dataRow, creationPanel } from "./dataTable";
@@ -12,30 +13,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
   test.skip(testInfo.project.name !== (process.env.E2E_SETUP_PROJECT ?? "desktop"), "Jeden setup projekt na jednu čistou databázi.");
   const suffix = randomUUID().slice(0, 8);
   const username = "competitions-e2e-" + suffix;
-  await page.goto("/register");
-  await page.getByLabel("Uživatelské jméno").fill(username);
-  await page.getByLabel("Heslo", { exact: true }).fill("E2e-test-password-2026");
-  await page.getByLabel("Heslo znovu").fill("E2e-test-password-2026");
-  await page.getByRole("button", { name: "Vytvořit účet" }).click();
-  await expect(page.getByRole("heading", { name: "Účet je připravený." })).toBeVisible();
-  await page.goto("/login");
-  await page.getByLabel("Uživatelské jméno").fill(username);
-  await page.getByLabel("Heslo", { exact: true }).fill("E2e-test-password-2026");
-  await page.getByRole("button", { name: "Přihlásit se" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto("/profile");
-  await page.getByLabel("Jméno", { exact: true }).fill("Testovací");
-  await page.getByLabel("Příjmení", { exact: true }).fill("Správce");
-  const onboarding = page.waitForResponse(r => r.url().endsWith("/me/person") && r.request().method() === "POST");
-  await page.getByRole("button", { name: "Uložit osobní údaje" }).click();
-  expect((await onboarding).status()).toBe(201);
-  await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).profileState).toBe("COMPLETE");
-  await page.goto("/setup");
-  await page.getByLabel("Instalační token", { exact: true }).fill(token!);
-  const setup = page.waitForResponse(r => r.url().endsWith("/club/setup") && r.request().method() === "POST");
-  await page.getByRole("button", { name: "Převzít správu klubu" }).click();
-  expect((await setup).status()).toBe(200);
-  await expect.poll(async () => (await (await page.request.get(apiUrl + "/auth/me")).json()).role).toBe("ADMIN");
+  await setupAdmin(page, username, token!, apiUrl);
 
   const sports = ["Fotbal " + suffix, "Basketbal " + suffix];
   const formatNames = ["Poločasy " + suffix, "Čtvrtiny " + suffix];
@@ -96,15 +74,15 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     await page.goto("/admin/competitions");
     await page.getByRole("button", { name: "Založit soutěž", exact: true }).click();
     const competitionForm = creationPanel(page);
-    await competitionForm.getByLabel("Sport soutěže").selectOption({ label: sports[i] });
+    await competitionForm.getByLabel("Sport soutěže", { exact: true }).selectOption({ label: sports[i] });
     await competitionForm.getByLabel("Název soutěže", { exact: true }).fill(competitionNames[i]);
     await page.getByRole("button", { name: "Vytvořit soutěž", exact: true }).click();
     await expect(dataRow(page, competitionNames[i])).toBeVisible();
     await page.getByRole("button", { name: "Založit ročník", exact: true }).click();
     const form = page.getByRole("form", { name: "Nový soutěžní ročník" });
-    await form.getByLabel("Soutěž ročníku").selectOption({ label: competitionNames[i] + " · " + sports[i] });
-    await form.getByLabel("Sezóna ročníku").selectOption(seasonId);
-    await form.getByLabel("Formát ročníku").selectOption({ label: formatNames[i] });
+    await form.getByLabel("Soutěž ročníku", { exact: true }).selectOption({ label: competitionNames[i] + " · " + sports[i] });
+    await form.getByLabel("Sezóna ročníku", { exact: true }).selectOption(seasonId);
+    await form.getByLabel("Formát ročníku", { exact: true }).selectOption({ label: formatNames[i] });
     const rules = form.getByRole("button", { name: /^Upravit bodovací pravidlo / });
     const count = i === 0 ? 3 : 4;
     await expect(rules).toHaveCount(count);
@@ -127,7 +105,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     for (const metric of ["HEAD_TO_HEAD_POINTS", "SCORE_DIFFERENCE"]) {
       await form.getByRole("button", { name: "Přidat kritérium", exact: true }).click();
       const criterion = page.getByRole("dialog", { name: "Přidat kritérium" });
-      await criterion.getByLabel("Metrika").selectOption(metric);
+      await criterion.getByLabel("Metrika", { exact: true }).selectOption(metric);
       await criterion.getByRole("button", { name: "Přidat", exact: true }).click();
       await expect(criterion).toBeHidden();
     }
@@ -141,7 +119,7 @@ test("P4: oba sporty, soutěže, ročníky, pravidla, přihlášky, validace a s
     for (let j = i * 2; j < i * 2 + 2; j++) {
       await page.getByRole("button", { name: "Přihlásit tým", exact: true }).click();
       const entry = page.getByRole("form", { name: "Přihlásit tým", exact: true });
-      await entry.getByLabel("Tým do soutěže").selectOption({ label: teamNames[j] + " sezónní" + (j % 2 ? " · externí soupeř" : "") });
+      await entry.getByLabel("Tým do soutěže", { exact: true }).selectOption({ label: teamNames[j] + " sezónní" + (j % 2 ? " · externí soupeř" : "") });
       await entry.getByRole("button", { name: "Přihlásit tým", exact: true }).click();
       await expect(dataRow(page, teamNames[j] + " sezónní")).toBeVisible();
     }

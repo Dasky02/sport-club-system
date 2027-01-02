@@ -1,5 +1,7 @@
 package cz.jpmad.springprojecttemplate.service.team;
 
+import cz.jpmad.springprojecttemplate.service.ClubTime;
+
 import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonRequest;
 import cz.jpmad.springprojecttemplate.api.person.dto.PersonResponse;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
 import java.util.NoSuchElementException;
+import java.util.List;
 import java.util.UUID;
 
 import static cz.jpmad.springprojecttemplate.service.PageValidation.validatePage;
@@ -27,10 +30,11 @@ public class TeamDomainService {
     private final ClubAccessService access;
     private final TeamDomainRepository data;
     private final AuditRepository audit;
+    private final StatisticRepository statistics;
     private final Clock clock;
 
     private LocalDate today() {
-        return LocalDate.now(clock.withZone(ZoneId.of("Europe/Prague")));
+        return ClubTime.date(clock.instant());
     }
 
     private boolean admin(User u) {
@@ -208,6 +212,27 @@ public class TeamDomainService {
         return data.teamSeason(id);
     }
 
+    public RosterProfile rosterProfile(UUID actor, UUID team, UUID player) {
+        LocalDate day = today();
+        var current = requireRosterPlayer(actor, team, player, day);
+        var scope = new StatisticRepository.Scope(player, team, null, null);
+        var values = statistics.aggregate(scope, List.of(current.sportId())).stream()
+                .filter(row -> !"0".equals(row.sampleCount())).toList();
+        return new RosterProfile(data.periods(team, player, day), values);
+    }
+
+    public List<RosterPerformance> performance(UUID actor, UUID team, UUID player) {
+        requireRosterPlayer(actor, team, player, today());
+        return data.performance(team, player);
+    }
+
+    private TeamSeasonResponse requireRosterPlayer(UUID actor, UUID team, UUID player, LocalDate day) {
+        var user = access.requireCompleteForRead(actor);
+        var current = readableTeam(user, team, day);
+        if (!data.onRoster(team, player, day)) throw new NoSuchElementException();
+        return current;
+    }
+
     public Page<RosterResponse> roster(UUID actor, UUID id, LocalDate on, int page, int size) {
         var u = access.requireCompleteForRead(actor);
         LocalDate day = today();
@@ -252,7 +277,7 @@ public class TeamDomainService {
                 name(r.lastName(), "lastName"),
                 r.birthDate(),
                 optional(r.email()),
-                optional(r.phone()));
+                cz.jpmad.springprojecttemplate.service.person.Phone.normalize(r.phone()));
         return id;
     }
 
@@ -273,7 +298,7 @@ public class TeamDomainService {
                 name(r.lastName(), "lastName"),
                 r.birthDate(),
                 optional(r.email()),
-                optional(r.phone()));
+                cz.jpmad.springprojecttemplate.service.person.Phone.normalize(r.phone()));
         audit.record(actor, "PERSON_UPDATED", "persons", id);
         return data.person(id);
     }

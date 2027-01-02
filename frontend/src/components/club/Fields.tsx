@@ -1,24 +1,18 @@
 "use client";
 
-import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
+import { clubToday } from "@/components/events/clubTime";
+import { type ReactNode, type SelectHTMLAttributes } from "react";
 import { mapErrorToMessage } from "@/api/errorMapper";
-import { FormField } from "../FormField";
-import { HelpTip } from "../HelpTip";
+import { FieldLayout, FormField } from "../FormField";
+import { normalizePhone } from "../phone";
 import { ErrorNotice } from "../SaveNotice";
 import type { PersonRequest } from "@/api/types";
 
 export function SelectField({ name, label, children, hint, help, error, ...input }: { name: string; label: string; children: ReactNode; hint?: string; help?: string; error?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = useId();
-  const describedBy = [input["aria-describedby"], hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
-  return <div className="field">
-    <div className="field-label">
-      <label htmlFor={id}>{label}</label>
-      {help && <HelpTip label={`Nápověda pro pole ${label}`}>{help}</HelpTip>}
-    </div>
-    {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
-    <select {...input} id={id} name={name} aria-invalid={error ? true : input["aria-invalid"]} aria-describedby={describedBy || undefined}>{children}</select>
-    {error && <span id={`${id}-error`} className="field-error">{error}</span>}
-  </div>;
+  return <FieldLayout label={label} hint={hint} help={help} error={error} describedBy={input["aria-describedby"]}>
+    {(id, description) => <select {...input} id={id} name={name}
+      aria-invalid={error ? true : input["aria-invalid"]} aria-describedby={description}>{children}</select>}
+  </FieldLayout>;
 }
 
 export function FormError({ error, fieldErrors = {} }: { error: unknown; fieldErrors?: Record<string, string> }) {
@@ -39,11 +33,10 @@ export function personFromForm(data: FormData): PersonRequest {
 export function personRequest(read: (field: keyof PersonRequest) => string): PersonRequest {
   return {
     firstName: read("firstName").trim(), lastName: read("lastName").trim(), birthDate: read("birthDate") || null,
-    email: read("email").trim() || null, phone: read("phone").trim() || null,
+    email: read("email").trim() || null, phone: normalizePhone(read("phone")),
   };
 }
 
-export function clubToday(): string { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date()); }
 export function intervalLabel(from: string, to: string | null): string { return `${from} → ${to ?? "konec sezóny"} (konec vyloučen)`; }
 
 export function intervalError(from: string, to: string | null, start: string, end: string): string | null {

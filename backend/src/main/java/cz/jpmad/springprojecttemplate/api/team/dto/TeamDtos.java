@@ -104,6 +104,14 @@ public final class TeamDtos {
             LocalDate endsOn,
             boolean archived) {}
 
+    public record RosterProfile(List<RosterPeriod> periods,
+            List<cz.jpmad.springprojecttemplate.api.statistic.StatisticDtos.Aggregate> values) {}
+
+    public record RosterPeriod(LocalDate validFrom, LocalDate validTo) {}
+
+    public record RosterPerformance(
+            UUID competitionSeasonId, String competitionName, long wins, long draws, long losses) {}
+
     public record RosterResponse(
             UUID playerId,
             String firstName,

@@ -179,7 +179,7 @@ export function EventForm({ options, event, draftMatch, onSaved, onCancel, initi
       </fieldset>
       <div className="actions">
         <button className="button" type="submit" disabled={(!event || !!draftMatch) && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>
-        {onCancel && <button className="button button-secondary" type="button" onClick={onCancel}>Zrušit</button>}
+        {onCancel && <button className="button button-secondary" type="button" data-drawer-cancel onClick={onCancel}>Zrušit</button>}
       </div>
     </fieldset>
   </form>;

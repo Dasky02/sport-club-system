@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
 @RequiredArgsConstructor
 public class ConversationRepository {
     private final NamedParameterJdbcTemplate jdbc;
@@ -53,7 +54,17 @@ public class ConversationRepository {
     private static final String CONVERSATION_SELECT =
             TEAM_SELECT
                     + """
-                            , c.id,c.title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only,
+                             , c.id, c.roster_title,
+                            CASE WHEN c.roster_title THEN (
+                                SELECT CASE count(*)
+                                    WHEN 0 THEN 'Konverzace bez dalších účastníků'
+                                    WHEN 1 THEN max(person.first_name || ' ' || person.last_name)
+                                    ELSE 'Skupinová konverzace' END
+                                FROM conversation_participants other
+                                JOIN users u ON u.id=other.user_id JOIN persons person ON person.id=u.person_id
+                                WHERE other.conversation_id=c.id AND other.user_id<>:actor AND other.left_at IS NULL
+                                  AND p8_team_access(u.id,c.team_season_id,:today,other.context_checked_on)
+                            ) ELSE c.title END AS title,c.created_by,c.created_at, (s.archived OR :today>=s.ends_on) AS read_only,
                             """ + UNREAD_COUNT + " AS unread_count ";
     private static final String CANDIDATES =
             """
@@ -75,11 +86,13 @@ public class ConversationRepository {
                 ORDER BY m.sent_at DESC LIMIT 1), c.created_at) DESC, c.id
             """;
     private static final RowMapper<Team> TEAM = (r, i) -> team(r);
-    private static final RowMapper<Conversation> CONVERSATION =
+    private final MessageCipher titles = new MessageCipher(MessageCipher.Field.TITLE);
+    private final RowMapper<Conversation> CONVERSATION =
             (r, i) ->
                     new Conversation(
                             id(r, "id"),
-                            r.getString("title"),
+                            r.getBoolean("roster_title") ? r.getString("title")
+                                    : titles.decrypt(id(r, "id"), r.getString("title")),
                             team(r),
                             id(r, "created_by"),
                             time(r, "created_at"),
@@ -90,14 +103,22 @@ public class ConversationRepository {
     private static final RowMapper<Participant> PARTICIPANT =
             (r, i) ->
                     new Participant(id(r, "id"), r.getString("display_name"), time(r, "joined_at"));
-    private static final RowMapper<Message> MESSAGE =
+    private final MessageCipher cipher = new MessageCipher(MessageCipher.Field.MESSAGES);
+
+    @jakarta.annotation.PostConstruct
+    void verifyMessageKey() {
+        cipher.verify(jdbc.getJdbcTemplate());
+        titles.verify(jdbc.getJdbcTemplate());
+    }
+
+    private final RowMapper<Message> MESSAGE =
             (r, i) ->
                     new Message(
                             id(r, "id"),
                             id(r, "author_id"),
                             r.getString("author_name"),
                             time(r, "sent_at"),
-                            r.getString("body"),
+                            cipher.decrypt(id(r, "id"), r.getString("body")),
                             r.getBoolean("unread"));
 
     public Page<Team> teams(UUID actor, LocalDate today, int page, int size) {
@@ -168,7 +189,7 @@ public class ConversationRepository {
     }
 
     public Page<Candidate> candidates(
-            UUID actor, UUID team, UUID existing, LocalDate today, int page, int size) {
+            UUID actor, UUID team, UUID existing, UUID playerId, LocalDate today, int page, int size) {
         String scope =
                 existing == null
                         ? CANDIDATES
@@ -180,11 +201,21 @@ public class ConversationRepository {
                                                AND p8_team_access(p.user_id,:team,:today,p.context_checked_on)
                                          )
                                         """;
+        if (playerId != null) {
+            scope += """
+                    AND EXISTS (
+                        SELECT 1 FROM player_profiles pp
+                        JOIN player_team_memberships m ON m.player_id=pp.id
+                        WHERE pp.person_id=u.person_id AND pp.id=:player AND m.team_season_id=:team
+                          AND m.valid_from<=:today AND (m.valid_to IS NULL OR m.valid_to>:today)
+                    )
+                    """;
+        }
         return page(
                 CANDIDATE_SELECT,
                 scope,
                 "person.last_name,person.first_name,u.id",
-                scope(actor, today).addValue("team", team).addValue("conversation", existing),
+                scope(actor, today).addValue("team", team).addValue("conversation", existing).addValue("player", playerId),
                 CANDIDATE,
                 page,
                 size);
@@ -202,11 +233,12 @@ public class ConversationRepository {
     public void create(UUID id, Create request, UUID actor, OffsetDateTime now, LocalDate today) {
         jdbc.update(
                 """
-                INSERT INTO conversations(id,title,team_season_id,created_by,created_at)
-                VALUES (:conversation,:title,:team,:actor,:now)
+                INSERT INTO conversations(id,title,team_season_id,created_by,created_at,roster_title)
+                VALUES (:conversation,:title,:team,:actor,:now,:rosterTitle)
                 """,
                 conversation(id)
-                        .addValue("title", request.title().strip())
+                        .addValue("title", titles.encrypt(id, request.title().strip()))
+                        .addValue("rosterTitle", Boolean.TRUE.equals(request.rosterTitle()))
                         .addValue("team", request.teamSeasonId())
                         .addValue("actor", actor)
                         .addValue("now", now));
@@ -266,13 +298,22 @@ public class ConversationRepository {
     }
 
     public Page<Message> messages(
-            UUID actor, UUID conversation, LocalDate today, int page, int size) {
+            UUID actor, UUID conversation, LocalDate today, int page, int size, UUID before, UUID after) {
+        var params = scope(actor, today).addValue("conversation", conversation);
+        String selection = MESSAGES;
+        if (before != null || after != null) {
+            params.addValue("cursor", before != null ? before : after);
+            var timestamp = jdbc.query("SELECT m.sent_at " + MESSAGES + " AND m.id=:cursor", params,
+                    (row, index) -> time(row, "sent_at")).stream().findFirst().orElseThrow();
+            params.addValue("cursorTime", timestamp);
+            selection += " AND (m.sent_at,m.id) " + (before != null ? "<" : ">") + " (:cursorTime,:cursor)";
+        }
         return page(
                 "SELECT m.*,person.first_name || ' ' || person.last_name AS author_name, "
                         + UNREAD + " AS unread ",
-                MESSAGES,
-                "m.sent_at DESC,m.id DESC",
-                scope(actor, today).addValue("conversation", conversation),
+                selection,
+                after == null ? "m.sent_at DESC,m.id DESC" : "m.sent_at,m.id",
+                params,
                 MESSAGE,
                 page,
                 size);
@@ -303,7 +344,7 @@ public class ConversationRepository {
                 """,
                 conversation(conversation)
                         .addValue("actor", actor)
-                        .addValue("body", body)
+                        .addValue("body", cipher.encrypt(message, body))
                         .addValue("id", message)
                         .addValue("now", now),
                 MESSAGE).stream().findFirst();

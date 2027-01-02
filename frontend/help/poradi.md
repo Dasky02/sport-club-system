@@ -10,6 +10,8 @@ section: Zápasy, soutěže a statistiky
 
 Klikněte na soutěž ve viditelném zápase nebo na odkaz ze soupisky přihlášeného týmu. Správce má odkaz i v detailu správy ročníku. Pořadí vyžaduje aktuální přístup alespoň k jednomu přihlášenému týmu nebo správní oprávnění.
 
+![V detailu týmu je jeho řádek zvýrazněný zeleně. Body jsou v posledním sloupci.](/guides/rank.png)
+
 ## Přečíst tabulku a vysvětlení shody
 
 Tabulka zahrnuje přihlášené týmy i před prvním zápasem. Body a skóre vstupují z potvrzených výsledků dokončených zápasů. V části **Kritéria pořadí** najdete postup při rovnosti. Vzájemný výpočet může čekat na potřebné zápasy. Při plné shodě týmy sdílejí pořadí. Pod tabulkou najdete zápasy ročníku dostupné vašemu účtu.

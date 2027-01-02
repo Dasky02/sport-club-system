@@ -33,6 +33,7 @@ class TeamDomainServiceTests {
                         access,
                         data,
                         audit,
+                        mock(StatisticRepository.class),
                         Clock.fixed(Instant.parse("2026-10-26T23:30:00Z"), ZoneOffset.UTC));
         user = new User();
         user.setId(actor);
@@ -60,7 +61,7 @@ class TeamDomainServiceTests {
                 .thenReturn(
                         Instant.parse("2026-10-26T22:59:59Z"),
                         Instant.parse("2026-10-26T23:00:01Z"));
-        service = new TeamDomainService(access, data, audit, midnight);
+        service = new TeamDomainService(access, data, audit, mock(StatisticRepository.class), midnight);
         LocalDate allowedDay = LocalDate.parse("2026-10-26");
         when(data.canReadTeam(ts, actor, user.getPersonId(), allowedDay)).thenReturn(true);
         var row =
@@ -87,7 +88,7 @@ class TeamDomainServiceTests {
                 .thenReturn(
                         Instant.parse("2026-10-26T22:59:59Z"),
                         Instant.parse("2026-10-26T23:00:01Z"));
-        service = new TeamDomainService(access, data, audit, midnight);
+        service = new TeamDomainService(access, data, audit, mock(StatisticRepository.class), midnight);
         LocalDate allowedDay = LocalDate.parse("2026-10-26");
         when(data.player(player))
                 .thenReturn(

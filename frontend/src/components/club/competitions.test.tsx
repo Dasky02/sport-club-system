@@ -35,7 +35,7 @@ beforeEach(() => {
   mock.onGet("/seasons").reply(200, pageOf([{ id: "season", name: "2026", archived: false }]));
   mock.onGet("/competitions").reply(200, pageOf([{ id: "competition", name: "Liga", sportId: "football", sportName: "Fotbal" }]));
   mock.onGet("/match-formats").reply(200, pageOf([{ id: "format", name: "Dva poločasy", sportId: "football", configuration: { scoreMode: "SUM_SCORE", allowDraw: true, allowOvertime: false, allowShootout: false } }]));
-  mock.onGet("/competition-seasons").reply(200, pageOf([season]));
+  mock.onGet("/competition-seasons").reply(200, pageOf([{ ...season, seasonId: "previous" }]));
   mock.onGet("/competition-seasons/cs").reply(200, { season, configuration });
   mock.onGet("/competition-seasons/cs/entries").reply(200, pageOf([]));
   mock.onGet("/team-seasons").reply(200, pageOf([{ id: "team", displayName: "Klub 2026", isClubTeam: true }]));
@@ -57,10 +57,55 @@ async function setPoints(actor: ReturnType<typeof userEvent.setup>, index: numbe
 describe("P4 soutěže a ročníky", () => {
   it.each(["STANDARD", "CHILD"] as const)("neoprávněný účet %s vůbec nespustí soutěžní dotazy", async (accountType) => {
     identity = { ...completeUser, accountType }; context = { ...userContext, accountType }; index();
-    await screen.findByRole("heading", { name: "Tato stránka vyžaduje oprávnění správce." });
+    await screen.findByRole("heading", { name: "Na tuto stránku nemáte přístup." });
     expect(mock.history.get.map((r) => r.url)).not.toContain("/competitions");
     expect(mock.history.get.map((r) => r.url)).not.toContain("/competition-seasons");
   });
+  it("otevře nový ročník z řádku soutěže s předvyplněnou soutěží", async () => {
+    const actor = userEvent.setup();
+    index();
+    const button = await screen.findByRole("button", { name: "Nový ročník pro Liga" }, { timeout: 5000 });
+    await waitFor(() => expect(button).toBeEnabled());
+    await actor.click(button);
+    expect(await screen.findByLabelText("Soutěž ročníku")).toHaveValue("competition");
+  }, 15_000);
+  it("převezme upravitelná pravidla bez přihlášek a bez zápisu do starého ročníku", async () => {
+    const actor = userEvent.setup();
+    index();
+    await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
+    const form = await screen.findByRole("form", { name: "Nový soutěžní ročník" });
+    const ui = within(form);
+    await actor.selectOptions(ui.getByLabelText("Soutěž ročníku"), "competition");
+    await actor.selectOptions(ui.getByLabelText("Sezóna ročníku"), "season");
+    await actor.selectOptions(ui.getByLabelText("Převzít pravidla z ročníku"), "cs");
+    const points = await ui.findByLabelText(/Body · Výhra · Základní doba · 1/);
+    expect(points).toHaveValue(3);
+    expect(configurationFromForm(new FormData(form as HTMLFormElement))).toEqual(configuration);
+    fireEvent.change(points, { target: { value: "2" } });
+    expect(points).toHaveValue(2);
+    expect(mock.history.post).toHaveLength(0);
+    expect(mock.history.put).toHaveLength(0);
+    expect(mock.history.get.some(r => r.url?.endsWith("/entries"))).toBe(false);
+  }, 20000);
+
+  it("odkáže na existující ročník místo opakovaného založení", async () => {
+    mock.onGet("/competition-seasons").reply(200, pageOf([season]));
+    mock.onGet("/seasons").reply(200, pageOf([{ id: "season", name: "2026" }, { id: "next", name: "2027" }]));
+    const actor = userEvent.setup();
+    index();
+    await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
+    const form = within(await screen.findByRole("form", { name: "Nový soutěžní ročník" }));
+    await actor.selectOptions(form.getByLabelText("Soutěž ročníku"), "competition");
+    await actor.selectOptions(form.getByLabelText("Sezóna ročníku"), "next");
+    await actor.selectOptions(form.getByLabelText("Formát ročníku"), "format");
+    const field = () => within(form.getByRole("group", { name: "Kontumace domácích" })).getByLabelText("Body hostů");
+    fireEvent.change(field(), { target: { value: "7" } });
+    await actor.selectOptions(form.getByLabelText("Sezóna ročníku"), "season");
+    expect(form.getByRole("link", { name: "Otevřít pravidla a přihlášky" })).toHaveAttribute("href", "/admin/competitions/cs");
+    expect(form.getByRole("button", { name: "Vytvořit soutěžní ročník" })).toBeDisabled();
+    await actor.selectOptions(form.getByLabelText("Sezóna ročníku"), "next");
+    expect(field()).toHaveValue(7);
+  }, 20_000);
   it("vytvoří celý ročník jedním REST požadavkem s CSRF", async () => {
     mock.onPost("/competition-seasons").reply(201, { season, configuration });
     const actor = userEvent.setup(); index(); await actor.click(await screen.findByRole("button", { name: "Založit ročník" }, { timeout: 5000 }));
@@ -68,9 +113,8 @@ describe("P4 soutěže a ročníky", () => {
     await actor.selectOptions(within(form).getByLabelText("Soutěž ročníku"), "competition");
     await actor.selectOptions(within(form).getByLabelText("Sezóna ročníku"), "season");
     await actor.selectOptions(within(form).getByLabelText("Formát ročníku"), "format");
-    for (let i = 0; i < 3; i++) {
-      await setPoints(actor, i + 1, [3, 1, 0][i]);
-    }
+    fireEvent.change(within(form).getByLabelText(/Body · Výhra · Základní doba · 1/), { target: { value: "3" } });
+    await setPoints(actor, 2, 1);
     await actor.click(within(form).getByRole("button", { name: "Vytvořit soutěžní ročník" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/competitions/cs"));
     expect(mock.history.post).toHaveLength(1); expect(mock.history.post[0].headers?.["X-CSRF-TOKEN"]).toBe("csrf");
@@ -156,14 +200,14 @@ describe("P4 soutěže a ročníky", () => {
     await setPoints(actor, 1, 9);
     expect(screen.getByRole("button", { name: "Přihlásit tým" })).toBeDisabled();
     await actor.click(within(form).getByRole("button", { name: "Uložit pravidla ročníku" }));
-    await within(form).findByRole("alert"); expect(within(form).getByText("9 b.")).toBeVisible();
+    await within(form).findByRole("alert"); expect(within(form).getByLabelText(/Body · Výhra · Základní doba · 1/)).toHaveValue(9);
     expect(matchFormat).toHaveValue("other-format");
     expect(JSON.parse(mock.history.put[0].data as string)).toMatchObject({ version: season.version, matchFormatId: "other-format", configuration: { pointRules: [{ ...configuration.pointRules[0], points: 9 }, ...configuration.pointRules.slice(1)] } });
     expect(mock.history.put).toHaveLength(1); expect(mock.history.get.filter((r) => r.url === "/competition-seasons/cs")).toHaveLength(1);
     expect(screen.queryByText("private internal detail")).not.toBeInTheDocument();
     mock.onGet("/competition-seasons/cs").reply(200, { season: { ...season, version: "9007199254740994", lockedAt: "2026-11-06T12:00:00Z" }, configuration });
     await actor.click(within(form).getByRole("button", { name: "Zahodit úpravy a načíst aktuální ročník" }));
-    await screen.findByText(/Pravidla a přihlášky jsou jen ke čtení/);
+    await screen.findByText(/nelze měnit pravidla, přidávat týmy ani je odhlašovat/);
     expect(screen.queryByRole("button", { name: "Upravit pravidla" })).not.toBeInTheDocument();
   });
   it("přihláška používá verzi ročníku a nové načtení, odebrání má CSRF a přesnou verzi", async () => {

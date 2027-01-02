@@ -4,7 +4,7 @@
 
 PENDING má pouze povolený auth/onboarding rozsah a prázdný kontext. Dokončený STANDARD ADMIN má MANAGE_CLUB, MANAGE_SPORTS, MANAGE_SEASONS, MANAGE_TEAMS, MANAGE_PLAYERS, MANAGE_MEMBERSHIPS, MANAGE_ACCOUNTS a MANAGE_GUARDIANS. ADMIN není automaticky trenér ani rodič všech dětí. USER/CHILD nemají globální správní schopnosti. OwnPlayerId spojuje stejnou osobu; teamContexts sjednotí dnešní vlastní hráčské, STANDARD trenérské a STANDARD rodičovské vztahy bez duplicit. Children obsahuje pouze vlastní neodvolané vazby s READ_CHILD; CHILD má children vždy [].
 
-P2/P3 členství platí `[validFrom,validTo)`, NULL končí sezónou. Pro běžný seznam/detail/soupisku se ověří dnešní vztah k přesnému team_season v Europe/Prague; minulé či budoucí členství nestačí. Parent potřebuje neodvolanou vazbu a dnešní členství dítěte. Bez týmového vztahu seznam 403, cizí detail 404. ADMIN smí historické datum soupisky; ostatní jen dnešek. Own player a schválený rodič mají vlastní hráčovu členskou historii; trenér pouze historii aktuálně svěřených sezónních týmů. Items i počty používají stejný SQL scope. Minimální roster ani pro ADMIN neobsahuje personId, datum narození nebo kontakty. Soukromé osoby a kompletní seznam hráčů jsou ADMIN API.
+P2/P3 členství platí `[validFrom,validTo)`, NULL končí sezónou. Pro běžný seznam/detail/soupisku se ověří dnešní vztah k přesnému team_season v Europe/Prague; minulé či budoucí členství nestačí. Parent potřebuje neodvolanou vazbu a dnešní členství dítěte. Bez týmového vztahu seznam 403, cizí detail 404. ADMIN smí historické datum soupisky; ostatní jen dnešek. Own player a schválený rodič mají vlastní hráčovu členskou historii; trenér pouze historii aktuálně svěřených sezónních týmů. Items i počty používají stejný SQL scope. Samostatné čtení přehledu startů (R01, R15) dovoluje i účtu CHILD se čtením přesného sezónního týmu zobrazit u dnešního člena soupisky výhry, remízy a prohry při jeho startech za tento tým po soutěžích. Nezahrnuje jiné týmy, osobní údaje, docházku, poznámky ani individuální hodnoty statistických definic. Minimální roster ani pro ADMIN neobsahuje personId, datum narození nebo kontakty. Soukromé osoby a kompletní seznam hráčů jsou ADMIN API.
 
 CHILD vyžaduje USER, vlastní osobu/hráče a alespoň jednoho schváleného enabled STANDARD rodiče při aktivaci, loginu i každém requestu. Osoba rodiče bez účtu nebo disabled rodič nestačí. Jedna odvolaná vazba při jiné kvalifikované vazbě účet neblokuje; ztráta poslední nastaví enabled=false a zvýší auth_revision. Regrant a obnovení rodiče samy dítě nezapnou. Session porovnává původní revizi; ani nikdy nepoužitá stará cookie nesmí ožít po opětovné aktivaci. Vlastní onboarding/setup obnoví pouze očekávanou vlastní revizi. V4 zakazuje dosavadní unsupported CHILD z P2 bez domýšlení údajů.
 
@@ -20,6 +20,7 @@ Person-link, změny role/typu/přístupu, aktivace a guardian grant/revoke vyža
 
 - ADMIN spravuje všechny akce. Trenér může upravit a zveřejnit akci či nominaci, pokud aktuálně vede všechny dotčené klubové týmy. Na vícetýmové akci vidí záznamy účastníků a zapisuje docházku v rámci svěřených týmů.
 - Hráč a STANDARD rodič vidí pouze záznam vlastního účastníka nebo dítěte s aktivní schválenou vazbou. Mají přístup ke zveřejněným hodnotám a mohou odpovědět do uzávěrky. Koncepty a připravovaná nominace jsou v režimu správy.
+- Samostatný seznam zveřejněné nominace získá hráč včetně CHILD s nevyřazenou vlastní účastí a aktuálním členstvím ve stejném sezónním týmu. Obsahuje pouze jména nevyřazených hráčů tohoto týmu a publikované stavy. Zastupování dítěte samo tento rozsah neuděluje.
 - Běžný trenér může opravovat docházku do dokončení akce. Výjimku v dostupnosti a opravy po dokončení zaznamenává ADMIN s důvodem. Účet bez týmu či vztahu nevidí odpovídající akce ani jejich počty.
 
 
@@ -66,7 +67,7 @@ Klubové činnosti mají tyto podmínky:
 - **Hráč:** účet i `player_profiles` odkazují přes `person_id` na tutéž osobu. Pro týmové operace se ověřuje také `player_team_memberships`. Účet může být `STANDARD` nebo omezený `CHILD`.
 - **Rodič nebo zákonný zástupce:** účet `STANDARD`, jehož `users.person_id` odpovídá `guardian_links.guardian_person_id` u schválené, neodvolané vazby ke konkrétnímu hráči. Pro týmové operace se ověřuje i členství dítěte.
 
-Trenér, hráč a rodič nejsou další hodnoty `users.role`. Jeden účet `STANDARD` může splňovat více podmínek současně; pro danou operaci se uplatní jeho skutečné vazby a systémová role. Trenér s rodičovskou vazbou může číst příspěvky svého dítěte díky této vazbě, nikoli díky trenérskému přiřazení. Zánik jedné vazby neodebere oprávnění, které stále plyne z jiné platné vazby.
+Trenér, hráč a rodič nejsou další hodnoty `users.role`. Jeden účet `STANDARD` může splňovat více podmínek současně; pro danou operaci se uplatní jeho skutečné vazby a systémová role. Trenér může číst sezónní přehled předpisů svých aktuálních hráčů. Detail plateb dítěte vyžaduje rodičovskou vazbu nebo správní oprávnění. Zánik jedné vazby neodebere oprávnění, které stále plyne z jiné platné vazby.
 
 Hráčský profil, včetně dítěte, může existovat bez účtu i bez rodičovské vazby. Dítě je evidovaná osoba a hráčský profil, nikoli další systémová role. Rodičovskou vazbu lze evidovat také k osobě bez přihlášení; samotná existence osoby nebo vazby nezakládá session, přístup ani doručení. Pro přihlášené rodičovské činnosti je nutný odpovídající účet `STANDARD`.
 
@@ -139,7 +140,7 @@ Jde o **celou cílovou testovací matici**, nikoli prohlášení, že je komplet
 | A07 | Trenér A změní společnou akci A+B bez přiřazení k B | 403, žádná částečná změna |
 | A08 | Účet po ukončení posledního trenérského přiřazení použije platnou session | Další trenérský přístup odmítnut; vztah se kontroluje na serveru |
 | A09 | Účet pouze s hráčskou nebo rodičovskou vazbou zapíše platbu, výsledek, docházku či nominaci | 403, finanční a sportovní stav beze změny |
-| A10 | Trenér čte příspěvky svěřence bez rodičovské vazby | 404; samotné trenérské přiřazení dovoluje jen vlastní finance |
+| A10 | Trenér čte příspěvky svěřence bez rodičovské vazby | Přehled za aktuální nearchivovanou sezónu povolen, detail cizího předpisu 404 |
 | A11 | Účastník čte cizí konverzaci nebo přidá neoprávněného rodiče; ADMIN bez účasti čte soukromé zprávy | 404/403; správní role automatický vstup nedává |
 | A12 | Uživatel označí cizí oznámení jako přečtené | 404; cizí `read_at` beze změny |
 | A13 | Rodiči zanikne poslední vazba po doručení oznámení a otevře detail dítěte | 404; historické doručení neobchází autorizaci |

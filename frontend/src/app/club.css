@@ -29,6 +29,10 @@
   margin-left: 16px;
 }
 
+.profile-onboarding .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

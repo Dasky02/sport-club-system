@@ -26,7 +26,7 @@ public class PersonController {
     @ResponseStatus(HttpStatus.CREATED)
     public PersonResponse onboard(
             @AuthenticationPrincipal User user,
-            @Valid @RequestBody PersonRequest request,
+            @Valid @RequestBody OnboardingRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest,
             jakarta.servlet.http.HttpServletResponse httpResponse) {
         var result = people.onboard(user.getId(), request);

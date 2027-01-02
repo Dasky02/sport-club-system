@@ -18,6 +18,10 @@ Při **Součtu skóre** rozhoduje celkové skóre. Podle pravidel sportu nastavt
 
 Zvolte režim **Počet vyhraných částí**, zapněte povinnou evidenci částí a uveďte počet vítězství potřebných k výhře. Počet částí základní doby ponechte prázdný. Remízu, prodloužení a nájezdy tento režim nepovoluje.
 
-## Nastavit kontumaci a upravit již použitý formát
+## Která kontumace platí pro přátelský zápas?
 
-Zadejte výchozí skóre vítěze a poraženého při přátelské kontumaci. Soutěžní kontumace patří do [pravidel ročníku](/help/souteze). V nastavení můžete upravit volný formát, pokud změna zachová platnost připojených ročníků. Použitý formát lze přejmenovat. Pro nová pravidla založte nový formát. Při konfliktu porovnejte rozepsanou konfiguraci s aktuálním stavem zobrazeným po obnově.
+Zadejte výchozí skóre vítěze a poraženého při přátelské kontumaci. Soutěžní kontumace patří do [pravidel ročníku](/help/souteze#krok-jak-zapsat-kontumaci).
+
+## Co lze změnit po prvním zápase?
+
+V nastavení můžete upravit volný formát, pokud změna zachová platnost připojených ročníků. Použitý formát lze přejmenovat. Pro nová pravidla založte nový formát. Při konfliktu porovnejte rozepsanou konfiguraci s aktuálním stavem zobrazeným po obnově.

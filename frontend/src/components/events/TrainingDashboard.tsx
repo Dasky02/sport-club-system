@@ -7,7 +7,7 @@ import { allPages } from "@/api/teams";
 import { ResourceView, useResource } from "../club/Resource";
 import { useInboxRefresh } from "../useInboxRefresh";
 import { displayDateTime } from "./clubTime";
-import { TrainingAttendance } from "./TrainingAttendance";
+
 
 function useTrainingResource<T>(load: () => Promise<T>, scope: unknown) {
   const state = useResource(load, scope, true);
@@ -31,7 +31,8 @@ function TrainingSummary({ id, scope }: { id: string; scope: unknown }) {
   const summary = useTrainingResource(load, scope);
   return <ResourceView {...summary}>{({ event, participants }) => (
     event.canManage && event.status === "PUBLISHED"
-      ? <TrainingAttendance participants={participants} started={false} />
+      ? <p>Počítá se se všemi hráči na soupisce ({participants.filter(p => !p.withdrawn).length}).
+        Omluveno předem: {participants.filter(p => !p.withdrawn && p.availability === "UNAVAILABLE").length}.</p>
       : <p className="subtle">Přehled tohoto tréninku už není dostupný.</p>
   )}</ResourceView>;
 }

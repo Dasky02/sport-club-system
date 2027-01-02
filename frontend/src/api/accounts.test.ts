@@ -1,13 +1,17 @@
 import MockAdapter from "axios-mock-adapter";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { apiClient } from "./api";
-import { activateChildAccount, createAccount, getAccounts, grantGuardian, linkAccountPerson, revokeGuardian, setAccountEnabled, setAccountRole, setAccountType } from "./accounts";
+import { activateChildAccount, createAccount, getAccounts, grantGuardian, linkAccountPerson, resetAccountPassword, revokeGuardian, setAccountEnabled, setAccountRole, setAccountType } from "./accounts";
 
 let mock: MockAdapter;
 beforeEach(() => { mock = new MockAdapter(apiClient); let token = 0; mock.onGet("/auth/csrf").reply(() => [200, { token: `csrf-${++token}`, headerName: "X-CSRF-TOKEN" }]); });
 afterEach(() => mock.restore());
 
 describe("P3 transport účtů a rodinných vazeb", () => {
+  it("po obnově hesla nepředá prázdný řetězec z odpovědi 204 do seznamu účtů", async () => {
+    mock.onPost("/admin/users/member/password-reset").reply(204, "");
+    await expect(resetAccountPassword("member", crypto.randomUUID(), "Ověřeno")).resolves.toBeUndefined();
+  });
   it("posílá oddělené operace pouze se změněným údajem a čerstvým CSRF", async () => {
     mock.onPatch().reply(200, {}); mock.onPost().reply(200, {});
     await setAccountRole("user/id", "USER", "Ověřeno"); await setAccountType("user/id", "CHILD", "Ověřeno"); await setAccountEnabled("user/id", false, "Ověřeno"); await activateChildAccount("user/id", "Ověřeno");

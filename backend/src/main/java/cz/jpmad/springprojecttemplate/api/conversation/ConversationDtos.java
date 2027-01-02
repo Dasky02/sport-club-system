@@ -19,6 +19,7 @@ public final class ConversationDtos {
     public record Create(
             @NotNull UUID teamSeasonId,
             @NotBlank @Size(max = 160) String title,
+            Boolean rosterTitle,
             @NotNull @Size(min = 1) List<@NotNull UUID> participantIds) {}
 
     public record AddParticipant(@NotNull UUID userId) {}

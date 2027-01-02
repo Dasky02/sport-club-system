@@ -95,17 +95,8 @@ public class AccountDomainRepository {
             int page,
             int size,
             RowMapper<T> mapper) {
-        long total =
-                Objects.requireNonNull(
-                        jdbc.queryForObject(
-                                "SELECT count(*) FROM (" + sql + ") scoped", p, Long.class));
-        var items =
-                jdbc.query(
-                        sql + " ORDER BY " + order + " LIMIT :limit OFFSET :offset",
-                        p.addValue("limit", size).addValue("offset", (long) page * size),
-                        mapper);
-        return new Page<>(
-                items, page, size, Long.toString(total), (int) ((total + size - 1) / size));
+        var result = JdbcPage.fetch(jdbc, sql, p, order, page, size, mapper);
+        return new Page<>(result.items(), page, size, result.totalElements(), result.totalPages());
     }
 
     public Page<AdminAccount> accounts(int page, int size) {

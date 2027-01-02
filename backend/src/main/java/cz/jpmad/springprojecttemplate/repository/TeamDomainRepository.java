@@ -18,6 +18,7 @@ import java.util.*;
 
 /** Scope i počty jsou součástí SQL dotazu, nikoli filtrování již načtených osob. */
 @Repository
+@org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
 @RequiredArgsConstructor
 public class TeamDomainRepository {
     private final NamedParameterJdbcTemplate jdbc;
@@ -92,15 +93,23 @@ public class TeamDomainRepository {
                             date(r, "starts_on"),
                             date(r, "ends_on"),
                             r.getBoolean("archived"));
-    private static final RowMapper<PersonResponse> PERSON =
+    private final MessageCipher emails = new MessageCipher(MessageCipher.Field.EMAIL);
+    private final MessageCipher phones = new MessageCipher(MessageCipher.Field.PHONE);
+    @jakarta.annotation.PostConstruct
+    void verifyContactKeys() {
+        emails.verify(jdbc.getJdbcTemplate());
+        phones.verify(jdbc.getJdbcTemplate());
+    }
+
+    private final RowMapper<PersonResponse> PERSON =
             (r, n) ->
                     new PersonResponse(
                             id(r, "id"),
                             r.getString("first_name"),
                             r.getString("last_name"),
                             date(r, "birth_date"),
-                            r.getString("email"),
-                            r.getString("phone"));
+                            emails.decrypt(id(r, "id"), r.getString("email")),
+                            phones.decrypt(id(r, "id"), r.getString("phone")));
 
     private static final String PLAYER =
             "SELECT pp.id,p.id person_id,p.first_name,p.last_name,p.birth_date"
@@ -355,6 +364,59 @@ public class TeamDomainRepository {
                 (r, n) -> id(r, "id"));
     }
 
+    public boolean onRoster(UUID team, UUID player, LocalDate day) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM player_team_memberships m
+                    JOIN team_seasons ts ON ts.id=m.team_season_id
+                    JOIN seasons s ON s.id=ts.season_id
+                    WHERE m.team_season_id=:team AND m.player_id=:player
+                      AND m.valid_from<=:day AND COALESCE(m.valid_to,s.ends_on)>:day
+                )
+                """,
+                params().addValue("team", team).addValue("player", player).addValue("day", day),
+                Boolean.class));
+    }
+
+    public List<RosterPeriod> periods(UUID team, UUID player, LocalDate day) {
+        return jdbc.query("""
+                SELECT valid_from,valid_to FROM player_team_memberships
+                WHERE team_season_id=:team AND player_id=:player AND valid_from<=:day
+                ORDER BY valid_from DESC
+                """, params().addValue("team", team).addValue("player", player).addValue("day", day),
+                (r, n) -> new RosterPeriod(date(r, "valid_from"), date(r, "valid_to")));
+    }
+
+    public List<RosterPerformance> performance(UUID team, UUID player) {
+        return jdbc.query(
+                """
+                WITH starts AS (
+                    SELECT r.competition_season_id,
+                        CASE WHEN r.shootout_winner_home IS NOT NULL
+                                  THEN (r.home_team_season_id=:team)=r.shootout_winner_home
+                             WHEN r.home_score<>r.away_score
+                                  THEN (r.home_team_season_id=:team)=(r.home_score>r.away_score)
+                        END AS won
+                    FROM official_match_results r
+                    JOIN match_result_players p ON p.result_revision_id=r.result_revision_id
+                        AND p.event_id=r.event_id
+                    WHERE p.team_season_id=:team AND p.player_id=:player AND p.played
+                )
+                SELECT a.competition_season_id, c.name, count(*) FILTER (WHERE a.won) AS wins,
+                    count(*) FILTER (WHERE a.won IS NULL) AS draws,
+                    count(*) FILTER (WHERE NOT a.won) AS losses
+                FROM starts a
+                LEFT JOIN competition_seasons cs ON cs.id=a.competition_season_id
+                LEFT JOIN competitions c ON c.id=cs.competition_id
+                GROUP BY a.competition_season_id,c.name ORDER BY c.name,a.competition_season_id
+                """,
+                params().addValue("team", team).addValue("player", player),
+                (r, n) -> new RosterPerformance(
+                        r.getObject("competition_season_id", UUID.class), r.getString("name"),
+                        r.getLong("wins"), r.getLong("draws"), r.getLong("losses")));
+    }
+
     public Page<RosterResponse> roster(UUID ts, LocalDate on, int page, int size) {
         String sql =
                 "SELECT m.player_id,p.first_name,p.last_name,m.id"
@@ -393,12 +455,7 @@ public class TeamDomainRepository {
         jdbc.update(
                 "INSERT INTO persons(id,first_name,last_name,birth_date,email,phone)"
                     + " VALUES(:id,:f,:l,:dob,:email,:phone)",
-                params().addValue("id", id)
-                        .addValue("f", first)
-                        .addValue("l", last)
-                        .addValue("dob", dob)
-                        .addValue("email", email)
-                        .addValue("phone", phone));
+                personParams(id, first, last, dob, email, phone));
     }
 
     public void updatePerson(
@@ -407,12 +464,17 @@ public class TeamDomainRepository {
                 "UPDATE persons SET"
                     + " first_name=:f,last_name=:l,birth_date=:dob,email=:email,phone=:phone WHERE"
                     + " id=:id",
-                params().addValue("id", id)
-                        .addValue("f", first)
-                        .addValue("l", last)
-                        .addValue("dob", dob)
-                        .addValue("email", email)
-                        .addValue("phone", phone));
+                personParams(id, first, last, dob, email, phone));
+    }
+
+    private MapSqlParameterSource personParams(
+            UUID id, String first, String last, LocalDate dob, String email, String phone) {
+        return params().addValue("id", id)
+                .addValue("f", first)
+                .addValue("l", last)
+                .addValue("dob", dob)
+                .addValue("email", emails.encrypt(id, email))
+                .addValue("phone", phones.encrypt(id, phone));
     }
 
     public Optional<UUID> ownPlayer(UUID person) {

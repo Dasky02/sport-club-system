@@ -1,5 +1,7 @@
 "use client";
 
+import { LoginNotice } from "@/components/LoginNotice";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -79,6 +81,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <section className="auth-card">
         <h1>{isRegister ? "Vytvořit účet" : "Přihlášení"}</h1>
+        {!isRegister && <LoginNotice />}
         <form ref={formId} method="post" onSubmit={submit} aria-busy={!initialized || pending}>
           {error && (
             <div className="message message-error form-error" role="alert" ref={errorSummary} tabIndex={-1}>

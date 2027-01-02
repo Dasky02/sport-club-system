@@ -35,6 +35,8 @@ public final class ChildAccessPolicy {
                     || path.equals("/auth/login")
                     || path.equals("/auth/register")
                     || path.equals("/notifications/read-all")
+                    || path.equals("/notifications/delete-all")
+                    || path.matches("/notifications/" + UUID + "/delete")
                     || path.matches("/notifications/" + UUID + "/read")
                     || path.equals("/conversations")
                     || path.matches("/conversations/" + UUID + "/(messages|participants|read)");
@@ -67,6 +69,7 @@ public final class ChildAccessPolicy {
             return true;
         }
         return path.matches("/team-seasons/" + UUID + "(/players|/competitions|/statistics)?")
+                || path.matches("/team-seasons/" + UUID + "/players/" + UUID + "/(performance|profile)")
                 || path.matches("/players/" + UUID + "(/memberships|/statistics)?")
                 || path.matches("/events/" + UUID)
                 || path.matches("/notifications/" + UUID)

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="180" viewBox="0 0 440 180" font-family="Arial, sans-serif" font-size="12" text-anchor="middle">
+<g transform="translate(106 25)" fill="#163e36"><rect x="-104" y="-23" width="208" height="46" rx="9" fill="#e2f2eb"/><text y="-3" font-weight="bold" font-size="14">Otevřený ročník</text><text y="14">Kontrola pravidel a týmů</text></g>
+<g transform="translate(334 25)" fill="#163e36"><rect x="-104" y="-23" width="208" height="46" rx="9" fill="#f8ebd3"/><text y="-3" font-weight="bold" font-size="14">První potvrzený výsledek</text><text y="14">Trvalý zámek přihlášek a pravidel</text></g>
+<g transform="translate(106 89)" fill="#163e36"><rect x="-104" y="-23" width="208" height="46" rx="9" fill="#e2f2eb"/><text y="-3" font-weight="bold" font-size="14">Další zápasy</text><text y="14">Plánování pokračuje</text></g>
+<g transform="translate(334 89)" fill="#163e36"><rect x="-104" y="-23" width="208" height="46" rx="9" fill="#e2f2eb"/><text y="-3" font-weight="bold" font-size="14">Uzavření všech akcí</text><text y="14">Včetně konceptů</text></g>
+<g transform="translate(220 155)" fill="#163e36"><rect x="-104" y="-23" width="208" height="46" rx="9" fill="#f8ebd3"/><text y="-3" font-weight="bold" font-size="14">Archivace sezóny</text><text y="14">Historie zůstává dostupná</text></g>
+<path d="M211 25h16m-5 -4 5 4-5 4 M211 89h16m-5 -4 5 4-5 4 M334 49v8H106v7m-4 -5 4 5 4 -5 M334 113v8H220v9m-4 -5 4 5 4 -5" fill="none" stroke="#286454" stroke-width="2"/></svg>
