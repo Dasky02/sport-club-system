@@ -293,6 +293,42 @@ class GuardiansAndChildAccountsTests {
         }
     }
 
+    @Test
+    void recoveryRejectsMissingOperatorAndMultipleActiveAdmins() throws Exception {
+        var first = admin();
+        var second = account(true);
+        ok(first.patch("/admin/users/" + second.id + "/role", with("role", "ADMIN")), 200);
+        assertThat(AdminPasswordRecovery.run(null, Map.of())).isOne();
+        assertThat(AdminPasswordRecovery.run(recoveryConsole("  ", null, null), Map.of())).isOne();
+
+        char[] password = UUID.randomUUID().toString().toCharArray();
+        char[] confirmation = password.clone();
+        var console = recoveryConsole(first.username, password, confirmation);
+        var environment = Map.of("SPRING_DATASOURCE_URL", postgres.getJdbcUrl(),
+                "SPRING_DATASOURCE_USERNAME", postgres.getUsername(),
+                "SPRING_DATASOURCE_PASSWORD", postgres.getPassword());
+        assertThat(AdminPasswordRecovery.run(console, environment)).isOne();
+        assertThat(password).containsOnly('\0');
+        assertThat(confirmation).containsOnly('\0');
+        ok(first.get("/auth/me"), 200);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM audit_log WHERE action='ADMIN_PASSWORD_RECOVERED_LOCALLY'",
+                Long.class)).isZero();
+    }
+
+    @Test
+    void childWithoutPlayerCannotReserveUsernameOrPerson() throws Exception {
+        var administrator = admin();
+        String person = create(administrator, "/persons", Map.of(
+                "firstName", "Offline", "lastName", "Member", "birthDate", "2014-01-02"));
+        String username = "no-player-" + UUID.randomUUID();
+        var body = Map.of("personId", person, "username", username, "password", "test-password",
+                "accountType", "CHILD");
+        error(administrator.post("/admin/users", body), 409, "CHILD_ACTIVATION_CONFLICT");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username=? OR person_id=?",
+                Long.class, username, UUID.fromString(person))).isZero();
+    }
+
     private static Console recoveryConsole(String username, char[] password, char[] confirmation) {
         Console console = mock(Console.class);
         when(console.readLine("Přihlašovací jméno jediného správce: ")).thenReturn(username);
