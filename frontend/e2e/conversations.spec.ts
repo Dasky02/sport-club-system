@@ -21,6 +21,8 @@ test("P8: trenér a hráč komunikují, později přidaný rodič vidí jen nov�
   }
 
   async function signInAs(credentials: { username: string; password: string }) {
+    // Stop inbox polling before changing the session shared with page.request.
+    await page.goto("about:blank");
     await mutate("/auth/logout", {}, 200);
     await mutate("/auth/login", credentials, 200);
   }

@@ -14,10 +14,10 @@ compose=(docker compose --env-file .env.example -p "club-ci-$project-$$")
 cleanup() { "${compose[@]}" down -v; }
 trap cleanup EXIT
 "${compose[@]}" build
-specs=(club-setup calendar fees)
+specs=(club-setup calendar fees conversations match-results two-sport-competition-flow)
 if [[ "$project" == desktop ]]; then
   specs+=(club-operations help-navigation)
-  specs+=(auth conversations competitions guardians match-results match-formats integrated-workflows roster two-sport-competition-flow)
+  specs+=(auth competitions guardians match-formats integrated-workflows roster)
 fi
 for spec in "${specs[@]}"; do
   "${compose[@]}" up -d --no-build --wait --wait-timeout 180

@@ -118,15 +118,23 @@ test("P6: uloží, potvrdí a opraví výsledek se statistikou hráče", async (
   await expect(result.getByText("3 : 1", { exact: true })).toBeVisible();
   const statistics = result.getByRole("grid", { name: "Uložené statistiky" }).first();
   const goals = statistics.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Testovací Hráč", exact: true }) });
-  await expect(goals.getByRole("gridcell", { name: "Góly", exact: true })).toBeVisible();
-  await expect(goals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(goals).toHaveAccessibleName("Testovací Hráč Statistika Góly Hodnota 2");
+  } else {
+    await expect(goals.getByRole("gridcell", { name: "Góly", exact: true })).toBeVisible();
+    await expect(goals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   await page.goto(`/players/${player.id}`);
   await expect(page.getByText("Skutečná nastoupení: 1", { exact: true })).toBeVisible();
   const playerGoals = page.getByRole("grid", { name: "Výsledky statistik" }).getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: "Góly", exact: true }) });
-  await expect(playerGoals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(playerGoals).toHaveAccessibleName(/Hodnota 2 Počet záznamů 1$/);
+  } else {
+    await expect(playerGoals.getByRole("gridcell", { name: "2", exact: true })).toBeVisible();
+  }
   await page.goto(`/teams/${homeSeason.id}`);
   await expect(page.getByText("Výhry 1 · Remízy 0 · Prohry 0 · Skóre 2 : 1", { exact: true })).toBeVisible();
 });

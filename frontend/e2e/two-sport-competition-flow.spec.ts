@@ -185,7 +185,13 @@ test("fotbal a basketbal v jednom klubu od soupisky po opravenou archivovanou se
     for (const { settings } of matches) {
       const row = page.getByRole("grid", { name: "Výsledky statistik" }).getByRole("row")
         .filter({ has: page.getByRole("rowheader", { name: settings.stat, exact: true }) });
-      await expect(row.getByRole("gridcell")).toHaveText([settings.name, "Součet", settings.after, "1"]);
+      if (testInfo.project.name === "mobile") {
+        await expect(row).toHaveAccessibleName(
+          `${settings.stat} Sport ${settings.name} Vyhodnocení Součet Hodnota ${settings.after} Počet záznamů 1`,
+        );
+      } else {
+        await expect(row.getByRole("gridcell")).toHaveText([settings.name, "Součet", settings.after, "1"]);
+      }
     }
   } finally {
     await coachContext.close();
