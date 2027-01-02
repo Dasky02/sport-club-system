@@ -455,12 +455,7 @@ public class TeamDomainRepository {
         jdbc.update(
                 "INSERT INTO persons(id,first_name,last_name,birth_date,email,phone)"
                     + " VALUES(:id,:f,:l,:dob,:email,:phone)",
-                params().addValue("id", id)
-                        .addValue("f", first)
-                        .addValue("l", last)
-                        .addValue("dob", dob)
-                        .addValue("email", emails.encrypt(id, email))
-                        .addValue("phone", phones.encrypt(id, phone)));
+                personParams(id, first, last, dob, email, phone));
     }
 
     public void updatePerson(
@@ -469,12 +464,17 @@ public class TeamDomainRepository {
                 "UPDATE persons SET"
                     + " first_name=:f,last_name=:l,birth_date=:dob,email=:email,phone=:phone WHERE"
                     + " id=:id",
-                params().addValue("id", id)
-                        .addValue("f", first)
-                        .addValue("l", last)
-                        .addValue("dob", dob)
-                        .addValue("email", emails.encrypt(id, email))
-                        .addValue("phone", phones.encrypt(id, phone)));
+                personParams(id, first, last, dob, email, phone));
+    }
+
+    private MapSqlParameterSource personParams(
+            UUID id, String first, String last, LocalDate dob, String email, String phone) {
+        return params().addValue("id", id)
+                .addValue("f", first)
+                .addValue("l", last)
+                .addValue("dob", dob)
+                .addValue("email", emails.encrypt(id, email))
+                .addValue("phone", phones.encrypt(id, phone));
     }
 
     public Optional<UUID> ownPlayer(UUID person) {
