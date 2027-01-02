@@ -1,5 +1,13 @@
 # Ověření projektu
 
+## 2. 1. 2027 — Obnova hesla a lokální HTTPS přes Caddy (#110)
+
+Na Windows v Docker Desktopu vznikla z lokálního klonu bdddeab s opravou klienta z f3afe4d oddělená instalace s PostgreSQL, oddělenými rolemi a produkčním Caddyfile. Při prvním startu prošla kontrola přes unixový socket před otevřením TCP a služba roles odmítla spojení. Opakování uspělo. S kontrolou TCP z d8aab0d a stejnými obrazy prošel i nový start nad prázdnými svazky na první pokus. U obou sestav prošla kontrola názvu localhost a řetězce TLS přes exportovanou autoritu v Pythonu. Health endpoint vrátil UP. Docker publikoval pouze HTTPS proxy na IPv4 loopbacku. Obě dočasné sestavy byly ukončeny bez odstranění svazků.
+
+Prošlo 5 testů accounts.test.ts, typecheck, cílený ESLint a dva desktopové scénáře Playwright v Chromiu. integrated-workflows.spec.ts ověřil po HTTP 204 opětovné otevření účtu, odmítnutí staré relace a přihlášení novým heslem. frontend-release.spec.ts s minutovou relací ověřil CSRF, bezpečnostní hlavičky, CSP nonce, cookies, odhlášení mezi kartami, přepnutí účtu, omezení přístupu a vypršení relace. Playwright měl pro lokální autoritu zapnuté ignoreHTTPSErrors. Důvěra Windows se neměnila.
+
+Samostatné HTTPS demo s daty z DemoExport (75 účtů, 120 událostí) po výměně frontendu prošlo kontrolou přihlášení, odmítnutí požadavku bez CSRF, odhlášení a následného HTTP 401. Veřejná DNS, vydání a obnova veřejného certifikátu, přístup z internetu a publikované obrazy z GHCR nebyly ověřeny.
+
 ## 27. 12. 2026 — Potvrzení při doplnění profilu
 
 Prošlo 66 cílených backendových testů, 42 frontendových testů, typecheck a sestavení obou obrazů. Na lokálním demu Chromium ověřilo odstranění úvodu zásad a odkazu z registračního formuláře. Vlastní profil vyžadoval zaškrtnutí, odkaz měl cíl nové karty a test ponechal účet nedokončený. API test ověřil odmítnutí chybějícího i záporného potvrzení a zápis potvrzení do auditu při uložení.
