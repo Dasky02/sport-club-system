@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { editEvent, getEvent, getParticipantSideChoices, publishMatch, saveAttendance, saveAvailability, saveNomination, type EventDetails, type Participant } from "@/api/events";
 import { SaveNoticeProvider } from "../SaveNotice";
@@ -228,13 +228,18 @@ it.each(["TRAINING", "MATCH", "OTHER"] as const)("%s dá vlastní odpověď pře
     lineup: [{ name: "Spoluhráč", availability: "AVAILABLE", nomination: null }], teams: [], match: null,
   };
   vi.mocked(getEvent).mockResolvedValue(details);
-  render(<SaveNoticeProvider><EventDetail id="match" /></SaveNoticeProvider>);
-  const own = await screen.findByRole("region", { name: "Vaše dostupnost" });
+  // Flush the initial request and mount the focus listener before simulating a return to the tab.
+  await act(async () => {
+    render(<SaveNoticeProvider><EventDetail id="match" /></SaveNoticeProvider>);
+  });
+  const own = screen.getByRole("region", { name: "Vaše dostupnost" });
   if (type === "MATCH") {
     vi.mocked(getEvent).mockResolvedValue({ ...details,
       lineup: [{ name: "Spoluhráč", availability: "AVAILABLE", nomination: "SELECTED" }] });
-    fireEvent.focus(window);
-    expect(await screen.findByText("Nominován")).toBeVisible();
+    const calls = vi.mocked(getEvent).mock.calls.length;
+    await act(async () => { fireEvent.focus(window); });
+    expect(getEvent).toHaveBeenCalledTimes(calls + 1);
+    expect(screen.getByText("Nominován")).toBeVisible();
   }
   const save = within(own).getByRole("button", { name: "Uložit odpověď" });
   expect(save).toBeDisabled();
