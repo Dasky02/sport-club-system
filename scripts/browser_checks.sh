@@ -16,6 +16,7 @@ trap cleanup EXIT
 "${compose[@]}" build
 specs=(club-setup calendar fees)
 if [[ "$project" == desktop ]]; then
+  specs+=(club-operations help-navigation)
   specs+=(auth conversations competitions guardians match-results match-formats integrated-workflows roster two-sport-competition-flow)
 fi
 for spec in "${specs[@]}"; do
